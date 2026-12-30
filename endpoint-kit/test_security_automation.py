@@ -60,6 +60,22 @@ class SecurityTests(unittest.TestCase):
         self.job("kev");self.assertTrue(self.s.security_tick(lambda:{"kev":["CVE-2099-99999"],"catalog_date":"2026-12-29"},self.t))
         self.assertEqual(self.s.security_feed("root")["kev"],[CVE])
         self.assertEqual(self.s.db.execute("SELECT count(*) FROM commands").fetchone()[0],0)
+    def test_all_dashboard_assets_served(self):
+        import re,threading,urllib.request
+        from http.server import ThreadingHTTPServer
+        from controller import Handler
+        server=ThreadingHTTPServer(("127.0.0.1",0),Handler)
+        server.store=self.s;server.web=pathlib.Path(__file__).resolve().parents[1]/"dist"
+        origin="http://127.0.0.1:"+str(server.server_port)
+        t=threading.Thread(target=server.serve_forever,daemon=True);t.start()
+        try:
+            with urllib.request.urlopen(origin+"/",timeout=5) as r:html=r.read().decode()
+            assets=re.findall(r'(?:src|href)="([^"]+\.(?:js|css))"',html)
+            self.assertIn("security.js",assets)
+            for asset in assets:
+                with self.subTest(asset=asset),urllib.request.urlopen(origin+"/"+asset,timeout=5) as r:
+                    self.assertEqual(r.status,200);self.assertGreater(len(r.read()),0)
+        finally:server.shutdown();server.server_close();t.join()
     def test_catalog_and_syslog_privacy(self):
         raw={"count":1,"dateReleased":"2026-12-30T00:00:00Z","vulnerabilities":[{"cveID":CVE,"notes":"private"}]}
         self.assertEqual(parse_catalog(json.dumps(raw)),{"kev":[CVE],"catalog_date":"2026-12-30"})

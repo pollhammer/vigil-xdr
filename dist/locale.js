@@ -463,7 +463,8 @@ Gateway-Entscheidung|Gateway decision|Decisión de la puerta de enlace|Décision
 Markiert|Flagged|Marcado|Signalé|İşaretlendi|Отмечено|Označeno
 Erlaubt|Allowed|Permitido|Autorisé|İzin verildi|Разрешено|Dozvoljeno
 Operationen|Operations|Operaciones|Opérations|İşlemler|Операции|Operacije`);
- add(`Sicherheitscenter|Security center|Centro de seguridad|Centre de sécurité|Güvenlik merkezi|Центр безопасности|Centar za bezbednost
+ add(`Manuell importierte Listen je Zone; KEV optional im Sicherheitscenter.|Manually imported lists per zone; optional KEV in Security center.|Listas importadas por zona; KEV opcional en el centro de seguridad.|Listes importées par zone ; KEV en option dans le centre de sécurité.|Bölge başına içe aktarılan listeler; KEV güvenlik merkezinde isteğe bağlı.|Импортированные списки по зонам; KEV опционально в центре безопасности.|Uvezene liste po zonama; KEV po izboru u centru za bezbednost.
+Sicherheitscenter|Security center|Centro de seguridad|Centre de sécurité|Güvenlik merkezi|Центр безопасности|Centar za bezbednost
 Softwareinventar, Schwachstellen und automatische Aufgaben.|Software inventory, vulnerabilities and scheduled jobs.|Inventario de software, vulnerabilidades y tareas programadas.|Inventaire logiciel, vulnérabilités et tâches planifiées.|Yazılım envanteri, güvenlik açıkları ve zamanlanmış görevler.|Инвентаризация ПО, уязвимости и задачи по расписанию.|Inventar softvera, ranjivosti i zakazani zadaci.
 CISA KEV aktualisieren|Update CISA KEV|Actualizar CISA KEV|Actualiser CISA KEV|CISA KEV güncelle|Обновить CISA KEV|Ažuriraj CISA KEV
 Sicherheitsbericht erstellen|Create security report|Crear informe de seguridad|Créer un rapport de sécurité|Güvenlik raporu oluştur|Создать отчёт безопасности|Napravi bezbednosni izveštaj
