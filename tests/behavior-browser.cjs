@@ -74,7 +74,7 @@ const assert=require('node:assert/strict');
   await page.locator('#integrationSecret input').waitFor();
   assert((await page.locator('#integrationSecret input').inputValue()).startsWith('vig_src_'));
   await page.locator('#integrationDismiss').click();
-  await page.locator('#integrationBody').getByText('Defender Labor',{exact:true}).waitFor();
+  await page.locator('#integrationBody table').first().getByText('Defender Labor',{exact:true}).waitFor();
   await page.locator('#integrationBody').getByText('Liste ersetzen',{exact:true}).click();
   await page.locator('#integrationFeedFile').setInputFiles({name:'feed.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({hashes:['a'.repeat(64)],kev:[],advisories:[]}))});
   await page.locator('#integrationFeedPassword').fill('Test-only-password-456!');

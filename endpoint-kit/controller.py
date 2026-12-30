@@ -530,8 +530,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if path.startswith("/api/auth/"):return self.auth_post(path)
             if path=="/api/collector/ingest":
                 if not getattr(self.server,"agent_only",False) or not getattr(self.server,"pq_only",False):raise Denied("Strict PQ collector required")
-                value=self.headers.get("Authorization","")
-                with store.lock,store.db:result=store.integration_ingest(value[7:] if value.startswith("Bearer ") else "",self.body(),"pq-hybrid")
+                value=self.headers.get("Authorization","");body=self.body()
+                with store.lock,store.db:result=store.integration_ingest(value[7:] if value.startswith("Bearer ") else "",body,"pq-hybrid")
                 return self.send_json(200,result)
             if path=="/api/agent/enroll":
                 value=self.headers.get("Authorization","")
