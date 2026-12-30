@@ -15,7 +15,7 @@ function env(){
   throw Error('unexpected '+u)
  },matchMedia:()=>({matches:false,addEventListener(){}})};
  ctx.window=ctx;vm.createContext(ctx);
- for(const f of ['locale.js','demo.js','zones.js','installer.js','response.js'])vm.runInContext(fs.readFileSync(path.join(WEB,f),'utf8'),ctx,{filename:f});
+ for(const f of ['locale.js','demo.js','zones.js','installer.js','response.js','settings.js'])vm.runInContext(fs.readFileSync(path.join(WEB,f),'utf8'),ctx,{filename:f});
  const R=ctx.ManPollResponse,Z=ctx.ManPollZones,D=ctx.ManPollDemo;
  R.init({scope(){},redraw(){},toast(){}});
  async function submit(kind,fields){
@@ -91,6 +91,7 @@ function env(){
  graphContext.caseSource='network';const single=graphContext.incidentGraph(c);assert.equal((single.match(/class="incident-event"/g)||[]).length,1);
  const L=e.ctx.VigilynLocale;assert.equal(L.region().country,'AT');assert.equal(L.region().timezone,'Europe/Vienna');assert.equal(L.lang(),'de');assert(L.selectHTML().includes('🇦🇹'));assert.equal(L.languages.length,7);
  for(const [lang,flag,label] of L.languages){L.setPersonal(lang);assert(L.selectHTML().includes(flag));assert.equal(L.lang(),lang);assert(L.t('Einstellungen'));if(lang!=='de')assert.notEqual(L.t('Einstellungen'),'Einstellungen')}
+ for(const [lang] of L.languages){L.setPersonal(lang);const row=e.ctx.VigilynSettings.checkRow({key:'proxy_agent',status:'pass',code:'ok',host:'<unsafe>',ip:'192.0.2.1',port:9444,group_policy:'X25519MLKEM768',classical_only:'rejected',days_left:365,latency_ms:25});assert(row.includes('X25519MLKEM768'));assert(row.includes('&lt;unsafe&gt;'));assert(!row.includes('<unsafe>'));assert.equal(row.includes('Verbindung und Zertifikat bestätigt'),lang==='de');assert.equal(row.includes('Abgewiesen'),lang==='de')}
  L.setPersonal('');L.setRegion({language:'en',country:'GB',timezone:'UTC',date_style:'short',hour_cycle:'h23'});assert.equal(L.t('Einstellungen'),'Settings');assert.equal(L.timeOnly('2026-01-01T12:00:00Z'),'12:00');
  L.setRegion({language:'de',country:'AT',timezone:'Europe/Vienna',date_style:'short',hour_cycle:'h23'});assert.equal(L.timeOnly('2026-01-01T12:00:00Z'),'13:00');
  console.log('Frontend logic: setup, wrong password rejection, logout, forced password change, zone scope, reload, dark login, package link and gzip fallback passed.');

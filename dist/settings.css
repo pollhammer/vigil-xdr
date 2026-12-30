@@ -11,3 +11,18 @@
 .endpoint-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.endpoint-pair>div{border:1px solid var(--border);border-radius:10px;padding:12px;min-width:0}.endpoint-pair small{display:block;color:var(--muted);margin-bottom:6px}.endpoint-pair strong{font-family:ui-monospace,monospace;font-size:13px;overflow-wrap:anywhere}
 .network-pending{margin-top:20px;padding:16px;border:1px solid var(--border);border-radius:10px}.network-pending h3{margin-bottom:10px}.command-line{display:flex;align-items:center;gap:12px}.command-line code{min-width:0;flex:1;overflow-wrap:anywhere;white-space:normal}.network-pending p{margin:10px 0 0;font-size:12px;color:var(--muted)}
 @media(max-width:620px){.settings-grid,.endpoint-pair{grid-template-columns:1fr}.system-panel{padding:16px}.settings-actions,.command-line{align-items:stretch;flex-direction:column}.locale-selector select{max-width:90px}.locale-flag{font-size:16px}.system-settings .page-head{align-items:flex-start}}
+
+/* Diagnostics: responsive result list, no reliance on color alone. */
+.diag-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.diag-list{list-style:none;padding:0;margin:18px 0;border:1px solid var(--border);border-radius:11px;overflow:hidden}
+.diag-row{display:flex;align-items:flex-start;justify-content:space-between;padding:15px 16px;gap:14px;border-bottom:1px solid var(--border)}
+.diag-row:last-child{border-bottom:0}.diag-copy{min-width:0;flex:1}
+.diag-copy strong{font-size:14px}.diag-copy p{margin:4px 0;color:var(--text);font-size:13px}
+.diag-copy small{display:block;color:var(--muted);font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+.diag-row .tag{flex-shrink:0;margin-top:1px}.tag.diag-bad{color:var(--red,#b42318);background:color-mix(in srgb,var(--red,#b42318) 12%,var(--panel));border-color:transparent}
+.diag-agents{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+.diag-agents>div{border:1px solid var(--border);border-radius:9px;padding:12px;min-width:0}
+.diag-agents small{display:block;min-height:32px;color:var(--muted);font-size:12px;line-height:1.35}
+.diag-agents strong{font-size:24px;font-variant-numeric:tabular-nums}
+.diag-scope{border-top:1px solid var(--border);padding-top:12px;margin-bottom:0}
+@media(max-width:620px){.diag-row{padding:12px;gap:8px}.diag-agents{grid-template-columns:1fr}.diag-agents>div{display:flex;justify-content:space-between;align-items:center;gap:10px}.diag-agents small{min-height:0}.diag-toolbar{align-items:flex-start;flex-wrap:wrap}}

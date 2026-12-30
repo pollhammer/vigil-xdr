@@ -99,3 +99,11 @@ Kontrollserver und Agenten nach Backup aus demselben v0.9-Kit aktualisieren. Bes
 ## Controller 0.10 · Region, Proxy und Servereinstellungen
 
 Die Debian-Installationsdokumentation im Projekt-README beschreibt den neuen NPM-TCP/TLS-Passthrough, unabhängige externe Ports, die regionalen Einstellungen und den lokal freigegebenen Wechsel von Hostname, Bind-IP und Zertifikaten unter derselben CA. Die bisherigen Agenten der Version 0.9 bleiben kompatibel; ihre vorhandene Server-URL wird nicht automatisch umgeschrieben.
+
+## Controller 0.11 · Verbindungsdiagnose
+
+Die read-only Diagnose unter **Einstellungen → Verbindungsdiagnose** prüft ausschließlich die aktive Konfiguration: interne TLS-Endpunkte, DNS und bis zu zwei aufgelöste Adressen an den externen Dashboard-/Agent-Ports, Zertifikatskette und -identität, TLS 1.3, strikte Hybrid-Kompatibilität und den klassischen Negativtest am Agent-Port. Der persönlich angemeldete globale Administrator erhält die schrittweisen Ergebnisse und Kontaktzahlen. Der Start wird auditiert, ohne Credentials zu übertragen. Kein aktiver Agent-Befehl, kein frei wählbares Prüfziel, keine Änderung an PKI oder Netzwerk. Die Agenten von v0.9 bleiben unverändert kompatibel.
+
+Eine erfolgreiche Proxy-Prüfung belegt Erreichbarkeit aus dem Servernetz, nicht aus dem Internet. Die vollständige Anleitung und Grenzen stehen in [docs/installation.de.md](../docs/installation.de.md#verbindungsdiagnose-ab-011).
+
+Der Test `test_connection_diagnostics.py` verwendet lokale TLS-Endpunkte und TCP-Passthrough-Relays auf Loopback. Die gehostete Browser-Demo bietet keine Live-Diagnose.

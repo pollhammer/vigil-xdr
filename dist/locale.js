@@ -270,6 +270,58 @@ Fund quarantänisieren|Quarantine finding|Poner hallazgo en cuarentena|Mettre le
 Kennwortbestätigung fehlgeschlagen|Password confirmation failed|Error al confirmar contraseña|Confirmation du mot de passe échouée|Parola doğrulaması başarısız|Не удалось подтвердить пароль|Potvrda lozinke nije uspela
 Anmeldename oder Kennwort ungültig|Invalid username or password|Usuario o contraseña no válidos|Identifiant ou mot de passe incorrect|Geçersiz kullanıcı adı veya parola|Неверное имя пользователя или пароль|Nevažeće korisničko ime ili lozinka
 Kennwörter stimmen nicht überein|Passwords do not match|Las contraseñas no coinciden|Les mots de passe ne correspondent pas|Parolalar eşleşmiyor|Пароли не совпадают|Lozinke se ne podudaraju`);
+ add(`Verbindungsdiagnose|Connection diagnostics|Diagnóstico de conexión|Diagnostic de connexion|Bağlantı tanılama|Диагностика подключения|Dijagnostika veze
+Diagnose|Diagnostics|Diagnóstico|Diagnostic|Tanılama|Диагностика|Dijagnostika
+TLS-Richtlinie|TLS policy|Política TLS|Politique TLS|TLS ilkesi|Политика TLS|TLS politika
+Dashboard · lokal|Dashboard · local|Panel · local|Tableau de bord · local|Panel · yerel|Панель · локально|Panel · lokalno
+Agent · lokal|Agent · local|Agente · local|Agent · local|Aracı · yerel|Агент · локально|Agent · lokalno
+DNS-Auflösung|DNS resolution|Resolución DNS|Résolution DNS|DNS çözümlemesi|Разрешение DNS|DNS razrešavanje
+Dashboard · Proxy|Dashboard · proxy|Panel · proxy|Tableau de bord · proxy|Panel · proxy|Панель · прокси|Panel · proksi
+Agent · Proxy|Agent · proxy|Agente · proxy|Agent · proxy|Aracı · proxy|Агент · прокси|Agent · proksi
+Verbindung und Zertifikat bestätigt|Connection and certificate verified|Conexión y certificado verificados|Connexion et certificat vérifiés|Bağlantı ve sertifika doğrulandı|Подключение и сертификат проверены|Veza i sertifikat potvrđeni
+Strikte Hybrid-TLS-Richtlinie aktiv|Strict hybrid TLS policy active|Política estricta de TLS híbrido activa|Politique TLS hybride stricte active|Katı hibrit TLS ilkesi etkin|Строгая гибридная политика TLS активна|Stroga hibridna TLS politika aktivna
+TLS-Richtlinie nicht bestätigt|TLS policy not verified|Política TLS no verificada|Politique TLS non vérifiée|TLS ilkesi doğrulanmadı|Политика TLS не подтверждена|TLS politika nije potvrđena
+Lokales Zertifikat nicht verfügbar|Local certificate unavailable|Certificado local no disponible|Certificat local indisponible|Yerel sertifika kullanılamıyor|Локальный сертификат недоступен|Lokalni sertifikat nije dostupan
+Anderes Serverzertifikat als erwartet|Unexpected server certificate|Certificado del servidor inesperado|Certificat serveur inattendu|Beklenmeyen sunucu sertifikası|Неожиданный сертификат сервера|Neočekivani sertifikat servera
+Zertifikat läuft bald ab|Certificate expires soon|El certificado caduca pronto|Le certificat expire bientôt|Sertifikanın süresi yakında doluyor|Срок действия сертификата скоро истечёт|Sertifikat uskoro ističe
+Zertifikat oder Hostname ungültig|Invalid certificate or hostname|Certificado o nombre de host no válido|Certificat ou nom d’hôte invalide|Geçersiz sertifika veya ana makine adı|Недействительный сертификат или имя хоста|Nevažeći sertifikat ili ime hosta
+TLS 1.3 erforderlich|TLS 1.3 required|Se requiere TLS 1.3|TLS 1.3 requis|TLS 1.3 gerekli|Требуется TLS 1.3|Potreban je TLS 1.3
+Unerwartete Dienstantwort|Unexpected service response|Respuesta del servicio inesperada|Réponse du service inattendue|Beklenmeyen hizmet yanıtı|Неожиданный ответ службы|Neočekivan odgovor servisa
+TLS-Verbindung fehlgeschlagen|TLS connection failed|Falló la conexión TLS|Échec de la connexion TLS|TLS bağlantısı başarısız|Ошибка подключения TLS|TLS veza nije uspela
+TCP-Verbindung fehlgeschlagen|TCP connection failed|Falló la conexión TCP|Échec de la connexion TCP|TCP bağlantısı başarısız|Ошибка подключения TCP|TCP veza nije uspela
+Dienstprüfung fehlgeschlagen|Service check failed|Falló la comprobación del servicio|Échec du contrôle du service|Hizmet kontrolü başarısız|Проверка службы не удалась|Provera servisa nije uspela
+Klassische Schlüsselvereinbarung akzeptiert|Classical key agreement accepted|Intercambio clásico de claves aceptado|Échange de clés classique accepté|Klasik anahtar anlaşması kabul edildi|Классическое согласование ключей принято|Klasična razmena ključeva prihvaćena
+Klassischer Negativtest nicht eindeutig|Classical-only test inconclusive|Prueba clásica no concluyente|Test classique non concluant|Klasik test belirsiz|Классический тест не дал результата|Klasični test nije dao jasan rezultat
+Name aufgelöst|Name resolved|Nombre resuelto|Nom résolu|Ad çözümlendi|Имя разрешено|Ime je razrešeno
+Zwei DNS-Adressen werden geprüft|Two DNS addresses are checked|Se comprueban dos direcciones DNS|Deux adresses DNS sont vérifiées|İki DNS adresi kontrol ediliyor|Проверяются два DNS-адреса|Proveravaju se dve DNS adrese
+DNS-Auflösung fehlgeschlagen|DNS resolution failed|Falló la resolución DNS|Échec de la résolution DNS|DNS çözümlemesi başarısız|Ошибка разрешения DNS|DNS razrešavanje nije uspelo
+DNS-Auflösung erforderlich|DNS resolution required|Se requiere resolución DNS|Résolution DNS requise|DNS çözümlemesi gerekli|Требуется разрешение DNS|Potrebno je DNS razrešavanje
+Diagnose konnte nicht abgeschlossen werden|Diagnostics could not complete|No se pudo completar el diagnóstico|Diagnostic incomplet|Tanılama tamamlanamadı|Диагностику не удалось завершить|Dijagnostika nije završena
+Bestanden|Passed|Correcto|Réussi|Başarılı|Пройдено|Uspešno
+Hinweis|Notice|Aviso|Information|Bilgi|Примечание|Napomena
+Übersprungen|Skipped|Omitido|Ignoré|Atlandı|Пропущено|Preskočeno
+Gültig bis|Valid until|Válido hasta|Valide jusqu’au|Geçerlilik sonu|Действителен до|Važi do
+Tage verbleibend|days remaining|días restantes|jours restants|gün kaldı|дней осталось|dana preostalo
+Klassischer Schlüsselwechsel|Classical key exchange|Intercambio clásico de claves|Échange de clés classique|Klasik anahtar değişimi|Классический обмен ключами|Klasična razmena ključeva
+Abgewiesen|Rejected|Rechazado|Rejeté|Reddedildi|Отклонено|Odbijeno
+Akzeptiert|Accepted|Aceptado|Accepté|Kabul edildi|Принято|Prihvaćeno
+Nicht eindeutig|Inconclusive|No concluyente|Non concluant|Belirsiz|Неоднозначно|Neodređeno
+Diagnose nur auf dem installierten PQ-Controller verfügbar.|Diagnostics are only available on the installed PQ controller.|Diagnóstico solo disponible en el controlador PQ instalado.|Diagnostic disponible uniquement sur le contrôleur PQ installé.|Tanılama yalnızca kurulu PQ denetleyicisinde kullanılabilir.|Диагностика доступна только на установленном PQ-контроллере.|Dijagnostika je dostupna samo na instaliranom PQ kontroleru.
+Prüfung läuft …|Checking …|Comprobando …|Vérification en cours …|Kontrol ediliyor …|Проверка …|Provera je u toku …
+Fehler gefunden|Issues found|Errores detectados|Erreurs détectées|Hata bulundu|Обнаружены ошибки|Pronađene greške
+Hinweise vorhanden|Notices available|Hay avisos|Informations disponibles|Uyarı var|Есть замечания|Postoje napomene
+Prüfungen bestanden|Checks passed|Comprobaciones correctas|Vérifications réussies|Kontroller başarılı|Проверки пройдены|Provere uspešne
+Noch nicht geprüft|Not yet checked|Aún no comprobado|Pas encore vérifié|Henüz kontrol edilmedi|Ещё не проверено|Još nije provereno
+Verbindung prüfen|Check connection|Comprobar conexión|Tester la connexion|Bağlantıyı kontrol et|Проверить подключение|Proveri vezu
+Erneute Prüfung nach kurzer Wartezeit.|Wait briefly before checking again.|Espera un momento antes de repetir la prueba.|Patientez avant de relancer le contrôle.|Yeniden kontrol etmeden önce kısa süre bekleyin.|Подождите немного перед повторной проверкой.|Sačekajte kratko pre ponovne provere.
+Letzte Prüfung|Last check|Última comprobación|Dernière vérification|Son kontrol|Последняя проверка|Poslednja provera
+Registrierte Geräte|Registered devices|Dispositivos registrados|Appareils enregistrés|Kayıtlı cihazlar|Зарегистрированные устройства|Registrovani uređaji
+Kontakt in 90 Sekunden|Contact within 90 seconds|Contacto en los últimos 90 segundos|Contact dans les 90 dernières secondes|Son 90 saniyede iletişim|Контакт за последние 90 секунд|Kontakt u poslednjih 90 sekundi
+PQ-Agent-Diagnose aktuell|Recent PQ agent diagnostics|Diagnóstico reciente de agentes PQ|Diagnostic agent PQ récent|Güncel PQ aracı tanılaması|Актуальная диагностика PQ-агентов|Sveža PQ dijagnostika agenta
+Agent-Zahlen sind eine Momentaufnahme beim Prüfstart, kein aktiver Gerätetest.|Agent counts are a snapshot at check start, not an active device test.|Los recuentos se capturan al inicio, no son pruebas activas de dispositivos.|Les nombres sont relevés au début, sans test actif des appareils.|Aracı sayıları kontrol başlangıcındaki anlık görüntüdür, cihaz testi değildir.|Числа отражают состояние на начало проверки, а не активный тест устройств.|Brojevi agenata su presek na početku provere, ne aktivni test uređaja.
+Proxy-Prüfungen erfolgen vom Vigilyn-Server aus. Externe Erreichbarkeit separat aus einem anderen Netz prüfen; NAT-Loopback oder internes DNS können abweichen.|Proxy checks run from the Vigilyn server. Verify external access separately from another network; NAT loopback or internal DNS may differ.|Las pruebas del proxy se ejecutan desde el servidor Vigilyn. Verifica el acceso externo desde otra red; NAT loopback o DNS interno pueden diferir.|Les tests proxy partent du serveur Vigilyn. Vérifiez l’accès externe depuis un autre réseau ; le NAT loopback ou le DNS interne peut différer.|Proxy kontrolleri Vigilyn sunucusundan yapılır. Dış erişimi başka ağdan doğrulayın; NAT loopback veya iç DNS farklı olabilir.|Проверки прокси выполняются с сервера Vigilyn. Внешний доступ проверяйте из другой сети; NAT loopback и внутренний DNS могут отличаться.|Provere proksija se vrše sa Vigilyn servera. Spoljni pristup proverite iz druge mreže; NAT loopback ili interni DNS mogu se razlikovati.
+Prüft DNS, TCP, TLS-Zertifikate, Hybrid-TLS und Agent-Kontakte. Keine Konfigurationsänderungen.|Checks DNS, TCP, TLS certificates, hybrid TLS and agent contact. No configuration changes.|Comprueba DNS, TCP, certificados TLS, TLS híbrido y contactos de agentes. Sin cambios de configuración.|Vérifie DNS, TCP, certificats TLS, TLS hybride et contacts agents. Aucun changement de configuration.|DNS, TCP, TLS sertifikaları, hibrit TLS ve aracı iletişimini kontrol eder. Yapılandırma değişmez.|Проверяет DNS, TCP, сертификаты TLS, гибридный TLS и контакты агентов. Настройки не изменяются.|Proverava DNS, TCP, TLS sertifikate, hibridni TLS i kontakte agenata. Bez promene konfiguracije.
+Prüfung dauert länger. Neu laden, um den Status abzurufen.|Check is taking longer. Reload to retrieve its status.|La prueba tarda más. Recarga para consultar el estado.|Le contrôle dure plus longtemps. Rechargez pour obtenir son état.|Kontrol uzuyor. Durumu almak için yeniden yükleyin.|Проверка занимает больше времени. Обновите для получения статуса.|Provera traje duže. Ponovo učitajte za status.`);
  const lang=()=>personal||region.language;
  const locale=()=>lang()==='sr'?'sr-Latn-'+region.country:lang()+'-'+region.country;
  function t(s){const i=languages.findIndex(x=>x[0]===lang());return i>0?(glossary.get(s)?.[i-1]||s):s}

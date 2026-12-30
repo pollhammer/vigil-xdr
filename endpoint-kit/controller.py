@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from access import ZoneAccess,OWNER,ROOT_ZONE,Denied
 from accounts import Accounts,LoginLimited
 from settings import Settings,active_network,endpoint_origin
+from connection_diagnostics import ConnectionDiagnostics,agent_summary,unavailable
 from monitor import integrity_digest,VERSION as AGENT_VERSION
 from http.cookies import SimpleCookie,CookieError
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -329,7 +330,7 @@ INSERT OR IGNORE INTO response_policy(id) VALUES(1);""")
             except ValueError:pass
 
 class Handler(http.server.BaseHTTPRequestHandler):
-    server_version="VigilynXDR/0.10"
+    server_version="VigilynXDR/0.11"
     def log_message(self,fmt,*args): print("%s %s"%(self.client_address[0],fmt%args),flush=True)
     def send_json(self,status,payload,cookie=None):
         b=json.dumps(payload,ensure_ascii=True,allow_nan=False).encode()
@@ -396,13 +397,22 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if getattr(self.server,"agent_only",False):return self.send_json(404,{"error":"Agent endpoint"})
         if path=="/api/mode":
             with self.server.store.lock:
-                return self.send_json(200,{"live":True,"version":"0.10","region":self.server.store.region(),"zones":True,"password_auth":True,"setup_required":self.server.store.account_setup_required(),"appearance":self.server.store.appearance(),"agent_setup":getattr(self.server,"agent_setup",None)})
+                return self.send_json(200,{"live":True,"version":"0.11","region":self.server.store.region(),"zones":True,"password_auth":True,"setup_required":self.server.store.account_setup_required(),"appearance":self.server.store.appearance(),"agent_setup":getattr(self.server,"agent_setup",None)})
         if path=="/api/auth/session":
             store=self.server.store
             with store.lock,store.db:
                 p=store.session_principal(self.session_token())
                 result={"session":store.session_info(p) if p else None,"setup_required":store.account_setup_required(),"appearance":store.appearance(p),"region":store.region()}
             return self.send_json(200,result)
+        if path=="/api/admin/settings/diagnostics":
+            store=self.server.store
+            with store.lock,store.db:
+                p=store.session_principal(self.session_token())
+                if not p:return self.send_json(401,{"error":"Authentication required"})
+                if p.get("must_change") or not p.get("owner") or not p.get("csrf"):
+                    return self.send_json(403,{"error":"Global administrator only"})
+            runner=getattr(self.server,"connection_diagnostics",None)
+            return self.send_json(200,runner.snapshot() if runner else unavailable())
         if path=="/api/admin/settings":
             store=self.server.store
             with store.lock,store.db:
@@ -448,6 +458,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send_json(200,result)
             if not path.startswith("/api/admin/"):return self.send_json(404,{"error":"Not found"})
             body=self.body()
+            if path=="/api/admin/settings/diagnostics":
+                with store.lock,store.db:
+                    p=store.session_principal(self.session_token())
+                    if not p:return self.send_json(401,{"error":"Authentication required"})
+                    if p.get("must_change"):raise Denied("Global administrator only")
+                    store.settings_owner(p);self.csrf(p)
+                    if body:raise ValueError("Diagnostics accepts no target parameters")
+                    runner=getattr(self.server,"connection_diagnostics",None)
+                    if runner and runner.start(agent_summary(store)):
+                        store.audit(p["id"],"","connection_diagnostics_started","active endpoints only",zone=ROOT_ZONE)
+                return self.send_json(200,runner.snapshot() if runner else unavailable())
             with store.lock,store.db:
                 p=self.principal()
                 if not p:return self.send_json(401,{"error":"Bitte anmelden"})
@@ -543,6 +564,8 @@ def main():
     if pq:
         agent_server=create(int(m["agent_port"]),True);agent_server.socket=agent_ctx.wrap_socket(agent_server.socket,server_side=True)
         threading.Thread(target=agent_server.serve_forever,daemon=True).start()
+        if not a.dev_http and pathlib.Path(a.cert).resolve()==(pq/"dashboard-server.pem").resolve():
+            s.connection_diagnostics=ConnectionDiagnostics(network,m,pq)
         print("PQ agent endpoint (ML-DSA-65 / hybrid X25519MLKEM768):",m["agent_origin"],flush=True)
     print("ManPoll XDR controller: %s:%d"%(a.bind,a.port),flush=True)
     try:s.serve_forever()

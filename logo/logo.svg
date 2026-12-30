@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="270" viewBox="0 0 1000 270" role="img" aria-labelledby="title description">
+  <title id="title">Vigilyn XDR</title>
+  <desc id="description">A teal shield monogram with the Vigilyn XDR wordmark on a dark background.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#111e2a"/>
+      <stop offset="1" stop-color="#091119"/>
+    </linearGradient>
+    <linearGradient id="symbol" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#a4ebd6"/>
+      <stop offset="1" stop-color="#32b7a5"/>
+    </linearGradient>
+    <pattern id="grid" width="34" height="34" patternUnits="userSpaceOnUse">
+      <path d="M34 0H0V34" fill="none" stroke="#849ba8" stroke-opacity=".065" stroke-width="1"/>
+    </pattern>
+    <clipPath id="frame"><rect x="1" y="1" width="998" height="268" rx="24"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1000" height="270" fill="url(#background)"/>
+    <rect x="700" width="300" height="270" fill="url(#grid)"/>
+    <path d="M779 0 1000 221M853 0 1000 147M927 0 1000 73" fill="none" stroke="#5ddec5" stroke-opacity=".14"/>
+    <path d="M905 270H1000V175" fill="none" stroke="#5ddec5" stroke-opacity=".32" stroke-width="1.5"/>
+    <rect x="76" y="241" width="52" height="3" rx="1.5" fill="#5edbc1"/>
+  </g>
+  <rect x="1.5" y="1.5" width="997" height="267" rx="23" fill="none" stroke="#293b48" stroke-width="1.5"/>
+  <g transform="translate(81 48)">
+    <path d="M82 0 155 26v43c0 48-26 83-73 108C35 152 9 117 9 69V26Z" fill="#0b151e" stroke="url(#symbol)" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="m36 49 40 77 17 0 39-77h-20l-28 55-28-55Z" fill="url(#symbol)"/>
+    <path d="M83 11v17M20 31l14 5M143 31l-14 5" fill="none" stroke="#90dbc9" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+  </g>
+  <path d="M285 55v159" stroke="#334751" stroke-width="1"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="328" y="121" fill="#f3f6f7" font-size="75" font-weight="700" letter-spacing="3">VIGILYN</text>
+    <text x="330" y="171" fill="#76dbc5" font-size="27" font-weight="700" letter-spacing="8">XDR</text>
+    <text x="330" y="207" fill="#9cb1be" font-size="19" letter-spacing=".7">EXTENDED DETECTION &amp; RESPONSE</text>
+  </g>
+</svg>

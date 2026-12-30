@@ -1,137 +1,214 @@
-# Vigilyn XDR · Self-hosted
+<div align="center">
 
-Vigilyn XDR 0.10 ist ein defensiver XDR-Forschungsprototyp mit Dashboard, zonenbezogenen Rollen und Agent-Verwaltung. Die gehostete Site ist eine Vorschau; dieses Repository enthält den echten Controller zum Selbstbetrieb im autorisierten Testnetz. Die vollständige Funktions- und Sicherheitsdokumentation steht in [endpoint-kit/README.md](endpoint-kit/README.md).
+<picture><img src="logo/logo.svg" width="900" alt="Vigilyn XDR — Extended Detection & Response"></picture>
 
-## Debian-Server installieren
+# Vigilyn XDR <br>v0.11.0
 
-Voraussetzungen:
+**Self-hosted endpoint visibility, detection & controlled response**<br>
+[Manuel Pollhammer](https://www.pollhammer.org)
 
-- Debian mit laufendem systemd, Administrationszugriff und vertrauenswürdigen konfigurierten Debian-APT-Quellen.
-- Python 3.10+ **mit OpenSSL 3.5+** und OpenSSL-CLI 3.5+. Der Installer installiert die verfügbaren Debian-Pakete und prüft diese Mindestversion. Ist die Laufzeit in deiner Debian-Version nicht verfügbar, bricht er ab; kein automatischer Wechsel auf fremde Paketquellen oder schwächere TLS-Verfahren.
-- DNS-Name bzw. feste IPv4-Adresse, die der Server und alle vorgesehenen Testclients erreichen können.
-- Zugriff auf GitHub für Updates. Bei privatem Repository einen vom Betreiber eingerichteten, lesenden Deploy-Key oder geeigneten Credential-Helper verwenden. Niemals Token in URLs, Skripte oder Installer schreiben. SSH-Schlüssel und GitHub-Host-Key aus vertrauenswürdiger Quelle prüfen; SSH-Hostprüfung nicht deaktivieren.
+<p>
+  <picture><img src="https://img.shields.io/badge/version-0.11.0-176c65" alt="Version 0.11.0"></picture>
+  <picture><img src="https://img.shields.io/badge/server-Debian-A81D33?logo=debian&logoColor=white" alt="Debian server"></picture>
+  <picture><img src="https://img.shields.io/badge/TLS-hybrid%20PQ-176c65" alt="Hybrid post-quantum TLS"></picture>
+  <picture><img src="https://img.shields.io/badge/hosting-self--hosted-35475b" alt="Self-hosted"></picture>
+  <picture><img src="https://img.shields.io/badge/status-research%20preview-b7791f" alt="Research preview"></picture>
+</p>
 
-Aus einem vertrauenswürdigen GitHub-Checkout des Branches `main` (oder aus dem vollständigen Projektarchiv):
+**[Quick start](#quick-start) · [Deutsch – Installation](docs/installation.de.md) · [Features](#features) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)**
 
-```bash
-sudo bash install.sh --host xdr.firma.example --bind 0.0.0.0
+</div>
+
+---
+
+## What is Vigilyn XDR?
+
+**Vigilyn XDR** is a defensive, self-hosted research platform for monitoring endpoints, investigating suspicious activity and coordinating explicitly authorized response actions. It brings a controller, device inventory, zone-based administration and endpoint telemetry together in a browser dashboard without requiring a hosted XDR subscription.
+
+Vigilyn is designed around local deployment, transparent detection logic and control over the infrastructure. It includes correlation and risk heuristics for suspicious activity, including AI-related indicators; it is **not** a trained or independently benchmarked AI threat detection engine.
+
+> [!IMPORTANT]
+> Version 0.11.0 is a **research preview**, not a production-ready antivirus or commercial XDR replacement. Use only in an isolated, authorized test environment. Agent packages, platform integration, detection efficacy, PKI lifecycle and updates still need independent security and deployment validation.
+
+## Features
+
+| Area | Capability |
+| :--- | :--- |
+| **Detection & investigation** | Rule and pattern-based correlation, risk scores, incident graph and chronological event timeline |
+| **Endpoint visibility** | Filterable device list, contact status, CPU, RAM, disk, process inventory and scanner availability |
+| **Controlled response** | Allowlisted, authenticated commands; limited isolation, diagnostics, antivirus scan and opt-in laboratory quarantine |
+| **Zones & access** | Hierarchical sites, scoped user permissions, enrollment tokens, personal accounts and audit logs |
+| **Secure transport** | Separate dashboard and agent CAs; agent ML-DSA-65 certificate with TLS 1.3 and hybrid X25519MLKEM768 key exchange |
+| **Connection diagnostics** | Read-only checks for DNS, TCP listeners, TLS trust, certificate expiry, proxy routing and recent agent contact |
+| **Administration** | Dark-first responsive dashboard, regional date and time settings and seven interface languages |
+| **Self-hosting** | Debian installation script, systemd controller and guarded update workflow with backups and rollback support |
+
+## New in v0.11.0 — Connection diagnostics
+
+A global administrator can open **Settings → Connection diagnostics** and run a read-only check of the actual configured controller.
+
+| Check | What it verifies |
+| :--- | :--- |
+| Local dashboard and agent | TCP reachability, certificate chain and hostname, expected certificate and service response, TLS 1.3 |
+| DNS | The server's resolver and up to two addresses used for proxy checks |
+| Proxy dashboard and agent | The configured public name/ports from the Vigilyn server network |
+| Hybrid TLS | Strict configured hybrid policy; explicit classical-only rejection test on agent endpoints |
+| Certificate lifetime | Verified peer certificate expiration; warning below 30 days |
+| Device contact | Counts of registered devices, recent contacts and fresh PQ diagnostics at check start |
+
+Results appear incrementally with status, target, measured elapsed time and expiry where available. Checks never accept arbitrary targets and do not change configuration, issue endpoint commands or send credentials. Only the personal global administrator can start and view them; the start is audited.
+
+> [!NOTE]
+> Proxy checks run **from the Vigilyn server**, not an independent Internet probe. NAT loopback and split DNS may produce different results. Always verify access from a separate authorized network.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    B[Authorized browser] --> P[Nginx Proxy Manager / TCP passthrough]
+    A[Authorized endpoint agents] --> P
+    P -->|Dashboard TLS · 8443| D[Dashboard and API]
+    P -->|Hybrid PQ TLS · 8444| E[Agent API]
+    D --> S[(Local SQLite)]
+    E --> S
+    subgraph V[Vigilyn XDR · Debian]
+      D
+      E
+      S
+    end
 ```
 
-Der Servername muss ersetzt werden. `--bind` ist standardmäßig 127.0.0.1 (nur lokal); 0.0.0.0 ist eine **bewusste** Bindung an alle IPv4-Schnittstellen. Firewall-Regeln und Netzwerk-Freigaben werden nicht automatisch verändert. Ausschließlich ein isoliertes, autorisiertes Netz verwenden. Kein öffentlich erreichbares Deployment.
+The proxy is optional; the dashboard and agent APIs can also be accessed directly inside an authorized test network. Vigilyn owns the certificates. No TLS termination at NPM for these routes. The dashboard uses a separate ECDSA certificate; agents use ML-DSA-65. Both require the correct trust anchor and TLS configuration. Agent identities use credentials, not client certificates.
 
-Der Installer installiert die fehlenden Abhängigkeiten über APT, erzeugt ein dediziertes Dienstkonto, private Zertifizierungsstellen, Serverzertifikate und einen zufälligen Bootstrap-Token. Die Dashboard-URL ist standardmäßig `https://<servername>:8443`; die Client-Verbindung verwendet standardmäßig Port 8444. Die externen Proxy-Ports können separat vorgegeben werden. Der Dienst startet automatisch beim Boot. Der HTTPS-Starttest prüft beide Endpunkte mit Hostnamen- und Zertifikatsprüfung. Agentenverbindungen nutzen ML-DSA-65 und hybriden X25519MLKEM768-Schlüsselwechsel; das Dashboard nutzt ein separates ECDSA-Zertifikat. Kein stiller klassischer Fallback.
+## Supported endpoints
 
-Das öffentliche CA-Zertifikat für vertrauenswürdige Browser ist `/etc/vigilyn-xdr/pki/dashboard-ca.pem`. Nur dieses Zertifikat (nicht den privaten Schlüssel) über einen vertrauenswürdigen Kanal importieren. Der Browser muss die konfigurierte hybride TLS-Gruppe unterstützen. Erst dann das Dashboard öffnen.
+| Platform | Installer | Current status |
+| :--- | :--- | :--- |
+| Windows x64 / ARM64 | EXE | Prototype launcher and service; unsigned |
+| Ubuntu / Debian | DEB | Prototype systemd agent |
+| macOS Intel / Apple Silicon | ZIP + install.command | Prototype launchd agent; not notarized |
+| Android | Source project | Build-only preview; no signed APK or PQ agent |
+ 
+All desktop agents require a suitable Python runtime linked against OpenSSL **3.5 or newer** for the PQ endpoint. Packages do not bundle that runtime. Platform features vary; see the [endpoint kit documentation](endpoint-kit/README.md).
 
-Erstanmeldung: `sudo cat /etc/vigilyn-xdr/controller.json` zeigt den vertraulichen Bootstrap-Token. Im Dashboard damit das persönliche globale Admin-Konto mit starkem Kennwort einrichten. Nicht mit Kunden oder Agents teilen. Private CA-Schlüssel nach Ausstellung kontrolliert offline und gesichert aufbewahren. Zertifikatsrotation muss separat erfolgen (Leaf-Zertifikate 365 Tage).
+## Quick start
 
-**GitHub-Quelle:** Der Installer übernimmt bei einem Git-Checkout dessen Origin, wenn zulässig. Alternativ ausdrücklich `--repo https://github.com/EIGENTUEMER/vigilyn-xdr.git` bzw. `--repo git@github.com:EIGENTUEMER/vigilyn-xdr.git` angeben. Ohne Repo bleibt das Archiv lokal installierbar, das kombinierte Update bricht jedoch ab, bis ein vertrauenswürdiges Repository zugänglich und in `/etc/vigilyn-xdr/repository` (root:root, 0600, eine URL ohne Token) hinterlegt ist. Vor der ersten Aktualisierung Quelle und Projektinhalt kontrollieren. Private Repositorys benötigen auch aus dem Root-Kontext lesenden Zugriff.
+### 1. Prepare Debian
 
-## Nginx Proxy Manager mit TCP/TLS-Passthrough (0.10)
+- Debian with systemd, administrator access and trusted APT repositories.
+- Python 3.10+ linked against **OpenSSL 3.5+**, and a compatible OpenSSL command-line tool. A Debian release with an older runtime is not supported by the strict installer; it stops rather than silently weakening TLS.
+- An authorized, isolated network, a configured DNS name and a local bind address that exists on the server.
+- Read access to this private GitHub repository. Set up a trusted read-only deploy key or credential helper, including for the root update context. Never embed credentials in URLs or scripts.
 
-Vigilyn erzeugt weiterhin seine eigenen lokalen CAs und Zertifikate. NPM darf die TLS-Verbindung **nicht terminieren**. Für ein bestehendes NPM-Setup mit anderen Websites auf 443 zwei separate TCP-Streams verwenden (keinen HTTP Proxy Host für diese beiden Endpunkte):
+### 2. Install the controller
 
-| NPM eingehender TCP-Port (Beispiel) | Ziel im internen Netz |
-| --- | --- |
-| 9443 | interne Vigilyn-IP:8443 (Dashboard) |
-| 9444 | interne Vigilyn-IP:8444 (PQ-Agent) |
-
-Wähle freie externe Ports. Die NPM-Installation bzw. der Container muss diese Ports tatsächlich erreichen/weiterleiten können. DNS für den öffentlichen Vigilyn-Namen auf den Proxy zeigen lassen. Router/Firewall und NPM nur für autorisierte Zugriffe öffnen; die private Dashboard-CA auf autorisierten Browsern vertrauenswürdig importieren und den Agent-Vertrauensanker über die Installer verteilen. Kein Verschlüsselungs-Offload, kein Proxy-Zertifikat, kein SSL-Certificate-Replacement und keine ungeprüfte HTTP-Weiterleitung. Die im Browser sichtbare CA ist die lokale Vigilyn-CA, keine automatisch öffentlich vertrauenswürdige ACME/Let's-Encrypt-CA.
-
-Beispiel (die Werte sind Platzhalter; interne IP muss am Debian-Host vorhanden sein):
-
-```bash
-sudo bash install.sh --host xdr.firma.example --bind 192.168.10.20 --public-dashboard-port 9443 --public-agent-port 9444
-```
-
-Der Server lauscht intern auf 8443/8444; Nutzer öffnen `https://xdr.firma.example:9443`. Neue Agentenpakete enthalten `https://xdr.firma.example:9444` und die Agent-CA, nicht die interne IP. Ein NPM TCP-Stream auf 443 ist nur möglich, wenn dort kein anderer Listener kollidiert; keine bestehende NPM-Portweiterleitung ändern. NPM-Streams routen grundsätzlich nach Port; geteilter Port 443 mit anderen HTTP-Proxy-Hosts erfordert eine separat geprüfte SNI/TCP-Konfiguration und ist kein Standard-HTTP-Proxy-Host.
-
-### Einstellungen im Dashboard
-
-Nur das persönlich angemeldete globale Administratorkonto kann unter **Einstellungen** regionale Vorgaben und Netzwerkparameter ändern. Zonenadministratoren und API-Recovery-Token dürfen das nicht.
-
-- Deutsch (Österreich), Land AT, Zeitzone Europe/Vienna, 24-Stunden-Uhr und kurzes Datumsformat sind die Vorgaben.
-- Sprachoptionen mit Flaggen: Deutsch (AT), Englisch (GB), Spanisch (ES), Französisch (FR), Türkisch (TR), Russisch (RU), Serbisch (RS, lateinische Schrift). Land, Zeitzone, Datumstil und 12-/24-Stunden-Format sind unabhängig wählbar. Persönliche Anzeigesprache kann oben auf der Loginseite und nach der Anmeldung geändert werden (Browser-Präferenz). Regionale Organisationsvorgaben sind in SQLite persistent. Navigation, Login, Einstellungen und zahlreiche zentrale UI-Labels sind übersetzt; noch nicht lokalisierte Alttexte/Backend-Meldungen verwenden ihre Originalsprache. Sicherheitslogs und Gerätedaten werden nicht übersetzt.
-- Uhrzeit und Datum im Dashboard werden in der ausgewählten Zeitzone formatiert; die Systemuhr und die Betriebssystem-Netzwerkkonfiguration bleiben unberührt. Audit- und TLS-Zeitstempel sowie Ablaufzeiten berechnet der Server unverändert in UTC.
-- Servername, Bind-IP und externe TCP-Ports können im Adminbereich nach Kennwortbestätigung **vorgemerkt** werden. Neue Werte sind erst nach lokaler Freigabe wirksam: Die Webanwendung besitzt absichtlich keine CA-Privatschlüssel und keine Root- oder Netzwerkkonfigurationsrechte.
-
-Die UI zeigt den exakt passenden, validierten Befehl für den Debian-Administrator an, z. B.:
+Clone the private repository using your configured GitHub access. Review the checked-out revision before running administrative scripts.
 
 ```bash
-sudo vigilyn-configure --host xdr.neu.example --bind 192.168.10.20 --public-dashboard-port 9443 --public-agent-port 9444
+git clone git@github.com:pollhammer/vigilyn-xdr.git
+cd vigilyn-xdr
+git log -1 --oneline
 ```
 
-Der lokale Helfer sichert PKI/Bind-Konfiguration, erzeugt bei Hostwechsel neue Leaf-Zertifikate unter **denselben** lokalen CAs, lässt alte Zertifikatsnamen als SAN bestehen (max. acht), startet den Dienst neu und prüft beide lokalen TLS-Endpunkte. Ein Fehler führt zu einem Rückfall auf die vorherige Konfiguration. Bei Offline-Aufbewahrung der CA-Privatschlüssel müssen diese für eine kontrollierte Neuausstellung lokal bereitgestellt werden. `sudo vigilyn-configure --renew` erneuert die Leaf-Zertifikate, ohne die CA oder DNS-Namen zu ändern. DNS, NPM und Firewall musst du separat konfigurieren; alte DNS-Namen und Ports weiterleiten, bis bestehende Agenten umgestellt wurden. Eine bestehende Agenten-Konfiguration ändert ihre Ziel-URL nicht von selbst.
-
-**Upgrade von 0.9:** `sudo update` aktualisiert den Controller und das Dashboard auf 0.10. Die root-eigenen Deployment-Helfer sind bewusst von automatischen App-Updates getrennt. Nach Prüfung des aktualisierten Repositorys einmalig den neuen lokalen Netzwerk-Helfer installieren:
+Install it with your actual hostname and server LAN address. The following example uses two independent external TCP ports through Nginx Proxy Manager:
 
 ```bash
-# Im überprüften Git-Checkout von Vigilyn 0.10 – nicht aus einem unbekannten Download
-sudo install -o root -g root -m 0644 deploy/reconfigure.py /opt/vigilyn-xdr/deploy/reconfigure.py
-sudo install -o root -g root -m 0755 deploy/vigilyn-configure /usr/local/sbin/vigilyn-configure
+sudo bash install.sh \
+  --host xdr.example.com \
+  --bind 192.168.10.20 \
+  --public-dashboard-port 9443 \
+  --public-agent-port 9444
 ```
 
-Bei einer Neuinstallation übernimmt install.sh diese beiden Schritte. Die bestehende Datenbank, Geräte-IDs und CAs werden unverändert übernommen. Vor Änderungen einen kontrollierten Wartungszugang und Backup sicherstellen.
+The installer provisions the service account, protected configuration, local CAs and server certificates, starts the controller via systemd and runs a readiness check. It does not configure your router, DNS or firewall. An installation without `--host` prompts for the server name; the default bind address is loopback `127.0.0.1`.
 
-## Updates
+### 3. Configure Nginx Proxy Manager (optional)
+
+In the authorized test network, use two **TCP Streams** and preserve TLS end to end.
+
+| Incoming TCP port (example) | Forward host | Destination port |
+| :--- | :--- | :--- |
+| 9443 | Vigilyn LAN IP, e.g. 192.168.10.20 | 8443 |
+| 9444 | Vigilyn LAN IP, e.g. 192.168.10.20 | 8444 |
+
+Ensure the DNS name resolves to your proxy from the intended client networks. Expose only to authorized networks (prefer VPN / private access); do not change an existing listener on port 443. Do not configure HTTP Proxy Hosts or certificate offload for these two passthrough streams.
+
+### 4. Set up your administrator account
+
+Trust the public dashboard CA on the authorized admin browser using a verified local copy:
+
+```text
+/etc/vigilyn-xdr/pki/dashboard-ca.pem
+```
+
+Open `https://xdr.example.com:9443` using your chosen hostname and port. The browser must support the configured hybrid TLS group and trust the local private CA. The CA is **not** automatically trusted like a public ACME certificate.
+
+Retrieve the confidential bootstrap token on the server, set up a personal global administrator account and keep the token protected.
+
+```bash
+sudo cat /etc/vigilyn-xdr/controller.json
+```
+
+Never share this file or copy CA private keys to clients. Use a strong password. Confirm local and proxy connectivity in **Settings → Connection diagnostics**.
+
+### 5. Add endpoints
+
+1. Create a zone or site.
+2. Open **Devices → Add device**.
+3. Choose platform, zone and device name; download the installer.
+4. Install on the authorized endpoint with the required runtime and local administrator approval.
+5. Check the device's last contact, TLS status and reported telemetry. Delete used installation packages and revoke unused enrollment tokens.
+
+The controller embeds its configured agent origin and public agent CA into each package; no manual URL input is required. The installer uses a one-time enrollment token and assigns individual credentials.
+
+### 6. Update
 
 ```bash
 sudo update
 ```
 
-Der Befehl ist ein Alias als Symlink auf `/usr/local/sbin/vigilyn-update`. Wenn ein gleichnamiger Pfad bereits existiert, wird er nicht überschrieben; dann ausschließlich `sudo vigilyn-update` verwenden. Beide setzen lokale Administratorrechte voraus.
+The guarded update workflow checks the configured trusted Git branch, updates Debian packages, creates protected backups, stages the new controller, verifies startup and cleans the package cache. Orphan packages are only listed by default. Existing endpoints are **not automatically updated**. Keep recovery access and external backups available.
 
-1. Prüft den konfigurierten GitHub-Branch main, verweigert Rücksprünge und nicht fortlaufende Git-Historien ab der ersten Git-basierten Installation.
-2. Zeigt das Wartungsfenster an, aktualisiert Debian aus dessen APT-Quellen (kein Release-Wechsel, kein automatisches Entfernen von Paketen beim Upgrade).
-3. Legt vor einem App-Wechsel ein geschütztes Backup von Konfiguration und SQLite-Datenbank samt ggf. vorhandenen Journaldateien an.
-4. Wechselt atomar auf die geprüfte neue Programmversion, startet den Dienst neu und prüft Dashboard und Agent-TLS.
-5. Bei fehlgeschlagenem Start: alte Programmversion und Datenbank-Snapshot wiederherstellen und Start erneut prüfen. Debian-Paketupdates bleiben bestehen. Während des Prüfzeitraums eingegangene Ereignisse können beim Rollback verloren gehen.
-6. Bereinigt den APT-Cache. Verwaiste Pakete werden standardmäßig **nur angezeigt**. Datenbank, Auditdaten, Zertifikate, Quarantäneordner und Backups werden nicht automatisch gelöscht. Neustartbedarf wird angezeigt; das System wird niemals eigenständig neu gestartet.
+Older 0.9 deployments require a one-time installation of the separately reviewed root network configuration helper; see the [German administration guide](docs/installation.de.md#einstellungen-im-dashboard). Root deployment scripts are not replaced automatically by app updates.
 
-```bash
-sudo update --yes                 # Wartungsfenster ausdrücklich bestätigt
-sudo update --autoremove          # Pakete erst nach angezeigter Vorschau bestätigen
-sudo update --host-only           # Debian und Cache, ohne GitHub-Verbindung
-sudo vigilyn-update --help
-```
+## Project structure
 
-`--yes --autoremove` gestattet auch das Entfernen verwaister Pakete ohne zweite Rückfrage. Paket- bzw. Konfigurationskonflikte können dennoch Eingaben erfordern. APT kann während des Upgrades weitere Dienste neu starten. Halte einen Wartungszugang und geprüfte externe Backups bereit.
-
-Die Release-Quelle ist ein vom Administrator gewähltes GitHub-Repository, nicht ein beliebiger Download. Git/HTTPS bzw. SSH und Fast-Forward-Prüfung sichern Transport und Historie, **keine unabhängige Herausgebersignatur**. Nur vertrauenswürdigen Code aus einem geschützten Branch installieren. Eine für produktive Kunden erforderliche signierte Release-Pipeline, Schlüsselrotation und unabhängige Prüfung sind noch nicht vorhanden. Der Root-Updater, systemd-Unit und Healthcheck werden bewusst nicht durch GitHub-Code automatisch ersetzt; Änderungen an den Deployment-Werkzeugen müssen nach manueller Prüfung separat administriert werden.
-
-## Verwaltung und Dateien
-
-| Pfad | Inhalt |
-|---|---|
-| /opt/vigilyn-xdr/current | aktiver Release (Symlink auf unveränderliche root-eigene App-Dateien) |
-| /opt/vigilyn-xdr/releases | aktuell und vorherige Releases |
-| /etc/vigilyn-xdr | Konfiguration, PKI, GitHub-Quelle (geschützt) |
-| /var/lib/vigilyn-xdr | persistente SQLite-Datenbank des Controllers |
-| /var/backups/vigilyn-xdr | root-exklusive Backups, nicht automatisch löschen |
-| /usr/local/sbin/vigilyn-update | root-eigener Update-Befehl |
-
-```bash
-sudo systemctl status vigilyn-xdr
-sudo journalctl -u vigilyn-xdr -n 100
-sudo systemctl restart vigilyn-xdr
-```
-
-Bei einer abgebrochenen Erstinstallation vorhandene Konfiguration nicht überschreiben. Dienstjournal prüfen und den Zustand gezielt administrativ reparieren; nicht erneut blind installieren. CA-Schlüssel und Backups benötigen gesonderte Offline-Sicherung und Aufbewahrungsregeln. Bestehende manuelle Controller-Installationen werden nicht automatisch migriert; Datenbank, Config und PKI müssen nach Backup im Wartungsfenster kontrolliert übernommen werden.
-
-## Agenten und Entwicklungsstatus
-
-Windows, Ubuntu/Debian und macOS: Installer-Prototypen; Android: Buildprojekt, kein fertig signiertes APK. Agenten/Server auf denselben kompatiblen Versionsstand bringen. Der Host-Updater aktualisiert **ausschließlich** den Debian-Server und den Controller inklusive bereitgestellter Agent-Paketvorlagen, nicht bereits installierte Agenten auf anderen Geräten. Remote-Wipe-Freigabe dokumentiert Anträge, führt keine Datenlöschung durch. Agent-Quarantäne, Schutzmechanismen, Scan und Isolation haben die in der [Kit-Dokumentation](endpoint-kit/README.md) beschriebenen Laborgrenzen. Keine Zertifizierung oder Garantie vollständiger AI-Angriffserkennung.
+| Path | Description |
+| :--- | :--- |
+| `dist/` | Responsive dashboard, language resources and installer templates |
+| `endpoint-kit/` | Controller, agents, access control, TLS and connection diagnostics |
+| `installer-src/` | Platform installer and service source files |
+| `deploy/` | systemd configuration, local health check and protected reconfiguration helper |
+| `install.sh` / `update.sh` | Debian deployment and maintenance |
+| `tests/` | Frontend logic and deployment tests |
+| `docs/` | Administration and installation guides |
 
 ## Tests
 
+Run the test suite from a reviewed checkout in a disposable test environment with the supported runtime:
+
 ```bash
-bash -n install.sh
-bash -n update.sh
-bash -n deploy/common.sh
+bash -n install.sh update.sh
 (cd endpoint-kit && python3 -m unittest discover -v)
 node tests/frontend.cjs
 bash tests/deployment.sh
-# test_settings.py prüft Region, API-Berechtigungen, vorgeschlagene Netzänderungen und CA-Kontinuität.
 ```
 
-Die native Debian-Installation, APT-Paketupdates, echte Rollback-Unterbrechungen und Endpoint-Systemdienste müssen auf frischen Debian-VMs und den Zielplattformen qualifiziert werden. Keine Produktivfreigabe. Für das Projekt wurde noch keine Open-Source-Lizenz festgelegt; die enthaltenen Drittkomponenten behalten ihre jeweiligen Lizenzbedingungen.
+The diagnostic integration test uses separate local TLS listeners and loopback TCP relays. It tests certificate trust, hybrid policy, proxy port routing and administrator authorization without contacting real external hosts. Full native Debian installation and endpoint OS qualification remain outstanding.
+
+## Limitations & security
+
+- Rules and risk scores are heuristic, not validated probabilities or a guarantee of threat detection.
+- The demo dashboard uses simulated data. Only an installed controller receives real endpoint telemetry.
+- Remote actions are platform-dependent and limited to the supported, authorized workflows; remote wipe currently records approval requests and does **not** erase devices.
+- Agent integrity telemetry is not hardware-backed attestation or guaranteed tamper resistance.
+- Desktop installer signing, Android PQ support, independent security audit and signed release pipeline remain outstanding.
+- The dashboard uses a local private CA; post-quantum agent TLS does not establish that the entire platform is quantum-safe.
+- No open-source license has been assigned by the author. Bundled third-party components retain their applicable licenses.
+
+See [Security](SECURITY.md) and the [detailed German installation & administration guide](docs/installation.de.md) before deployment.
+
+---
+
+**by Manuel Pollhammer | 2026**<br>
+[www.pollhammer.org](https://www.pollhammer.org) · [Repository](https://github.com/pollhammer/vigilyn-xdr) · [Changelog](CHANGELOG.md)
