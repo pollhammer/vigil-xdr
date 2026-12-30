@@ -41,7 +41,7 @@ function zip(entries){
  let end=new Uint8Array(22),v=new DataView(end.buffer);v.setUint32(0,0x06054b50,true);v.setUint16(8,entries.length,true);v.setUint16(10,entries.length,true);v.setUint32(12,cdSize,true);v.setUint32(16,offset,true);return concat([...parts,...central,end])
 }
 async function buildDeb(config,assets){
- const control='Package: manpoll-agent\nVersion: 0.19.0\nSection: admin\nPriority: optional\nArchitecture: all\nDepends: python3 (>= 3.10), ca-certificates, adduser, systemd\nMaintainer: Vigilyn XDR <local@invalid>\nDescription: Vigilyn XDR authorized dry-run endpoint agent\n Automatic one-time enrollment and heartbeat; no active firewall changes.\n';
+ const control='Package: manpoll-agent\nVersion: 0.20.0\nSection: admin\nPriority: optional\nArchitecture: all\nDepends: python3 (>= 3.10), ca-certificates, adduser, systemd\nMaintainer: Vigilyn XDR <local@invalid>\nDescription: Vigilyn XDR authorized dry-run endpoint agent\n Automatic one-time enrollment and heartbeat; no active firewall changes.\n';
  let post=assets.postinst;
  if(!config.enrollment_token||!config.autostart)post=post.replace('systemctl enable --now manpoll-agent.service',"printf '%s\\n' 'Vigilyn: automatic start disabled; review endpoint configuration and run systemctl enable --now manpoll-agent.service when ready.'");
  const ct=tar([['./control',control],['./postinst',post,0o755],['./prerm',assets.prerm,0o755],['./postrm',assets.postrm,0o755]]);
@@ -114,7 +114,7 @@ async function generate(){
   if(targetPlatform==='Windows'){b=buildExe(c,a,launcher);name='manpoll-agent-windows-'+architecture+'.exe';format='application/octet-stream'}
   else if(target==='android'){b=enc.encode(JSON.stringify({controller:c.controller,ca_pem:c.ca_pem,enrollment_token:c.enrollment_token,pq_required:c.pq_required,dev_http:c.dev_http,preview_only:c.preview_only},null,2));name='vigilyn-android-profil.json';format='application/json'}
   else if(target==='macos'){b=buildMac(c,a);name='manpoll-agent-macos.zip';format='application/zip'}
-  else{b=await buildDeb(c,a);name='manpoll-agent-'+target+'_0.19.0_all.deb';format='application/vnd.debian.binary-package'}
+  else{b=await buildDeb(c,a);name='manpoll-agent-'+target+'_0.20.0_all.deb';format='application/vnd.debian.binary-package'}
   let hash='Nicht verfügbar';try{if(globalThis.crypto?.subtle)hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('')}catch{}
   if(!result.isConnected)throw Error('Fenster wurde geschlossen');
   downloadURL=URL.createObjectURL(new Blob([b],{type:format}));

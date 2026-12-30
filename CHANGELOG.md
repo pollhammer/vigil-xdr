@@ -2,6 +2,15 @@
 
 Versions below describe the source revision, not a production release or independent certification.
 
+## 0.20.0 — Personal dashboard and multi-platform software preview
+
+- Modern, grouped navigation and a responsive, personally configurable dashboard; module visibility and order persist per authenticated account.
+- Actual 30-minute endpoint resource history with data coverage and gaps, device status, scoped retained server incident metrics and 10-second refresh.
+- Explicit allowlist inventory for Windows, macOS receipts, Ubuntu and Debian, exact reviewed product/version advisory matches and local APT upgrade candidates.
+- Optional per-zone local-mail-relay notification task; only aggregate counts, root-approved recipients, not enabled by default.
+- Printable scoped security reports and seven-language labels; expanded native package, asset, account-scope and browser regression checks.
+- No automatic patching, universal CVE coverage, verified end-to-end mail delivery or production release signing.
+
 ## 0.19.0 — Security center and scheduled intelligence preview
 
 - Latest observed Debian source package inventory, bounded and scoped per source; separate current candidate counts and stale status.

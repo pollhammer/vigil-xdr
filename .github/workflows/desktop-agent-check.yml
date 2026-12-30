@@ -30,4 +30,4 @@ jobs:
         run: python -m compileall -q endpoint-kit installer-src
       - name: Read-only desktop smoke test (no service install or response)
         working-directory: endpoint-kit
-        run: python -m unittest -v test_desktop_smoke test_sensors.SensorTests.test_native_read_only_sources test_sensors.SensorTests.test_real_file_sampler_and_privacy
+        run: python -m unittest -v test_desktop_smoke test_software_inventory.SoftwareTests.test_local_linux_contract_read_only test_software_inventory.SoftwareTests.test_mail_explicit_zone_config_and_data_minimization test_sensors.SensorTests.test_native_read_only_sources test_sensors.SensorTests.test_real_file_sampler_and_privacy

@@ -194,3 +194,7 @@ Collector-Profile sind separat von Agenten und ausschließlich für Telemetrie g
 ## Neuerungen ab 0.19.0
 
 Das Sicherheitscenter, optionale KEV-Aktualisierung, Berichte und den lokalen Syslog-Receiver beschreibt [Sicherheitscenter](security-center.de.md). Bestehende Installationen behalten ihre Zonen und Daten; neue Aufgaben sind deaktiviert.
+
+## Neuerungen ab 0.20.0
+
+Persönliche Dashboard-Module, Live-Monitoring, plattformübergreifende Softwarebeobachtungen und optionale lokale Mail-Weiterleitung sind in [Dashboard und Softwareinventar](dashboard.de.md) dokumentiert. Vorhandene Installationen behalten Zonen, Konten und bisherige Daten. Mail ist deaktiviert, bis sie ausdrücklich eingerichtet und aktiviert wird.

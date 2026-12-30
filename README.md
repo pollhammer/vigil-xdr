@@ -2,20 +2,20 @@
 
 <picture><img src="logo/logo.svg" width="900" alt="Vigilyn XDR — Extended Detection & Response"></picture>
 
-# Vigilyn XDR <br>v0.19.0
+# Vigilyn XDR <br>v0.20.0
 
 **Self-hosted endpoint visibility, detection & controlled response**<br>
 [Manuel Pollhammer](https://www.pollhammer.org)
 
 <p>
-  <picture><img src="https://img.shields.io/badge/version-0.19.0-176c65" alt="Version 0.19.0"></picture>
+  <picture><img src="https://img.shields.io/badge/version-0.20.0-176c65" alt="Version 0.20.0"></picture>
   <picture><img src="https://img.shields.io/badge/server-Debian-A81D33?logo=debian&logoColor=white" alt="Debian server"></picture>
   <picture><img src="https://img.shields.io/badge/TLS-hybrid%20PQ-176c65" alt="Hybrid post-quantum TLS"></picture>
   <picture><img src="https://img.shields.io/badge/hosting-self--hosted-35475b" alt="Self-hosted"></picture>
   <picture><img src="https://img.shields.io/badge/status-research%20preview-b7791f" alt="Research preview"></picture>
 </p>
 
-**[Quick start](#quick-start) · [Android test APK](https://github.com/pollhammer/vigilyn-xdr/actions/workflows/android-apk.yml) · [Agent updates](docs/agent-updates.de.md) · [Detection](docs/detection.de.md) · [Sensors](docs/sensors.de.md) · [Security center](docs/security-center.de.md) · [Deutsch – Installation](docs/installation.de.md) · [Features](#features) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)**
+**[Quick start](#quick-start) · [Android test APK](https://github.com/pollhammer/vigilyn-xdr/actions/workflows/android-apk.yml) · [Agent updates](docs/agent-updates.de.md) · [Detection](docs/detection.de.md) · [Sensors](docs/sensors.de.md) · [Security center](docs/security-center.de.md) · [Dashboard & software](docs/dashboard.de.md) · [Deutsch – Installation](docs/installation.de.md) · [Features](#features) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)**
 
 </div>
 
@@ -28,7 +28,7 @@
 Vigilyn is designed around local deployment, transparent detection logic and control over the infrastructure. It includes correlation and risk heuristics for suspicious activity, including AI-related indicators; it is **not** a trained or independently benchmarked AI threat detection engine.
 
 > [!IMPORTANT]
-> Version 0.19.0 is a **research preview**, not a production-ready antivirus or commercial XDR replacement. Use only in an isolated, authorized test environment. Agent packages, platform integration, detection efficacy, PKI lifecycle and updates still need independent security and deployment validation.
+> Version 0.20.0 is a **research preview**, not a production-ready antivirus or commercial XDR replacement. Use only in an isolated, authorized test environment. Agent packages, platform integration, detection efficacy, PKI lifecycle and updates still need independent security and deployment validation.
 
 ## Features
 
@@ -45,13 +45,24 @@ Vigilyn is designed around local deployment, transparent detection logic and con
 | **Agent updates** | Version inventory, scoped rollouts, independently provisioned ML-DSA-65 package signatures and opt-in Linux rollback; inherited maintenance windows (preview) |
 | **Self-hosting** | Debian installation script, systemd controller and guarded update workflow with backups and rollback support |
 
-## New in v0.19.0 — Security center & scheduled intelligence
+## New in v0.20.0 — Personal dashboards & software visibility
+
+- Redesigned responsive workspace: recognizable navigation icons, grouped menus, restrained dark/light surfaces and modular dashboards.
+- Personal server-persisted module selection and order for each authenticated account, including read-only zone users. Layout changes have no effect on access rights.
+- Live monitoring refreshes every ten seconds using retained strict-PQ minute samples: CPU, memory, disk, coverage and current device status. Missing samples appear as gaps rather than synthetic data. Server risk indicators refer to retained non-laboratory open cases, not a fabricated universal security score.
+- Opt-in read-only software collector for Windows machine-level uninstall display names and versions, macOS package receipts, and Debian/Ubuntu explicit binary packages. Local cached APT update candidates are not verified security patches. Existing Debian source-package advisory comparison remains available.
+- Zone-local reviewed exact product/version/CVE matches and KEV prioritization. Optional local mail-relay handoff of aggregate security indicators to root-configured recipients; disabled by default, no externally configured SMTP credentials.
+- Scoped print/PDF-friendly reports and JSON export, in all seven interface languages. Native endpoint coverage, real mail delivery, live external feed connectivity and production signing require deployment qualification.
+
+[German dashboard, software inventory and mail setup](docs/dashboard.de.md).
+
+## v0.19.0 — Security center & scheduled intelligence
 
 - Scoped inventory of explicitly reported Debian source packages, most recent observed versions, advisory candidates and CISA KEV prioritization. Stale or revoked-source observations are not counted as current candidates. No match is not proof of safety.
 - Opt-in per-zone KEV refresh from the fixed public CISA catalog (separate verified public-Web-PKI HTTPS client, no customer data sent, no redirects). Existing manually reviewed hash and Debian advisory lists remain intact on success and all lists remain intact on failure.
 - Opt-in 6/24/168-hour zone security reports, persistent run history and dashboard notices for failed jobs and current KEV matches; no automatic device action. Zone-management rights and password reauthentication are required.
 - Local RFC5424 TCP receiver in the collector, loopback-only by design; aggregates PRI metadata, never stores raw messages, and forwards via the existing strict-PQ collector profile.
-- Responsive, localized security center with package/CVE search, scoped reports, and explicit data limits. No native Windows/macOS inventory, full CVE database, external notifications or live CISA retrieval validation yet.
+- Responsive, localized security center with package/CVE search, scoped reports, and explicit data limits. At 0.19, no native Windows/macOS software inventory, full CVE database, external notifications or live CISA retrieval validation.
 
 [German security center & syslog guide](docs/security-center.de.md).
 

@@ -4,8 +4,9 @@ from collections import Counter
 from access import Denied
 from ai_telemetry import normalize as normalize_ai
 from detection import match_event
+from software_contract import observation,advisory_index,matches
 
-KINDS=("defender","audit","syslog","ai","hash","debian")
+KINDS=("defender","audit","syslog","ai","hash","debian","software")
 HEX=re.compile(r"[0-9a-f]{64}")
 CVE=re.compile(r"CVE-[0-9]{4}-[0-9]{4,10}")
 PKG=re.compile(r"[a-z0-9][a-z0-9+.-]{0,99}")
@@ -28,7 +29,7 @@ def valid_str(v,pat):return isinstance(v,str) and pat.fullmatch(v) is not None
 def bounded_int(v,lo,hi):return type(v) is int and lo<=v<=hi
 def encode(x):return json.dumps(x,ensure_ascii=True,separators=(",",":"),allow_nan=False)
 def validate_feed(b):
-    if not exact(b,("hashes","kev","advisories")):raise ValueError("Invalid feed format")
+    if not isinstance(b,dict) or set(b) not in ({"hashes","kev","advisories"},{"hashes","kev","advisories","software"}):raise ValueError("Invalid feed format")
     for k in b:
         if not isinstance(b[k],list) or len(b[k])>(MAX_KEV if k=="kev" else MAX_FEED):raise ValueError("Feed limit: 300 hashes/advisories, 5000 CVEs")
     if any(not valid_str(x,HEX) for x in b["hashes"]) or any(not valid_str(x,CVE) for x in b["kev"]):raise ValueError("Invalid SHA256 or CVE")
@@ -37,7 +38,10 @@ def validate_feed(b):
         if not exact(a,("suite","package","fixed","cve")) or a["suite"] not in SUITES or not valid_str(a["package"],PKG) or not valid_str(a["fixed"],VER) or not valid_str(a["cve"],CVE):raise ValueError("Invalid Debian advisory")
         adv.append(a)
     if len({(a["suite"],a["package"],a["cve"]) for a in adv})!=len(adv):raise ValueError("Duplicate advisory")
-    return {"hashes":sorted(set(b["hashes"])),"kev":sorted(set(b["kev"])),"advisories":adv}
+    result={"hashes":sorted(set(b["hashes"])),"kev":sorted(set(b["kev"])),"advisories":adv}
+    if "software" in b:
+        advisory_index(b["software"]);result["software"]=b["software"]
+    return result
 def version_lt(installed,fixed):
     # No shell, no executable path or operator from input. dpkg implements Debian version ordering.
     try:r=subprocess.run(["/usr/bin/dpkg","--compare-versions",installed,"lt",fixed],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=2)
@@ -48,6 +52,7 @@ def finding(code,risk,count=1,**extra):return {"code":code,"risk":risk,"count":c
 def evaluate(kind,records,feed):
     if not isinstance(records,list) or not 1<=len(records)<=MAX_RECORDS:raise ValueError("Invalid batch size")
     found=[];counts=Counter();seen=set();comparisons=0
+    ix=advisory_index(feed.get("software",[])) if kind=="software" else {}
     for x in records:
         if kind=="defender":
             if not exact(x,("event_id","count")) or type(x["event_id"]) is not int or x["event_id"] not in DEFENDER or not bounded_int(x["count"],1,10000):raise ValueError("Invalid Defender event")
@@ -83,6 +88,12 @@ def evaluate(kind,records,feed):
                 if version_lt(x["version"],a["fixed"]):
                     kev=a["cve"] in feed["kev"]
                     found.append(finding("debian_candidate",80 if kev else 65,cve=a["cve"],package=x["package"],suite=x["suite"],installed=x["version"],fixed=a["fixed"],kev=kev))
+        elif kind=="software":
+            r=observation(x);key=(r["platform"],r["product"],r["version"])
+            if key in seen:raise ValueError("Duplicate software version")
+            seen.add(key);counts["software_checked"]+=1
+            if r["available"]:counts["updates_reported"]+=1
+            found.extend(matches(r,ix,set(feed["kev"])))
         else:raise ValueError("Unknown source type")
         if len(found)>MAX_FEED:raise ValueError("Too many findings; split the batch")
     if counts["audit_login_failed"]>=8:found.append(finding("audit_login_burst",70,counts["audit_login_failed"]))
@@ -144,6 +155,7 @@ class Integrations:
         feed=json.loads(fr["data"]) if fr else {"hashes":[],"kev":[],"advisories":[]}
         counts,findings=evaluate(r["kind"],b["records"],feed)
         if r["kind"]=="debian":self.inventory_observe(sid,z,b["records"],findings,feed,at)
+        if r["kind"]=="software":self.software_observe(sid,z,b["records"],at)
         seq=self.db.execute("INSERT INTO integration_batches(source_id,zone_id,batch_id,received,counts,feed_at) VALUES(?,?,?,?,?,?)",(sid,z,b["batch_id"],at,encode(counts),fr["updated"] if fr else None)).lastrowid
         for f in findings:self.db.execute("INSERT INTO integration_findings(batch_seq,source_id,zone_id,received,data) VALUES(?,?,?,?,?)",(seq,sid,z,at,encode(f)))
         self.db.execute("UPDATE integration_sources SET last_seen=? WHERE id=?",(at,sid))

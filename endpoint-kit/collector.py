@@ -6,7 +6,7 @@ from ai_telemetry import normalize as normalize_ai
 
 MAX_LINES=20000
 MAX_FILE=1_000_000
-KINDS=("defender","audit","syslog","ai","hash","debian")
+KINDS=("defender","audit","syslog","ai","hash","debian","software")
 IDS=(1116,1117,1118,5001,5007)
 def lines(stream):
     for i in range(MAX_LINES+1):
@@ -95,6 +95,9 @@ def main():
         kind=args.kind
         if kind=="defender":records=defender(args.minutes)
         elif kind=="debian":records=debian(args.packages)
+        elif kind=="software":
+            from software_local import collect
+            records=collect(args.packages)
         elif kind=="audit":records=audit_records(lines(sys.stdin))
         elif kind=="syslog":records=syslog_records(lines(sys.stdin))
         elif kind=="ai":

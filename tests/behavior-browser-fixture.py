@@ -31,6 +31,8 @@ def main():
                 source=s.integration_create(p,{"zone_id":"root","label":"Debian Labor","kind":"debian","password":pw},"local")
                 s.integration_feed(p,{"zone_id":"root","password":pw,"feed":{"hashes":[],"kev":[],"advisories":[{"suite":"trixie","package":"lab","fixed":"2.0","cve":"CVE-2099-12345"}]}},"local")
                 s.integration_ingest(source["token"],{"batch_id":"b"*32,"records":[{"suite":"trixie","package":"lab","version":"1.0"}]},"pq-hybrid")
+                source=s.integration_create(p,{"zone_id":"root","label":"Windows Software Labor","kind":"software","password":pw},"local")
+                s.integration_ingest(source["token"],{"batch_id":"c"*32,"records":[{"platform":"Windows","product":"Example Application","version":"1.0","available":None}]},"pq-hybrid")
                 s.db.execute("UPDATE agents SET last_seen=?,isolation='normal',mode='dry_run'",(now,))
             server.security_runner=True;server.store=s;server.admin="test-only-fixture-token-"+"x"*48;server.web=ROOT/"dist";server.agent_setup={"origin":"http://127.0.0.1:"+str(server.server_port),"pq_required":False,"dev_http":True}
             threading.Thread(target=server.serve_forever,daemon=True).start()
