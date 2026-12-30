@@ -50,3 +50,18 @@
 .behavior-current{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin:12px 0 20px}.behavior-current>div{border:1px solid var(--border,#2a3442);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:5px}.behavior-current small{color:var(--muted,#8b99a8)}.behavior-training{border-top:1px solid var(--border,#2a3442);padding-top:16px;margin-top:18px}.behavior-confirm{display:flex;align-items:flex-start;gap:8px;margin:15px 0}.behavior-confirm input{margin-top:3px}
 @media(max-width:680px){.behavior-summary{grid-template-columns:1fr}.behavior-metric{padding:14px;flex-direction:row;align-items:center;justify-content:space-between}.behavior-metric strong{font-size:23px}}
 .update-weekdays{display:flex;flex-wrap:wrap;gap:8px}.update-weekdays label{display:flex;align-items:center;gap:3px;padding:5px 8px;border:1px solid var(--border,#2a3442);border-radius:6px;cursor:pointer}.update-weekdays input{accent-color:#36a5a0}
+/* Prevent wide tables from expanding the main grid; scroll inside their own container. */
+.system-settings{width:100%;min-width:0;grid-template-columns:minmax(0,1fr)}
+.system-settings>*,
+.system-settings #behaviorBody,.system-settings #behaviorDetail,.system-settings #updatesBody,
+.system-settings .system-panel,.system-settings .behavior-graph,.system-settings .behavior-training{min-width:0;max-width:100%}
+.system-settings .table-scroll{display:block;width:100%;max-width:100%;min-width:0;overflow-x:auto}
+.system-settings .panel-head>div,.system-settings .page-head>div{min-width:0;overflow-wrap:anywhere}
+.system-settings .settings-field input,.system-settings .settings-field select{max-width:100%}
+.system-settings .settings-muted{overflow-wrap:anywhere}
+@media(max-width:620px){
+ .system-settings .panel-head{flex-wrap:wrap}
+ .system-settings .device-filters{display:flex;flex-wrap:wrap}
+ .system-settings .device-filters .resp-field{width:100%;max-width:100%;min-width:0}
+ .system-settings .behavior-metric{min-width:0}
+}
