@@ -59,7 +59,7 @@ async function assets(){if(assetsCache)return assetsCache;const r=await fetch('/
 function clearDownload(){if(downloadURL){URL.revokeObjectURL(downloadURL);downloadURL=null}}
 function controllerURL(raw){let u;try{u=new URL(raw)}catch{throw Error('Serveradresse fehlt. Starte den eigenen Vigilyn-Kontrollserver.')}if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.search||u.hash||u.pathname!=='/')throw Error('Ungültige Serveradresse des Kontrollservers');return u}
 const windows=()=>os==='windows'||os==='windowsarm';
-const systemName=()=>({ubuntu:'Ubuntu · DEB',debian:'Debian · DEB',windows:'Windows x64 · EXE',windowsarm:'Windows ARM64 · EXE',macos:'macOS · Installer-ZIP',android:'Android · Buildprojekt'}[os]);
+const systemName=()=>({ubuntu:'Ubuntu · DEB',debian:'Debian · DEB',windows:'Windows x64 · EXE',windowsarm:'Windows ARM64 · EXE',macos:'macOS · Installer-ZIP',android:'Android · Test-APK'}[os]);
 const platform=()=>windows()?'Windows':os==='android'?'Android':os==='macos'?'macOS':'Linux';
 function configFromForm(connection,targetPlatform){
  const label=document.getElementById('installLabel').value.trim();if(!label||label.length>80)throw Error('Bitte einen Gerätenamen (maximal 80 Zeichen) eingeben.');
@@ -69,6 +69,7 @@ function configFromForm(connection,targetPlatform){
  const origin=ctx.live?controllerURL(setup.origin||location.origin).origin:'https://manpoll.invalid';
  const pq=ctx.live&&setup.pq_required===true;
  if(pq&&targetPlatform==='Android')throw Error('Android unterstützt den Quantum-Safe-Endpunkt noch nicht.');
+ if(ctx.live&&targetPlatform==='Android'&&!origin.startsWith('https:'))throw Error('Android-Test-APK verlangt einen HTTPS-Kompatibilitätsserver.');
  if(ctx.live&&origin.startsWith('http:')&&(!setup.dev_http||!['localhost','127.0.0.1','[::1]'].includes(new URL(origin).hostname)))throw Error('Agenten benötigen HTTPS. HTTP nur für einen ausdrücklichen lokalen Test.');
  return {controller:origin,enrollment_token:'',zone_id:zoneId,label,management_ipv4:null,ca_pem:ctx.live?setup.ca_pem||null:null,pq_required:pq,heartbeat:10,autostart:ctx.live,service_mode:true,enforce:false,auto_allowed:false,dev_http:ctx.live&&setup.dev_http===true,event_file:null,scan_path:null,remediation_allowed:false,auto_remediation_allowed:false,stop_confirmed_processes:false,preview_only:!ctx.live}
 }
@@ -76,8 +77,8 @@ const html=()=>`<div class="dialog-head"><div><h2 data-i18n="Gerät hinzufügen"
 <div class="installer-layout">
  <div>
  <div class="install-step"><h3 data-i18n="Betriebssystem">Betriebssystem</h3><div class="install-os-grid">
- ${[['windows','▦','Windows x64','.exe'],['windowsarm','▦','Windows ARM64','.exe'],['macos','◈','macOS','Installer .zip'],['ubuntu','◎','Ubuntu','.deb'],['debian','◈','Debian','.deb'],['android','▤','Android','Buildprojekt']].map(([id,ic,title,ext])=>`<button class="install-os ${os===id?'selected':''}" data-install-os="${id}" type="button" ${id==='android'&&ctx.connection?.pq_required?'disabled title="Android unterstützt PQ-TLS noch nicht"':''}><span class="install-os-icon">${ic}</span><strong>${title}</strong><small>${ext}</small></button>`).join('')}
- </div><div id="installOsHint" class="install-hint"></div></div>
+ ${[['windows','▦','Windows x64','.exe'],['windowsarm','▦','Windows ARM64','.exe'],['macos','◈','macOS','Installer .zip'],['ubuntu','◎','Ubuntu','.deb'],['debian','◈','Debian','.deb'],['android','▤','Android','Test-APK']].map(([id,ic,title,ext])=>`<button class="install-os ${os===id?'selected':''}" data-install-os="${id}" type="button" ${id==='android'&&ctx.connection?.pq_required?'disabled title="Android unterstützt PQ-TLS noch nicht"':''}><span class="install-os-icon">${ic}</span><strong>${title}</strong><small>${ext}</small></button>`).join('')}
+ </div><div id="installOsHint" class="install-hint"></div><p class="install-muted"><a href="https://github.com/pollhammer/vigilyn-xdr/actions/workflows/android-apk.yml" target="_blank" rel="noopener noreferrer">Android Test-APK · GitHub Actions</a> · Kein PQ-TLS, nur Kompatibilitätstest.</p></div>
  <div class="install-step"><h3>Gerät zuordnen</h3><label class="field-label" for="installZone" data-i18n="Zone">Zone</label><select class="resp-field" id="installZone">${ctx.zoneTokenMode?'<option value="">Durch Zonentoken festgelegt</option>':(ctx.zones||[]).map(z=>`<option value="${esc(z.id)}" ${ctx.zone===z.id?'selected':''}>${esc(z.name)}</option>`).join('')}</select>
  <label class="field-label" for="installLabel" data-i18n="Gerätename">Gerätename</label><input id="installLabel" class="resp-field" maxlength="80" placeholder="z. B. MacBook-Buchhaltung" required autocomplete="off">
  ${ctx.zoneTokenMode?'<label class="field-label" for="installZoneCredential">Zonentoken zur einmaligen Registrierung</label><input id="installZoneCredential" class="resp-field" type="password" autocomplete="off" placeholder="mp_zone_…">':''}
@@ -89,11 +90,11 @@ const html=()=>`<div class="dialog-head"><div><h2 data-i18n="Gerät hinzufügen"
 function update(){
  const root=document.getElementById('installerDetail');if(!root)return;
  root.querySelectorAll('[data-install-os]').forEach(x=>x.classList.toggle('selected',x.dataset.installOs===os));
- document.getElementById('installOsHint').textContent=windows()?'Windows-Systemdienst · Python 3.10+ systemweit · Administratorbestätigung':os==='macos'?'macOS launchd-Systemdienst · Intel und Apple Silicon · Python 3.10+ · ZIP entpacken und sh install.command ausführen':os==='android'?'Android-Studio-Projekt (.zip), kein fertiges APK und kein Systemdienst.':'DEB-Paket · systemd-Dienst · Python 3.10+';
+ document.getElementById('installOsHint').textContent=windows()?'Windows-Systemdienst · Python 3.10+ systemweit · Administratorbestätigung':os==='macos'?'macOS launchd-Systemdienst · Intel und Apple Silicon · Python 3.10+ · ZIP entpacken und sh install.command ausführen':os==='android'?'Test-APK aus GitHub Actions; separates Registrierungsprofil, Vordergrund-Heartbeat, kein PQ.':'DEB-Paket · systemd-Dienst · Python 3.10+';
  document.getElementById('installSummaryOS').textContent=systemName();document.getElementById('installSummaryURL').textContent=ctx.live?(ctx.connection?.origin||location.origin):'Im eigenen Kontrollserver';
  document.getElementById('installMode').textContent=os==='android'?'App im Vordergrund':'Systemdienst · Testmodus';
- document.getElementById('installSummaryWarn').textContent=(ctx.connection?.pq_required?'Python muss mit OpenSSL 3.5+ verbunden sein. Kein klassischer Rückfall. ':'')+(windows()?'EXE nicht digital signiert; als Administrator starten.':os==='macos'?'Nicht notarisiert; Installer-ZIP, kein .pkg.':os==='android'?'Android SDK und eigener Signierschlüssel erforderlich.':'Installation: sudo apt install ./manpoll-agent-*.deb');
- document.getElementById('installGenerate').textContent=os==='android'?'Android-Projekt erstellen':os==='macos'?'macOS-Installer erstellen':windows()?'EXE erstellen':'DEB erstellen';
+ document.getElementById('installSummaryWarn').textContent=(ctx.connection?.pq_required?'Python muss mit OpenSSL 3.5+ verbunden sein. Kein klassischer Rückfall. ':'')+(windows()?'EXE nicht digital signiert; als Administrator starten.':os==='macos'?'Nicht notarisiert; Installer-ZIP, kein .pkg.':os==='android'?'Test-APK separat aus GitHub Actions laden. Das Profil enthält den vertraulichen Einmal-Code und die öffentliche CA.':'Installation: sudo apt install ./manpoll-agent-*.deb');
+ document.getElementById('installGenerate').textContent=os==='android'?'Android-Profil erstellen':os==='macos'?'macOS-Installer erstellen':windows()?'EXE erstellen':'DEB erstellen';
 }
 function open(c){clearDownload();ctx=c;os='ubuntu';const dlg=document.getElementById('installerDialog');document.getElementById('installerDetail').innerHTML=html();update();dlg.showModal()}
 async function generate(){
@@ -110,7 +111,7 @@ async function generate(){
   if(issued){c=configFromForm(issued.agent_setup||ctx.connection,targetPlatform);c.enrollment_token=issued.token;c.zone_id=issued.zone_id||zoneId}
   let b,name,format;
   if(targetPlatform==='Windows'){b=buildExe(c,a,launcher);name='manpoll-agent-windows-'+architecture+'.exe';format='application/octet-stream'}
-  else if(target==='android'){b=buildAndroid(c,a);name='manpoll-android-projekt.zip';format='application/zip'}
+  else if(target==='android'){b=enc.encode(JSON.stringify({controller:c.controller,ca_pem:c.ca_pem,enrollment_token:c.enrollment_token,pq_required:c.pq_required,dev_http:c.dev_http,preview_only:c.preview_only},null,2));name='vigilyn-android-profil.json';format='application/json'}
   else if(target==='macos'){b=buildMac(c,a);name='manpoll-agent-macos.zip';format='application/zip'}
   else{b=await buildDeb(c,a);name='manpoll-agent-'+target+'_0.9.0_all.deb';format='application/vnd.debian.binary-package'}
   let hash='Nicht verfügbar';try{if(globalThis.crypto?.subtle)hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('')}catch{}
@@ -118,7 +119,7 @@ async function generate(){
   downloadURL=URL.createObjectURL(new Blob([b],{type:format}));
   result.innerHTML='<div class="install-success"><strong data-i18n="Datei ist bereit">Datei ist bereit</strong><p>'+esc(name)+' · '+Math.ceil(b.length/1024)+' KB</p><p>'+ (issued?'Registrierungscode gültig bis '+esc(VigilynLocale.timeOnly(issued.expires*1000)):'Nur Vorschau – nicht registrierbar.')+'</p><a id="packageDownload" class="button primary install-result-link" href="'+esc(downloadURL)+'" download="'+esc(name)+'" data-i18n="Jetzt herunterladen">Jetzt herunterladen</a><p class="sha">SHA-256: '+esc(hash)+'</p></div>';
   if(target==='macos')result.insertAdjacentHTML('beforeend','<p class="install-muted">ZIP entpacken und im Terminal im Ordner <code>sh install.command</code> ausführen. Administratorbestätigung erforderlich.</p>');
-  if(target==='android')result.insertAdjacentHTML('beforeend','<p class="install-muted">ZIP entpacken, in Android Studio öffnen, APK dort bauen und mit deinem Schlüssel signieren.</p>');
+  if(target==='android')result.insertAdjacentHTML('beforeend','<p class="install-muted">Test-APK aus GitHub Actions installieren und das Registrierungsprofil in der App importieren. Nicht für PQ-Server oder produktive Geräte.</p>');
  }catch(err){
   if(issued&&ctx.live&&ctx.connected&&!ctx.zoneTokenMode){try{await ctx.request('/api/admin/enrollment/revoke',{id:issued.id})}catch{}}
   result.innerHTML='<div class="install-error" role="alert">'+esc(err.message||'Datei konnte nicht erstellt werden')+'</div>';

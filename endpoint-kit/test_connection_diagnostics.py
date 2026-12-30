@@ -60,7 +60,7 @@ class DiagnosticUnitTests(unittest.TestCase):
             def probe(key,host,ip,port,*args):
                 calls.append((key,host,ip,port))
                 return result(key,"pass","ok")
-            with patch("connection_diagnostics.probe",side_effect=probe),patch("connection_diagnostics.resolve_name",side_effect=OSError):
+            with patch("connection_diagnostics.probe",side_effect=probe),patch("connection_diagnostics.resolve_name",side_effect=OSError),patch("connection_diagnostics.certificate_lifetime",side_effect=lambda key,path:result(key,"pass","certificate_valid")):
                 self.assertTrue(runner.start({"registered":0,"online":0,"pq_recent":0}))
                 self.assertFalse(runner.start({"registered":9,"online":9,"pq_recent":9}))
                 for _ in range(50):
@@ -70,7 +70,7 @@ class DiagnosticUnitTests(unittest.TestCase):
                 self.assertEqual(snap["state"],"complete")
                 self.assertEqual(snap["agents"]["registered"],0)
                 self.assertGreater(snap["retry_after"],0)
-                self.assertEqual([x["status"] for x in snap["checks"]],["pass","pass","pass","fail","skip","skip"])
+                self.assertEqual([x["status"] for x in snap["checks"]],["pass","pass","pass","pass","pass","pass","pass","fail","skip","skip"])
                 self.assertEqual([x[2] for x in calls],["127.0.0.1","127.0.0.1"])
                 self.assertEqual(len(calls),2,"No proxy connections after DNS failure")
                 snap["checks"].clear()
@@ -137,6 +137,12 @@ class DiagnosticIntegration(unittest.TestCase):
                         req(path,expected=401);req(path,{},token=admin,expected=401)
                         owner=req("/api/auth/setup",{"username":"diag-owner","password":secrets.token_urlsafe(24)},token=admin)["session"]
                         csrf=owner["csrf"]
+                        health="/api/admin/settings/health"
+                        self.assertTrue(req(health)["enabled"])
+                        req(health,{"enabled":False,"interval_seconds":300},expected=403)
+                        # Disable scheduler during manual diagnostics test.
+                        self.assertFalse(req(health,{"enabled":False,"interval_seconds":300},csrf=csrf)["enabled"])
+
                         self.assertEqual(req(path)["state"],"idle")
                         req(path,{},expected=403)
                         req(path,{"host":"arbitrary.example","port":9999},csrf=csrf,expected=400)
@@ -147,6 +153,7 @@ class DiagnosticIntegration(unittest.TestCase):
                         req(path,client=other,expected=403)
                         r=req("/api/auth/password",{"current_password":reader["temporary_password"],"new_password":secrets.token_urlsafe(24)},csrf=r["csrf"],client=other)["session"]
                         req(path,client=other,expected=403);req(path,{},csrf=r["csrf"],client=other,expected=403)
+                        req(health,client=other,expected=403);req(health,{"enabled":True,"interval_seconds":300},csrf=r["csrf"],client=other,expected=403)
                         start=req(path,{},csrf=csrf)
                         self.assertIn(start["state"],("running","complete"))
                         repeated=req(path,{},csrf=csrf);self.assertEqual(start["started_at"],repeated["started_at"])
@@ -156,7 +163,7 @@ class DiagnosticIntegration(unittest.TestCase):
                             time.sleep(.2)
                         self.assertEqual(end["state"],"complete",end)
                         checks={c["key"]:c for c in end["checks"]}
-                        self.assertEqual(set(checks),{"policy","local_dashboard","local_agent","dns","proxy_dashboard","proxy_agent"})
+                        self.assertEqual(set(checks),{"policy","cert_dashboard_server","cert_dashboard_ca","cert_agent_server","cert_agent_ca","local_dashboard","local_agent","dns","proxy_dashboard","proxy_agent"})
                         self.assertTrue(all(c["status"]=="pass" for c in checks.values()),end)
                         self.assertEqual(checks["proxy_dashboard"]["port"],pd)
                         self.assertEqual(checks["proxy_agent"]["port"],pa)
@@ -166,6 +173,14 @@ class DiagnosticIntegration(unittest.TestCase):
                         self.assertGreater(checks["proxy_agent"]["days_left"],30)
                         self.assertEqual(end["scope"],"server")
                         self.assertEqual(end["agents"],{"registered":0,"online":0,"pq_recent":0})
+                        for _ in range(20):
+                            h=req(health)
+                            if h["last_finished"]:break
+                            time.sleep(.1)
+                        self.assertEqual(h["last_state"],"complete")
+                        self.assertEqual(h["active"],0)
+                        self.assertEqual(req("/api/admin/state")["health_badge"]["active"],0)
+
                         # Swapped NPM targets must not be reported as a good connection.
                         swapped=probe("proxy_agent","127.0.0.1","127.0.0.1",pd,"agent",pki)
                         self.assertEqual(swapped["status"],"fail")

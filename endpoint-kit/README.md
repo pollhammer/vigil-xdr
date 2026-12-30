@@ -107,3 +107,9 @@ Die read-only Diagnose unter **Einstellungen → Verbindungsdiagnose** prüft au
 Eine erfolgreiche Proxy-Prüfung belegt Erreichbarkeit aus dem Servernetz, nicht aus dem Internet. Die vollständige Anleitung und Grenzen stehen in [docs/installation.de.md](../docs/installation.de.md#verbindungsdiagnose-ab-011).
 
 Der Test `test_connection_diagnostics.py` verwendet lokale TLS-Endpunkte und TCP-Passthrough-Relays auf Loopback. Die gehostete Browser-Demo bietet keine Live-Diagnose.
+
+## Controller 0.12 · Serverüberwachung und Android-CI
+
+Der installierte PQ-Controller führt standardmäßig alle fünf Minuten die aktiven, fest konfigurierten Verbindungsprüfungen durch; persönlicher globaler Admin kann pausieren oder 5/15/30/60 Minuten wählen. Zusätzlich werden die vier öffentlichen Leaf-/CA-Zertifikate unabhängig vom Netz auf Ablauf geprüft. Warnungen sind je Prüfpunkt persistent, Wiederholungen werden zusammengefasst, erfolgreiche Gegenprüfung markiert die Meldung als behoben. Fehlende/übersprungene Prüfungen gelten nicht als Entwarnung. Dashboard-Badge und Audit sind globalen Administratoren vorbehalten. Keine Netzwerkänderung oder externe Benachrichtigung. Ein vollständig ausgefallener Server kann sich nicht selbst melden.
+
+Android: [GitHub-Test-APK und Anleitung](../installer-src/android/README.md). Die CI baut ein generisches debug-signiertes APK ohne Enrollment-Code. Ein separates JSON-Profil ermöglicht ausschließlich isolierte klassische HTTPS-Kompatibilitätstests. Der PQ-Controller lehnt Android weiterhin ab. Kein Hintergrunddienst, keine Isolation, keine produktive Signatur.

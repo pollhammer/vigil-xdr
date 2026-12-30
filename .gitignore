@@ -11,3 +11,9 @@ agent.json
 config/
 pq-config/
 .env
+.gradle/
+**/build/
+installer-src/android/output/
+*.apk
+*.jks
+*.keystore

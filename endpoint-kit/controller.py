@@ -6,6 +6,7 @@ from access import ZoneAccess,OWNER,ROOT_ZONE,Denied
 from accounts import Accounts,LoginLimited
 from settings import Settings,active_network,endpoint_origin
 from connection_diagnostics import ConnectionDiagnostics,agent_summary,unavailable
+from health_monitor import HealthSettings,HealthMonitor
 from monitor import integrity_digest,VERSION as AGENT_VERSION
 from http.cookies import SimpleCookie,CookieError
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -51,7 +52,7 @@ def sanitize_diagnostics(value,transport):
         result["inventory"]={k:str(inv.get(k,""))[:100] for k in ("os","architecture","hostname","python")}
         result["inventory"].update({"cores":int(bounded_number(inv.get("cores"),4096) or 0),"uptime_seconds":bounded_number(inv.get("uptime_seconds"),1e9),"services":services,"sampled_at":int(bounded_number(inv.get("sampled_at"),1e10) or 0)})
     return result
-class Store(ZoneAccess,Accounts,Settings):
+class Store(ZoneAccess,Accounts,Settings,HealthSettings):
     def __init__(self,path,agents):
         self.db=sqlite3.connect(path,check_same_thread=False)
         self.db.row_factory=sqlite3.Row; self.lock=threading.RLock(); self.agents=agents
@@ -67,7 +68,7 @@ CREATE TABLE IF NOT EXISTS wipe_requests(id TEXT PRIMARY KEY, agent TEXT NOT NUL
 CREATE INDEX IF NOT EXISTS wipe_zone ON wipe_requests(zone_id,created);
 CREATE TABLE IF NOT EXISTS response_policy(id INTEGER PRIMARY KEY CHECK(id=1), wipe_mode TEXT NOT NULL DEFAULT 'dual');
 INSERT OR IGNORE INTO response_policy(id) VALUES(1);""")
-            self.migrate_access();self.migrate_accounts();self.migrate_settings()
+            self.migrate_access();self.migrate_accounts();self.migrate_settings();self.migrate_health()
             cols={r["name"] for r in self.db.execute("PRAGMA table_info(agents)")}
             for col,decl in (("remediation_auto","INTEGER NOT NULL DEFAULT 0"),("last_remediation_scan","INTEGER NOT NULL DEFAULT 0"),("last_remediation_result","TEXT NOT NULL DEFAULT ''")):
                 if col not in cols:self.db.execute(f"ALTER TABLE agents ADD COLUMN {col} {decl}")
@@ -330,7 +331,7 @@ INSERT OR IGNORE INTO response_policy(id) VALUES(1);""")
             except ValueError:pass
 
 class Handler(http.server.BaseHTTPRequestHandler):
-    server_version="VigilynXDR/0.11"
+    server_version="VigilynXDR/0.12"
     def log_message(self,fmt,*args): print("%s %s"%(self.client_address[0],fmt%args),flush=True)
     def send_json(self,status,payload,cookie=None):
         b=json.dumps(payload,ensure_ascii=True,allow_nan=False).encode()
@@ -397,13 +398,23 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if getattr(self.server,"agent_only",False):return self.send_json(404,{"error":"Agent endpoint"})
         if path=="/api/mode":
             with self.server.store.lock:
-                return self.send_json(200,{"live":True,"version":"0.11","region":self.server.store.region(),"zones":True,"password_auth":True,"setup_required":self.server.store.account_setup_required(),"appearance":self.server.store.appearance(),"agent_setup":getattr(self.server,"agent_setup",None)})
+                return self.send_json(200,{"live":True,"version":"0.12","region":self.server.store.region(),"zones":True,"password_auth":True,"setup_required":self.server.store.account_setup_required(),"appearance":self.server.store.appearance(),"agent_setup":getattr(self.server,"agent_setup",None)})
         if path=="/api/auth/session":
             store=self.server.store
             with store.lock,store.db:
                 p=store.session_principal(self.session_token())
                 result={"session":store.session_info(p) if p else None,"setup_required":store.account_setup_required(),"appearance":store.appearance(p),"region":store.region()}
             return self.send_json(200,result)
+        if path=="/api/admin/settings/health":
+            store=self.server.store
+            with store.lock,store.db:
+                p=store.session_principal(self.session_token())
+                if not p:return self.send_json(401,{"error":"Authentication required"})
+                if p.get("must_change") or not p.get("owner") or not p.get("csrf"):
+                    return self.send_json(403,{"error":"Global administrator only"})
+                data=store.health_snapshot(p)
+                data["available"]=bool(getattr(self.server,"health_monitor",None))
+            return self.send_json(200,data)
         if path=="/api/admin/settings/diagnostics":
             store=self.server.store
             with store.lock,store.db:
@@ -428,6 +439,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if not p:return self.send_json(401,{"error":"Bitte anmelden"})
                 if p.get("must_change"):return self.send_json(403,{"error":"Zuerst Startkennwort ändern"})
                 result={"enrollments":store.enrollment_list(p)} if path.endswith("enrollments") else store.state(p)
+                if path.endswith("state") and p.get("owner") and p.get("csrf") and getattr(self.server,"health_monitor",None):
+                    result["health_badge"]=store.health_badge()
             return self.send_json(200,result)
         allowed={"/":"index.html","/index.html":"index.html","/style.css":"style.css","/engine.js":"engine.js","/app.js":"app.js","/response.js":"response.js","/manpoll-agent-kit.zip":"manpoll-agent-kit.zip","/installer.js":"installer.js","/zones.js":"zones.js","/clean.css":"clean.css","/appearance.css":"appearance.css","/design.css":"design.css","/locale.js":"locale.js","/settings.js":"settings.js","/settings.css":"settings.css","/demo.js":"demo.js","/installer-assets.json":"installer-assets.json","/launcher64.exe":"launcher64.exe","/launcherarm64.exe":"launcherarm64.exe"}
         if path not in allowed:return self.send_json(404,{"error":"Not found"})
@@ -452,7 +465,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send_json(200,store.poll(aid,self.body(),"pq-hybrid" if getattr(self.server,"agent_only",False) and getattr(self.server,"pq_only",False) else "tls" if isinstance(self.connection,ssl.SSLSocket) else "local-test"))
             if path=="/api/zone/enrollment":
                 value=self.headers.get("Authorization","");body=self.body()
-                if getattr(self.server,"pq_only",False) and body.get("platform")=="Android":raise ValueError("Android-Buildprojekt unterstützt den PQ-Endpunkt noch nicht")
+                if getattr(self.server,"pq_only",False) and body.get("platform")=="Android":raise ValueError("Android-Test-APK unterstützt den PQ-Endpunkt noch nicht")
                 with store.lock,store.db:result=store.zone_token_enrollment(value[7:] if value.startswith("Bearer ") else "",body)
                 result["agent_setup"]=getattr(self.server,"agent_setup",None)
                 return self.send_json(200,result)
@@ -477,7 +490,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 op=path[len("/api/admin/"):]
                 z=body.get("zone_id",ROOT_ZONE)
                 if op=="enrollment":
-                    if getattr(self.server,"pq_only",False) and body.get("platform")=="Android":raise ValueError("Android-Buildprojekt unterstützt den PQ-Endpunkt noch nicht")
+                    if getattr(self.server,"pq_only",False) and body.get("platform")=="Android":raise ValueError("Android-Test-APK unterstützt den PQ-Endpunkt noch nicht")
                     store.require(p,z,"enroll")
                     result=store.enrollment_create(body.get("label",""),body.get("platform"),body.get("ttl"),zone=z,actor=p["id"]);result["agent_setup"]=getattr(self.server,"agent_setup",None)
                 elif op=="enrollment/revoke":store.enrollment_revoke(body.get("id"),p);result={"ok":True}
@@ -485,6 +498,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 elif op=="zone/rename":store.zone_rename(p,z,body.get("name"));result={"ok":True}
                 elif op=="zone/token":result=store.zone_rotate(p,z)
                 elif op=="zone/token/revoke":store.zone_disable(p,z);result={"ok":True}
+                elif op=="settings/health":
+                    if not getattr(self.server,"health_monitor",None):raise ValueError("Installed PQ controller required")
+                    result=store.set_health_config(p,body);result["available"]=True
                 elif op=="settings/region":result=store.set_region(p,body)
                 elif op=="settings/network":result=store.request_network(p,body,self.client_address[0],getattr(self.server,"network",None))
                 elif op=="appearance/personal":result=store.set_personal_theme(p,body.get("theme"))
@@ -565,11 +581,14 @@ def main():
         agent_server=create(int(m["agent_port"]),True);agent_server.socket=agent_ctx.wrap_socket(agent_server.socket,server_side=True)
         threading.Thread(target=agent_server.serve_forever,daemon=True).start()
         if not a.dev_http and pathlib.Path(a.cert).resolve()==(pq/"dashboard-server.pem").resolve():
-            s.connection_diagnostics=ConnectionDiagnostics(network,m,pq)
+            s.connection_diagnostics=ConnectionDiagnostics(network,m,pq,on_complete=store.record_health)
+            s.health_monitor=HealthMonitor(store,s.connection_diagnostics)
+            s.health_monitor.start()
         print("PQ agent endpoint (ML-DSA-65 / hybrid X25519MLKEM768):",m["agent_origin"],flush=True)
     print("ManPoll XDR controller: %s:%d"%(a.bind,a.port),flush=True)
     try:s.serve_forever()
     finally:
+        if getattr(s,"health_monitor",None):s.health_monitor.stop()
         if agent_server:agent_server.shutdown();agent_server.server_close()
         s.server_close()
 if __name__=="__main__":main()

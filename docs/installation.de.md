@@ -1,6 +1,6 @@
 # Vigilyn XDR · Installation & Administration
 
-Vigilyn XDR 0.11 ist ein defensiver XDR-Forschungsprototyp mit Dashboard, zonenbezogenen Rollen und Agent-Verwaltung. Die gehostete Site ist eine Vorschau; dieses Repository enthält den echten Controller zum Selbstbetrieb im autorisierten Testnetz. Die vollständige Funktions- und Sicherheitsdokumentation steht in [Endpoint-Kit](../endpoint-kit/README.md).
+Vigilyn XDR 0.12 ist ein defensiver XDR-Forschungsprototyp mit Dashboard, zonenbezogenen Rollen und Agent-Verwaltung. Die gehostete Site ist eine Vorschau; dieses Repository enthält den echten Controller zum Selbstbetrieb im autorisierten Testnetz. Die vollständige Funktions- und Sicherheitsdokumentation steht in [Endpoint-Kit](../endpoint-kit/README.md).
 
 ## Debian-Server installieren
 
@@ -87,6 +87,20 @@ Unter **Einstellungen → Verbindungsdiagnose** als persönlich angemeldeter glo
 
 Ergebnisse werden schrittweise angezeigt und bis zur nächsten Prüfung oder zum Controller-Neustart im Arbeitsspeicher gehalten. Die Prüfung ist lesend, ändert keine Netzwerkregeln oder Zertifikate, überträgt keine Credentials und ist auf eine parallele Ausführung mit 30 Sekunden Mindestintervall beschränkt. Start wird im Audit protokolliert. Eine rein lokale HTTP-Demo hat keine Live-Diagnose. Hinweise auf Zertifikatslaufzeit unter 30 Tagen sind Warnungen, keine automatischen Erneuerungen.
 
+## Automatische Serverüberwachung (ab 0.12)
+
+Unter **Einstellungen → Serverüberwachung** werden auf einem installierten PQ-Controller standardmäßig alle 5 Minuten die aktiven lokalen und externen Endpunkte geprüft. Die Prüfung startet auch ohne angemeldeten Administrator. Der globale Administrator kann sie pausieren und das Intervall auf 5, 15, 30 oder 60 Minuten einstellen. Manuelle und automatische Diagnose teilen sich denselben Worker; eine manuelle Prüfung verschiebt die nächste automatische Prüfung.
+
+Die öffentlichen Leaf- und CA-Zertifikate beider Endpunkte werden zusätzlich lokal auf Restlaufzeit geprüft, selbst wenn TLS oder DNS nicht erreichbar sind. Weniger als 30 Tage Restlaufzeit: Warnung; abgelaufen: Fehler. Der Controller erneuert keine Zertifikate ohne lokalen administrativen Vorgang.
+
+Warnungen werden pro Prüfpunkt in SQLite gespeichert, bei Wiederholung aktualisiert und erst bei positiver Gegenprüfung als behoben markiert. Übersprungene Prüfungen sind keine Entwarnung. Der globale Administrator sieht aktive Warnungen in der Kopfzeile und den Einstellungen; Zonenbenutzer sehen keine globalen Gesundheitsdaten. Öffnen/Beheben und Konfigurationsänderungen sind im Audit sichtbar. Es gibt noch keinen externen Benachrichtigungskanal; ist der Controller komplett ausgefallen, kann er sich nicht selbst melden. Externen Uptime-Monitor für diesen Fall separat betreiben.
+
+## Android-Test-APK
+
+[GitHub Actions – Vigilyn Android test APK](https://github.com/pollhammer/vigilyn-xdr/actions/workflows/android-apk.yml) baut das Android-Projekt bei Änderungen an der Version oder Android-Quelle und überprüft APK-Signatur und Prüfsumme. Die private ZIP-Artefaktdatei enthält das installierbare, debug-signierte Test-APK, SHA256SUMS und Signaturinformationen. Ein erfolgreicher Build muss vor Download vorliegen.
+
+**Keine PQ-Kompatibilität:** Der strikte PQ-Controller verweigert weiterhin Android-Registrierung. Das generische Test-APK nimmt ausschließlich für einen isolierten HTTPS-Kompatibilitäts-Controller ein separates Registrierungsprofil an. Das Profil enthält den vertraulichen Einmal-Code und bei eigener CA nur deren öffentlichen Teil. Kein unsicherer Fallback und keine neue klassische Schnittstelle. Android-Keystore schützt gespeicherte Agent-Zugangsdaten; der Agent sendet nur einen Vordergrund-Heartbeat. Debug-Signatur kann zwischen Builds wechseln, weshalb für stabile Updates ein eigener geschützter Release-Schlüssel erforderlich ist. Noch keine Produktivfreigabe. Details: [Android-Anleitung](../installer-src/android/README.md).
+
 ## Updates
 
 ```bash
@@ -134,7 +148,7 @@ Bei einer abgebrochenen Erstinstallation vorhandene Konfiguration nicht übersch
 
 ## Agenten und Entwicklungsstatus
 
-Windows, Ubuntu/Debian und macOS: Installer-Prototypen; Android: Buildprojekt, kein fertig signiertes APK. Agenten/Server auf denselben kompatiblen Versionsstand bringen. Der Host-Updater aktualisiert **ausschließlich** den Debian-Server und den Controller inklusive bereitgestellter Agent-Paketvorlagen, nicht bereits installierte Agenten auf anderen Geräten. Remote-Wipe-Freigabe dokumentiert Anträge, führt keine Datenlöschung durch. Agent-Quarantäne, Schutzmechanismen, Scan und Isolation haben die in der [Kit-Dokumentation](../endpoint-kit/README.md) beschriebenen Laborgrenzen. Keine Zertifizierung oder Garantie vollständiger AI-Angriffserkennung.
+Windows, Ubuntu/Debian und macOS: Installer-Prototypen; Android: debug-signiertes Test-APK über GitHub Actions nach erfolgreichem Build; kein PQ-Agent und keine Produktionssignatur. Agenten/Server auf denselben kompatiblen Versionsstand bringen. Der Host-Updater aktualisiert **ausschließlich** den Debian-Server und den Controller inklusive bereitgestellter Agent-Paketvorlagen, nicht bereits installierte Agenten auf anderen Geräten. Remote-Wipe-Freigabe dokumentiert Anträge, führt keine Datenlöschung durch. Agent-Quarantäne, Schutzmechanismen, Scan und Isolation haben die in der [Kit-Dokumentation](../endpoint-kit/README.md) beschriebenen Laborgrenzen. Keine Zertifizierung oder Garantie vollständiger AI-Angriffserkennung.
 
 ## Tests
 

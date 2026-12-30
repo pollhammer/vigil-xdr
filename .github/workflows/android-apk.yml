@@ -1,0 +1,78 @@
+name: Vigilyn Android test APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'installer-src/android/**'
+      - 'VERSION'
+      - '.github/workflows/android-apk.yml'
+  pull_request:
+    paths:
+      - 'installer-src/android/**'
+      - '.github/workflows/android-apk.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vigilyn-android-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+        working-directory: installer-src/android
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Check Android SDK
+        run: |
+          set -euo pipefail
+          if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+          fi
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-read-only: true
+      - name: Reject embedded enrollment secrets
+        run: |
+          set -euo pipefail
+          test ! -e app/src/main/assets/bootstrap.json
+          test ! -e app/src/main/assets/pairing.json
+          test ! -e app/src/main/assets/agent.json
+          grep -q 'android:allowBackup="false"' app/src/main/AndroidManifest.xml
+          grep -q 'android:usesCleartextTraffic="false"' app/src/main/AndroidManifest.xml
+      - name: Build test APK
+        run: |
+          set -euo pipefail
+          gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
+      - name: Verify and package APK
+        run: |
+          set -euo pipefail
+          VERSION="$(cat ../../VERSION)"
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          grep -Fq "versionName '$VERSION'" app/build.gradle
+          mkdir -p output
+          APK="Vigilyn-Agent-v${VERSION}-TEST.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "output/$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "output/$APK" | tee output/signature.txt
+          (cd output && sha256sum "$APK" > SHA256SUMS)
+          printf '%s\n' 'Debug-signed lab APK. Not a production release; no PQ endpoint compatibility. Signing identity may change between builds.' > output/README.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Vigilyn-Android-TEST-APK
+          path: installer-src/android/output/
+          if-no-files-found: error
+          retention-days: 30

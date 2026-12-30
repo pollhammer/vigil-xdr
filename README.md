@@ -2,20 +2,20 @@
 
 <picture><img src="logo/logo.svg" width="900" alt="Vigilyn XDR — Extended Detection & Response"></picture>
 
-# Vigilyn XDR <br>v0.11.0
+# Vigilyn XDR <br>v0.12.0
 
 **Self-hosted endpoint visibility, detection & controlled response**<br>
 [Manuel Pollhammer](https://www.pollhammer.org)
 
 <p>
-  <picture><img src="https://img.shields.io/badge/version-0.11.0-176c65" alt="Version 0.11.0"></picture>
+  <picture><img src="https://img.shields.io/badge/version-0.12.0-176c65" alt="Version 0.12.0"></picture>
   <picture><img src="https://img.shields.io/badge/server-Debian-A81D33?logo=debian&logoColor=white" alt="Debian server"></picture>
   <picture><img src="https://img.shields.io/badge/TLS-hybrid%20PQ-176c65" alt="Hybrid post-quantum TLS"></picture>
   <picture><img src="https://img.shields.io/badge/hosting-self--hosted-35475b" alt="Self-hosted"></picture>
   <picture><img src="https://img.shields.io/badge/status-research%20preview-b7791f" alt="Research preview"></picture>
 </p>
 
-**[Quick start](#quick-start) · [Deutsch – Installation](docs/installation.de.md) · [Features](#features) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)**
+**[Quick start](#quick-start) · [Android test APK](https://github.com/pollhammer/vigilyn-xdr/actions/workflows/android-apk.yml) · [Deutsch – Installation](docs/installation.de.md) · [Features](#features) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)**
 
 </div>
 
@@ -28,7 +28,7 @@
 Vigilyn is designed around local deployment, transparent detection logic and control over the infrastructure. It includes correlation and risk heuristics for suspicious activity, including AI-related indicators; it is **not** a trained or independently benchmarked AI threat detection engine.
 
 > [!IMPORTANT]
-> Version 0.11.0 is a **research preview**, not a production-ready antivirus or commercial XDR replacement. Use only in an isolated, authorized test environment. Agent packages, platform integration, detection efficacy, PKI lifecycle and updates still need independent security and deployment validation.
+> Version 0.12.0 is a **research preview**, not a production-ready antivirus or commercial XDR replacement. Use only in an isolated, authorized test environment. Agent packages, platform integration, detection efficacy, PKI lifecycle and updates still need independent security and deployment validation.
 
 ## Features
 
@@ -40,10 +40,23 @@ Vigilyn is designed around local deployment, transparent detection logic and con
 | **Zones & access** | Hierarchical sites, scoped user permissions, enrollment tokens, personal accounts and audit logs |
 | **Secure transport** | Separate dashboard and agent CAs; agent ML-DSA-65 certificate with TLS 1.3 and hybrid X25519MLKEM768 key exchange |
 | **Connection diagnostics** | Read-only checks for DNS, TCP listeners, TLS trust, certificate expiry, proxy routing and recent agent contact |
+| **Server monitoring** | Automatic checks every 5 minutes by default, persistent warnings, recovery tracking and global-admin alert badge |
 | **Administration** | Dark-first responsive dashboard, regional date and time settings and seven interface languages |
 | **Self-hosting** | Debian installation script, systemd controller and guarded update workflow with backups and rollback support |
 
-## New in v0.11.0 — Connection diagnostics
+## New in v0.12.0 — Automatic server monitoring & Android APK
+
+- **Server monitoring:** the installed PQ controller runs the same restricted connection checks automatically, even without an administrator session. Default interval: 5 minutes; available intervals 5, 15, 30 and 60 minutes. Manual checks share the same single-flight worker.
+- **Certificate monitoring:** independent expiry checks for the two local server certificates and both public CA certificates, even when a listener is unreachable. Warnings below 30 days; expired certificates are errors.
+- **Persistent alerts:** grouped by check, repeated observations update the existing alert instead of adding duplicates. Recovery requires a positive recheck; a skipped check does not imply recovery. The global administrator sees active alerts in the dashboard and top navigation. Alerts and history persist in SQLite. No external notifications or automated certificate changes.
+- **Android CI:** GitHub Actions builds and verifies a debug-signed test APK, calculates SHA-256 and uploads an artifact in the private repository. The generic APK has no enrollment token, CA key or server configuration.
+
+[Download the Android test APK from a successful GitHub Actions run](https://github.com/pollhammer/vigilyn-xdr/actions/workflows/android-apk.yml). The compatibility app accepts a separate JSON enrollment profile and protects its registered credential using Android Keystore.
+
+> [!WARNING]
+> The Android test APK is **not compatible with the mandatory PQ endpoint**, does not implement a background system agent, and is for isolated HTTPS compatibility testing only. No fallback or extra endpoint has been enabled in Vigilyn. CI debug signatures can change between builds; stable production signing and Android PQ transport remain outstanding.
+
+## Connection diagnostics
 
 A global administrator can open **Settings → Connection diagnostics** and run a read-only check of the actual configured controller.
 
@@ -87,7 +100,7 @@ The proxy is optional; the dashboard and agent APIs can also be accessed directl
 | Windows x64 / ARM64 | EXE | Prototype launcher and service; unsigned |
 | Ubuntu / Debian | DEB | Prototype systemd agent |
 | macOS Intel / Apple Silicon | ZIP + install.command | Prototype launchd agent; not notarized |
-| Android | Source project | Build-only preview; no signed APK or PQ agent |
+| Android | Test APK + JSON profile | CI debug-signed compatibility test; no PQ agent or system service |
  
 All desktop agents require a suitable Python runtime linked against OpenSSL **3.5 or newer** for the PQ endpoint. Packages do not bundle that runtime. Platform features vary; see the [endpoint kit documentation](endpoint-kit/README.md).
 
@@ -194,7 +207,7 @@ node tests/frontend.cjs
 bash tests/deployment.sh
 ```
 
-The diagnostic integration test uses separate local TLS listeners and loopback TCP relays. It tests certificate trust, hybrid policy, proxy port routing and administrator authorization without contacting real external hosts. Full native Debian installation and endpoint OS qualification remain outstanding.
+The monitoring and diagnostic tests cover persistent warnings, recovery, authorization, scheduling, certificate lifetimes and separate local TLS listeners and loopback TCP relays. The loopback relay test checks certificate trust, hybrid policy, proxy port routing and administrator authorization without contacting real external hosts. Full native Debian installation and endpoint OS qualification remain outstanding.
 
 ## Limitations & security
 
@@ -202,7 +215,7 @@ The diagnostic integration test uses separate local TLS listeners and loopback T
 - The demo dashboard uses simulated data. Only an installed controller receives real endpoint telemetry.
 - Remote actions are platform-dependent and limited to the supported, authorized workflows; remote wipe currently records approval requests and does **not** erase devices.
 - Agent integrity telemetry is not hardware-backed attestation or guaranteed tamper resistance.
-- Desktop installer signing, Android PQ support, independent security audit and signed release pipeline remain outstanding.
+- Desktop installer signing, Android PQ support, stable Android production signing, independent security audit and signed release pipeline remain outstanding.
 - The dashboard uses a local private CA; post-quantum agent TLS does not establish that the entire platform is quantum-safe.
 - No open-source license has been assigned by the author. Bundled third-party components retain their applicable licenses.
 

@@ -2,6 +2,15 @@
 
 Versions below describe the source revision, not a production release or independent certification.
 
+## 0.12.0 — Automatic server monitoring and Android CI
+
+- Scheduled, read-only controller diagnostics by default every five minutes; configurable by the personal global administrator.
+- Persistent, deduplicated health warnings and recovery tracking, separate certificate/CA expiry checks, dashboard badge and audit trail.
+- Skipped or missing checks never close a warning. Manual diagnostics also update alert state.
+- Android CI builds a credential-free test APK, checks its debug signature, creates SHA-256 and uploads a private Actions artifact.
+- Android compatibility app supports JSON enrollment profiles, custom public CA trust with hostname verification, and Android Keystore credential storage.
+- Android remains a foreground HTTPS compatibility client, **not** a PQ agent or production-signed release. Strict server TLS and Android PQ enrollment restrictions remain unchanged.
+
 ## 0.11.0 — Connection diagnostics
 
 - Added global-admin-only connection diagnostics: active local and advertised TCP endpoints, DNS, TLS trust and hostname, certificate identity, expiry and fixed health routes.

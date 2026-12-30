@@ -45,6 +45,20 @@ def fingerprint(path):
     return hashlib.sha256(ssl.PEM_cert_to_DER_cert(path.read_text(encoding="ascii"))).hexdigest()
 
 
+def certificate_lifetime(key,path):
+    """Inspect only the locally provisioned public PEM, even if TLS is down."""
+    try:
+        text=subprocess.run(["openssl","x509","-in",str(path),"-noout","-enddate"],capture_output=True,text=True,timeout=4,check=True).stdout.strip()
+        if not text.startswith("notAfter="):raise ValueError("certificate date")
+        expiry=int(ssl.cert_time_to_seconds(text.split("=",1)[1]))
+        remaining=expiry-time.time()
+        days=math.floor(remaining/86400)
+        status,code=("fail","certificate_expired") if remaining<=0 else ("warn","certificate_expiring") if remaining<30*86400 else ("pass","certificate_valid")
+        return result(key,status,code,expires_at=expiry,days_left=days)
+    except (OSError,ValueError,subprocess.SubprocessError):
+        return result(key,"fail","certificate_unavailable")
+
+
 def elapsed(started):
     return round((time.monotonic() - started) * 1000)
 
@@ -146,7 +160,7 @@ def agent_summary(store):
 
 
 class ConnectionDiagnostics:
-    def __init__(self, network, manifest, pki, *, strict=True):
+    def __init__(self, network, manifest, pki, *, strict=True, on_complete=None):
         self.network = dict(network)
         self.manifest = dict(manifest)
         self.pki = pathlib.Path(pki)
@@ -154,6 +168,7 @@ class ConnectionDiagnostics:
         self.lock = threading.Lock()
         self.report = {"available": True, "state": "idle", "checks": []}
         self.last_start = None
+        self.on_complete = on_complete
 
     def snapshot(self):
         with self.lock:
@@ -163,14 +178,18 @@ class ConnectionDiagnostics:
             output["retry_after"] = wait
             return output
 
-    def start(self, agents):
+    def due(self,interval):
+        with self.lock:
+            return self.report["state"]!="running" and (self.last_start is None or time.monotonic()-self.last_start>=interval)
+
+    def start(self, agents, source="manual"):
         with self.lock:
             if self.report["state"] == "running" or (self.last_start is not None and time.monotonic()-self.last_start < COOLDOWN):
                 return False
             self.last_start = time.monotonic()
             self.report = {"available": True, "state": "running", "started_at": int(time.time()),
                            "checks": [], "agents": dict(agents),
-                           "scope": "server", "hostname": self.network["hostname"]}
+                           "scope": "server", "source":source, "hostname": self.network["hostname"]}
         threading.Thread(target=self.run, name="connection-diagnostics", daemon=True).start()
         return True
 
@@ -190,6 +209,10 @@ class ConnectionDiagnostics:
                 state = "error"
                 return
             self.add(result("policy", "pass", "policy_valid", openssl=ssl.OPENSSL_VERSION, group_policy="X25519MLKEM768"))
+            for role in ("dashboard","agent"):
+                for kind in ("server","ca"):
+                    self.add(certificate_lifetime("cert_"+role+"_"+kind,self.pki/(role+"-"+kind+".pem")))
+
             for role in ("dashboard", "agent"):
                 self.add(probe("local_"+role, host, local_ip, self.manifest[role+"_port"], role, self.pki))
             start = time.monotonic()
@@ -217,6 +240,11 @@ class ConnectionDiagnostics:
         finally:
             with self.lock:
                 self.report.update(state=state, finished_at=int(time.time()))
+                completed=json.loads(json.dumps(self.report))
+            if self.on_complete:
+                try:self.on_complete(completed)
+                except Exception:print("Vigilyn health result persistence failed",flush=True)
+
 
 
 def unavailable():
