@@ -36,7 +36,7 @@ if ! /usr/bin/dscl . -read /Users/_manpoll >/dev/null 2>&1; then
 fi
 /usr/bin/install -d -o root -g wheel -m 0755 "$CODE"
 /usr/bin/install -d -o _manpoll -g _manpoll -m 0700 "$DATA"
-for f in agent.py monitor.py pq_tls.py pq-openssl.cnf; do /usr/bin/install -o root -g wheel -m 0644 "$f" "$CODE/$f"; done
+for f in agent.py monitor.py pq_tls.py agent_update.py pq-openssl.cnf; do /usr/bin/install -o root -g wheel -m 0644 "$f" "$CODE/$f"; done
 /usr/bin/install -o _manpoll -g _manpoll -m 0600 bootstrap.json "$DATA/agent.json"
 "$PY" - "$PY" "$CODE" "$DATA" "$PLIST" <<'PY'
 import os,plistlib,sys

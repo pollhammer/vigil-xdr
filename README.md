@@ -2,20 +2,20 @@
 
 <picture><img src="logo/logo.svg" width="900" alt="Vigilyn XDR — Extended Detection & Response"></picture>
 
-# Vigilyn XDR <br>v0.12.0
+# Vigilyn XDR <br>v0.13.0
 
 **Self-hosted endpoint visibility, detection & controlled response**<br>
 [Manuel Pollhammer](https://www.pollhammer.org)
 
 <p>
-  <picture><img src="https://img.shields.io/badge/version-0.12.0-176c65" alt="Version 0.12.0"></picture>
+  <picture><img src="https://img.shields.io/badge/version-0.13.0-176c65" alt="Version 0.13.0"></picture>
   <picture><img src="https://img.shields.io/badge/server-Debian-A81D33?logo=debian&logoColor=white" alt="Debian server"></picture>
   <picture><img src="https://img.shields.io/badge/TLS-hybrid%20PQ-176c65" alt="Hybrid post-quantum TLS"></picture>
   <picture><img src="https://img.shields.io/badge/hosting-self--hosted-35475b" alt="Self-hosted"></picture>
   <picture><img src="https://img.shields.io/badge/status-research%20preview-b7791f" alt="Research preview"></picture>
 </p>
 
-**[Quick start](#quick-start) · [Android test APK](https://github.com/pollhammer/vigilyn-xdr/actions/workflows/android-apk.yml) · [Deutsch – Installation](docs/installation.de.md) · [Features](#features) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)**
+**[Quick start](#quick-start) · [Android test APK](https://github.com/pollhammer/vigilyn-xdr/actions/workflows/android-apk.yml) · [Agent updates](docs/agent-updates.de.md) · [Deutsch – Installation](docs/installation.de.md) · [Features](#features) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)**
 
 </div>
 
@@ -28,7 +28,7 @@
 Vigilyn is designed around local deployment, transparent detection logic and control over the infrastructure. It includes correlation and risk heuristics for suspicious activity, including AI-related indicators; it is **not** a trained or independently benchmarked AI threat detection engine.
 
 > [!IMPORTANT]
-> Version 0.12.0 is a **research preview**, not a production-ready antivirus or commercial XDR replacement. Use only in an isolated, authorized test environment. Agent packages, platform integration, detection efficacy, PKI lifecycle and updates still need independent security and deployment validation.
+> Version 0.13.0 is a **research preview**, not a production-ready antivirus or commercial XDR replacement. Use only in an isolated, authorized test environment. Agent packages, platform integration, detection efficacy, PKI lifecycle and updates still need independent security and deployment validation.
 
 ## Features
 
@@ -42,9 +42,20 @@ Vigilyn is designed around local deployment, transparent detection logic and con
 | **Connection diagnostics** | Read-only checks for DNS, TCP listeners, TLS trust, certificate expiry, proxy routing and recent agent contact |
 | **Server monitoring** | Automatic checks every 5 minutes by default, persistent warnings, recovery tracking and global-admin alert badge |
 | **Administration** | Dark-first responsive dashboard, regional date and time settings and seven interface languages |
+| **Agent updates** | Version inventory, scoped rollouts, independently provisioned ML-DSA-65 package signatures and opt-in Linux rollback (preview) |
 | **Self-hosting** | Debian installation script, systemd controller and guarded update workflow with backups and rollback support |
 
-## New in v0.12.0 — Automatic server monitoring & Android APK
+## New in v0.13.0 — Controlled Linux agent updates
+
+- Zone-scoped version inventory, dedicated update permission, explicit groups of up to 20 authorized endpoints and rollout history.
+- Linux agent update packages use ML-DSA-65 signatures and SHA-256 file hashes, verified against an independently provisioned public key on the server and endpoint. Separate from transport certificates.
+- Local opt-in updater: manual confirmation on the device by default, optional locally enabled timer. Atomic version switch, no remote shell, rollback after failed service start/contact. Native endpoint testing still required.
+- [GitHub Actions](https://github.com/pollhammer/vigilyn-xdr/actions/workflows/agent-release.yml) builds unsigned preview candidates. Offline signing is documented; optional protected GitHub release signing requires future explicit key provisioning and approval.
+- Android CI continues to produce a debug test APK. Windows and macOS report versions but do not yet have native rollout support.
+
+[Setup, key provisioning and rollout instructions (German)](docs/agent-updates.de.md).
+
+## v0.12.0 — Automatic server monitoring & Android APK
 
 - **Server monitoring:** the installed PQ controller runs the same restricted connection checks automatically, even without an administrator session. Default interval: 5 minutes; available intervals 5, 15, 30 and 60 minutes. Manual checks share the same single-flight worker.
 - **Certificate monitoring:** independent expiry checks for the two local server certificates and both public CA certificates, even when a listener is unreachable. Warnings below 30 days; expired certificates are errors.

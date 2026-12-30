@@ -2,6 +2,14 @@
 
 Versions below describe the source revision, not a production release or independent certification.
 
+## 0.13.0 — Controlled agent updates (preview)
+
+- Zone-scoped endpoint version inventory and distinct update permission, password-confirmed rollout to up to 20 explicitly chosen devices.
+- Independently provisioned ML-DSA-65 signing trust and SHA-256 validation at the controller and Linux endpoint; unsigned/downgrade packages rejected.
+- Local manual/automatic opt-in updater, atomic switch, heartbeat-based rollback and recovery journal. Native Linux deployment qualification outstanding.
+- GitHub Actions unsigned candidate, optional separately approved signing and prerelease; offline key generation and signing documented.
+- Android test APK version 0.13.0, still debug HTTPS compatibility only, no PQ background agent. Windows/macOS update execution outstanding.
+
 ## 0.12.0 — Automatic server monitoring and Android CI
 
 - Scheduled, read-only controller diagnostics by default every five minutes; configurable by the personal global administrator.

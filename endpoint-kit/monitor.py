@@ -1,10 +1,10 @@
 """Bounded host health, process names only, and locally authorized antivirus scanning."""
 import csv,hashlib,io,json,math,os,pathlib,platform,re,shutil,subprocess,time
-VERSION="0.9"
+VERSION="0.13.0"
 def platform_name():return "macOS" if platform.system()=="Darwin" else platform.system()
 def integrity_digest(root=None):
     root=pathlib.Path(root or pathlib.Path(__file__).parent);h=hashlib.sha256()
-    for name in ("agent.py","monitor.py","pq_tls.py"):
+    for name in ("agent.py","monitor.py","pq_tls.py","pq-openssl.cnf","agent_update.py"):
         h.update(name.encode()+b"\x00");h.update((root/name).read_bytes())
     return h.hexdigest()
 def bounded(args,timeout=12):

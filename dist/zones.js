@@ -1,7 +1,7 @@
 'use strict';
 window.ManPollZones=(()=>{
 const E=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const R=['view','enroll','respond','manage','wipe'],labels={view:'Status ansehen',enroll:'Geräte hinzufügen',respond:'Gegenmaßnahmen',manage:'Zonen & Benutzer verwalten',wipe:'Remote-Wipe'},all=()=>[...R];
+const R=['view','enroll','respond','manage','wipe','update'],labels={view:'Status ansehen',enroll:'Geräte hinzufügen',respond:'Gegenmaßnahmen',manage:'Zonen & Benutzer verwalten',wipe:'Remote-Wipe',update:'Agent-Updates'},all=()=>[...R];
 let live=false,connected=false,selected='root',subtree=true,api=null,onChange=()=>{},refresh=()=>{},toast=()=>{},preview=null,snap=null,userSearch='';
 const stored=ManPollDemo.state;
 const demo={zones:stored.zones||[{id:'root',parent:null,name:'Organisation'},{id:'salzburg',parent:'root',name:'Standort Salzburg'},{id:'finance',parent:'salzburg',name:'Finanzen'},{id:'infra',parent:'salzburg',name:'Infrastruktur'},{id:'wien',parent:'root',name:'Standort Wien'}],users:stored.users,grants:stored.grants};

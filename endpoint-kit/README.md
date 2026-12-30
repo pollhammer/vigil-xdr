@@ -30,7 +30,7 @@ Im eigenen Kontrollserver: *Geräte → Gerät hinzufügen*. Betriebssystem, Zon
 |---|---|---|
 | Windows x64/ARM64 | EXE | Unsignierter distlib-Python-Launcher, systemweit installierter Python 3.10+, Administratorbestätigung. Installiert sichtbaren Windows-Dienst ManPollXDR mit eigenem virtuellen Dienstkonto. |
 | macOS Intel/Apple Silicon | Installer-ZIP | Systemweit installierter Python 3.10+, ZIP entpacken, im Ordner `sh install.command` mit lokaler Administratorbestätigung. launchd-Dienst com.manpoll.xdr.agent. Kein notarisiertes .pkg. |
-| Ubuntu/Debian | DEB | Python 3.10+, systemd. `sudo apt install ./manpoll-agent-ubuntu_0.9.0_all.deb` (bzw. Debian-Paket). Dienst manpoll-agent. |
+| Ubuntu/Debian | DEB | Python 3.10+, systemd. `sudo apt install ./manpoll-agent-ubuntu_0.13.0_all.deb` (bzw. Debian-Paket). Dienst manpoll-agent. |
 | Android | Buildprojekt | Kein fertiges APK und kein Systemdienst. Android Studio/SDK/Signierschlüssel erforderlich. Nur Vordergrund-Heartbeat im kompatiblen Modus; bei PQ-Pflicht nicht verfügbar. |
 
 Alle Desktop-Plattformen benötigen für PQ eine Python-Laufzeit mit OpenSSL 3.5+ sowie die mitgelieferte TLS-Richtlinie. Ältere Standard-Python-Versionen vieler Distributionen unterstützen dies nicht; geeignete, vertrauenswürdige Laufzeit aus dem eigenen Softwaremanagement bereitstellen. Die Agenten melden keine erfolgreiche PQ-Verbindung, wenn die Voraussetzung fehlt. Die Installer enthalten keine Python-Laufzeit und sind noch nicht auf allen Zielsystemen nativ getestet. Installationsdateien signieren/notarisieren, bevor sie produktiv verteilt werden.
@@ -113,3 +113,7 @@ Der Test `test_connection_diagnostics.py` verwendet lokale TLS-Endpunkte und TCP
 Der installierte PQ-Controller führt standardmäßig alle fünf Minuten die aktiven, fest konfigurierten Verbindungsprüfungen durch; persönlicher globaler Admin kann pausieren oder 5/15/30/60 Minuten wählen. Zusätzlich werden die vier öffentlichen Leaf-/CA-Zertifikate unabhängig vom Netz auf Ablauf geprüft. Warnungen sind je Prüfpunkt persistent, Wiederholungen werden zusammengefasst, erfolgreiche Gegenprüfung markiert die Meldung als behoben. Fehlende/übersprungene Prüfungen gelten nicht als Entwarnung. Dashboard-Badge und Audit sind globalen Administratoren vorbehalten. Keine Netzwerkänderung oder externe Benachrichtigung. Ein vollständig ausgefallener Server kann sich nicht selbst melden.
 
 Android: [GitHub-Test-APK und Anleitung](../installer-src/android/README.md). Die CI baut ein generisches debug-signiertes APK ohne Enrollment-Code. Ein separates JSON-Profil ermöglicht ausschließlich isolierte klassische HTTPS-Kompatibilitätstests. Der PQ-Controller lehnt Android weiterhin ab. Kein Hintergrunddienst, keine Isolation, keine produktive Signatur.
+
+## Signierte Linux-Agent-Updates (0.13.0)
+
+Die zusätzliche lokale Freigabe, der öffentliche ML-DSA-65-Signaturschlüssel und der separate root-eigene Updater werden aus dem vollständigen, geprüften GitHub-Checkout installiert. Siehe [Agent-Update-Dokumentation](https://github.com/pollhammer/vigilyn-xdr/blob/main/docs/agent-updates.de.md). Keine Produktionsfreigabe.

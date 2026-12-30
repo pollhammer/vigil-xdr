@@ -36,3 +36,9 @@
 .health-top{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--panel);color:var(--red,#c63e54);border-radius:8px;padding:7px;cursor:pointer;font:inherit;font-weight:650;font-size:12px}
 .health-top svg{width:17px;height:17px}.health-top[hidden],.health-count[hidden]{display:none!important}.health-count{color:var(--red,#c63e54)}
 @media(max-width:620px){.health-overview{grid-template-columns:1fr}.health-top{padding:5px}}
+#updatesRoot .table-scroll{margin-top:16px}
+#updatesRoot table{min-width:780px}
+#updatesRoot input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+#updatesRoot .device-filters{margin-bottom:16px}
+#updatesRoot .settings-muted{overflow-wrap:anywhere}
+#updatesNotice:not(:empty){border-radius:8px;padding:12px;border:1px solid var(--border);color:var(--red,#c63e54)}

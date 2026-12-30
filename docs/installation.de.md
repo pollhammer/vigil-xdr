@@ -164,3 +164,7 @@ bash tests/deployment.sh
 ```
 
 Die native Debian-Installation, APT-Paketupdates, echte Rollback-Unterbrechungen und Endpoint-Systemdienste müssen auf frischen Debian-VMs und den Zielplattformen qualifiziert werden. Keine Produktivfreigabe. Für das Projekt wurde noch keine Open-Source-Lizenz festgelegt; die enthaltenen Drittkomponenten behalten ihre jeweiligen Lizenzbedingungen.
+
+## Agent-Updates ab 0.13.0
+
+Der Controller-Updatebefehl aktualisiert nicht automatisch die Endgeräte. Versionsverwaltung, separates Signaturvertrauen, lokale Linux-Freigabe und Testgruppen sind in [Agent-Updates](agent-updates.de.md) beschrieben.

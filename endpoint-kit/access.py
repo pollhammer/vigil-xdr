@@ -1,7 +1,7 @@
 """Hierarchical, fail-closed authorization and zone provisioning for ManPoll."""
 import hashlib, hmac, json, secrets, time
 ROOT_ZONE="root"
-RIGHTS=frozenset(("view","enroll","respond","manage","wipe"))
+RIGHTS=frozenset(("view","enroll","respond","manage","wipe","update"))
 OWNER={"id":"owner","name":"Systemadministrator","owner":True}
 def now():return int(time.time())
 def digest(v):return hashlib.sha256(v.encode("utf-8")).hexdigest()
@@ -165,7 +165,10 @@ CREATE TABLE IF NOT EXISTS grants(id TEXT PRIMARY KEY, user_id TEXT NOT NULL, zo
     def move_agent(self,p,aid,dest):
         src=self.agent_zone(aid);self.require(p,src,"manage");self.require(p,dest,"manage")
         row=self.db.execute("SELECT isolation,last_seen FROM agents WHERE id=?",(aid,)).fetchone()
-        self.expire()
+        self.expire();self.expire_updates()
         if (row["isolation"]!="normal" and not (row["isolation"]=="unknown" and row["last_seen"]==0)) or self.db.execute("SELECT 1 FROM commands WHERE agent=? AND status IN ('queued','dispatched','running')",(aid,)).fetchone():raise ValueError("Gerät muss vor Verschiebung freigegeben sein und darf keine offenen Aktionen haben")
+        if self.db.execute("SELECT 1 FROM agent_rollouts WHERE agent=? AND status IN ('downloaded','staged')",(aid,)).fetchone():raise ValueError("Pending agent update must finish before moving device")
+        self.db.execute("UPDATE agent_rollouts SET status='cancelled',updated=? WHERE agent=? AND status='queued'",(now(),aid))
+        self.db.execute("DELETE FROM agent_update_reports WHERE agent=?",(aid,))
         self.db.execute("UPDATE wipe_requests SET status='invalidated',updated=? WHERE agent=? AND status IN ('pending','approved')",(now(),aid));self.db.execute("UPDATE agents SET zone_id=?,auto=0,remediation_auto=0,last_remediation_scan=0,last_remediation_result='' WHERE id=?",(dest,aid));self.db.execute("DELETE FROM agent_diagnostics WHERE agent=?",(aid,))
         self.audit(p["id"],aid,"agent_moved_out","Interner Zonenwechsel",zone=src);self.audit(p["id"],aid,"agent_moved_in","Interner Zonenwechsel; Automatik deaktiviert",zone=dest)

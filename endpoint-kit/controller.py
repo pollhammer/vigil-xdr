@@ -7,6 +7,8 @@ from accounts import Accounts,LoginLimited
 from settings import Settings,active_network,endpoint_origin
 from connection_diagnostics import ConnectionDiagnostics,agent_summary,unavailable
 from health_monitor import HealthSettings,HealthMonitor
+from updates import UpdateManager
+from agent_update import version_tuple
 from monitor import integrity_digest,VERSION as AGENT_VERSION
 from http.cookies import SimpleCookie,CookieError
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -52,10 +54,10 @@ def sanitize_diagnostics(value,transport):
         result["inventory"]={k:str(inv.get(k,""))[:100] for k in ("os","architecture","hostname","python")}
         result["inventory"].update({"cores":int(bounded_number(inv.get("cores"),4096) or 0),"uptime_seconds":bounded_number(inv.get("uptime_seconds"),1e9),"services":services,"sampled_at":int(bounded_number(inv.get("sampled_at"),1e10) or 0)})
     return result
-class Store(ZoneAccess,Accounts,Settings,HealthSettings):
-    def __init__(self,path,agents):
+class Store(ZoneAccess,Accounts,Settings,HealthSettings,UpdateManager):
+    def __init__(self,path,agents,update_key="/etc/vigilyn-xdr/agent-update-public.pem"):
         self.db=sqlite3.connect(path,check_same_thread=False)
-        self.db.row_factory=sqlite3.Row; self.lock=threading.RLock(); self.agents=agents
+        self.db.row_factory=sqlite3.Row; self.lock=threading.RLock(); self.agents=agents; self.update_key=pathlib.Path(update_key)
         with self.db:
             self.db.executescript("""CREATE TABLE IF NOT EXISTS agents(id TEXT PRIMARY KEY, label TEXT, platform TEXT, last_seen INTEGER, mode TEXT, isolation TEXT, auto INTEGER DEFAULT 0, auto_local INTEGER DEFAULT 0, last_auto INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS enrollment(id TEXT PRIMARY KEY, digest TEXT UNIQUE NOT NULL, label TEXT NOT NULL, platform TEXT NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL, used INTEGER DEFAULT 0, revoked INTEGER DEFAULT 0, agent TEXT DEFAULT '');
@@ -68,7 +70,7 @@ CREATE TABLE IF NOT EXISTS wipe_requests(id TEXT PRIMARY KEY, agent TEXT NOT NUL
 CREATE INDEX IF NOT EXISTS wipe_zone ON wipe_requests(zone_id,created);
 CREATE TABLE IF NOT EXISTS response_policy(id INTEGER PRIMARY KEY CHECK(id=1), wipe_mode TEXT NOT NULL DEFAULT 'dual');
 INSERT OR IGNORE INTO response_policy(id) VALUES(1);""")
-            self.migrate_access();self.migrate_accounts();self.migrate_settings();self.migrate_health()
+            self.migrate_access();self.migrate_accounts();self.migrate_settings();self.migrate_health();self.migrate_updates()
             cols={r["name"] for r in self.db.execute("PRAGMA table_info(agents)")}
             for col,decl in (("remediation_auto","INTEGER NOT NULL DEFAULT 0"),("last_remediation_scan","INTEGER NOT NULL DEFAULT 0"),("last_remediation_result","TEXT NOT NULL DEFAULT ''")):
                 if col not in cols:self.db.execute(f"ALTER TABLE agents ADD COLUMN {col} {decl}")
@@ -135,7 +137,9 @@ INSERT OR IGNORE INTO response_policy(id) VALUES(1);""")
         if act in ("inventory","scan_cancel","quarantine"):
             row=self.db.execute("SELECT data FROM agent_diagnostics WHERE agent=?",(aid,)).fetchone()
             version=json.loads(row["data"]).get("version","") if row else ""
-            if version!="0.9":raise ValueError("Für diese Aktion Agent auf v0.9 aktualisieren")
+            try: compatible=version_tuple(version)>=(0,9,0)
+            except ValueError: compatible=False
+            if not compatible:raise ValueError("Für diese Aktion Agent aktualisieren")
         if act in ("scan_quick","quarantine","scan_cancel"):
             diag=self.db.execute("SELECT data FROM agent_diagnostics WHERE agent=?",(aid,)).fetchone()
             d=json.loads(diag["data"]) if diag else {}
@@ -285,6 +289,7 @@ INSERT OR IGNORE INTO response_policy(id) VALUES(1);""")
             if report!="Android":
                 diag=sanitize_diagnostics(body.get("diagnostics"),transport)
                 if diag:self.db.execute("INSERT INTO agent_diagnostics(agent,data) VALUES(?,?) ON CONFLICT(agent) DO UPDATE SET data=excluded.data",(aid,json.dumps(diag,ensure_ascii=True,allow_nan=False)))
+            self.update_report(aid,body.get("update"),transport,report)
             if isinstance(body.get("result"),dict):
                 a=body["result"]; cid=str(a.get("id",""))[:64]
                 status=a.get("status")
@@ -310,7 +315,7 @@ INSERT OR IGNORE INTO response_policy(id) VALUES(1);""")
             self.remediation_check(aid)
             self.expire()
             row=self.db.execute("SELECT * FROM commands WHERE agent=? AND status IN ('queued','dispatched') ORDER BY (action='release') DESC,issued ASC LIMIT 1",(aid,)).fetchone()
-            if not row:return {"command":None}
+            if not row:return {"command":None,"update_offer":self.offer_update(aid,transport)}
             cmd={k:row[k] for k in ("id","agent","action","issued","expires","duration","origin")}
             self.db.execute("UPDATE commands SET status='dispatched' WHERE id=?",(row["id"],))
             return {"command":cmd,"signature":signature(self.agents[aid]["token"],cmd)}
@@ -331,7 +336,7 @@ INSERT OR IGNORE INTO response_policy(id) VALUES(1);""")
             except ValueError:pass
 
 class Handler(http.server.BaseHTTPRequestHandler):
-    server_version="VigilynXDR/0.12"
+    server_version="VigilynXDR/0.13"
     def log_message(self,fmt,*args): print("%s %s"%(self.client_address[0],fmt%args),flush=True)
     def send_json(self,status,payload,cookie=None):
         b=json.dumps(payload,ensure_ascii=True,allow_nan=False).encode()
@@ -398,12 +403,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if getattr(self.server,"agent_only",False):return self.send_json(404,{"error":"Agent endpoint"})
         if path=="/api/mode":
             with self.server.store.lock:
-                return self.send_json(200,{"live":True,"version":"0.12","region":self.server.store.region(),"zones":True,"password_auth":True,"setup_required":self.server.store.account_setup_required(),"appearance":self.server.store.appearance(),"agent_setup":getattr(self.server,"agent_setup",None)})
+                return self.send_json(200,{"live":True,"version":"0.13","region":self.server.store.region(),"zones":True,"password_auth":True,"setup_required":self.server.store.account_setup_required(),"appearance":self.server.store.appearance(),"agent_setup":getattr(self.server,"agent_setup",None)})
         if path=="/api/auth/session":
             store=self.server.store
             with store.lock,store.db:
                 p=store.session_principal(self.session_token())
                 result={"session":store.session_info(p) if p else None,"setup_required":store.account_setup_required(),"appearance":store.appearance(p),"region":store.region()}
+            return self.send_json(200,result)
+        if path=="/api/admin/updates":
+            store=self.server.store
+            with store.lock,store.db:
+                p=store.session_principal(self.session_token())
+                if not p:return self.send_json(401,{"error":"Authentication required"})
+                if p.get("must_change") or not p.get("csrf"):return self.send_json(403,{"error":"Personal account required"})
+                result=store.update_snapshot(p)
             return self.send_json(200,result)
         if path=="/api/admin/settings/health":
             store=self.server.store
@@ -442,7 +455,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if path.endswith("state") and p.get("owner") and p.get("csrf") and getattr(self.server,"health_monitor",None):
                     result["health_badge"]=store.health_badge()
             return self.send_json(200,result)
-        allowed={"/":"index.html","/index.html":"index.html","/style.css":"style.css","/engine.js":"engine.js","/app.js":"app.js","/response.js":"response.js","/manpoll-agent-kit.zip":"manpoll-agent-kit.zip","/installer.js":"installer.js","/zones.js":"zones.js","/clean.css":"clean.css","/appearance.css":"appearance.css","/design.css":"design.css","/locale.js":"locale.js","/settings.js":"settings.js","/settings.css":"settings.css","/demo.js":"demo.js","/installer-assets.json":"installer-assets.json","/launcher64.exe":"launcher64.exe","/launcherarm64.exe":"launcherarm64.exe"}
+        allowed={"/":"index.html","/index.html":"index.html","/style.css":"style.css","/engine.js":"engine.js","/app.js":"app.js","/response.js":"response.js","/manpoll-agent-kit.zip":"manpoll-agent-kit.zip","/installer.js":"installer.js","/zones.js":"zones.js","/clean.css":"clean.css","/appearance.css":"appearance.css","/design.css":"design.css","/locale.js":"locale.js","/settings.js":"settings.js","/updates.js":"updates.js","/settings.css":"settings.css","/demo.js":"demo.js","/installer-assets.json":"installer-assets.json","/launcher64.exe":"launcher64.exe","/launcherarm64.exe":"launcherarm64.exe"}
         if path not in allowed:return self.send_json(404,{"error":"Not found"})
         p=self.server.web/allowed[path]
         if not p.is_file():return self.send_json(404,{"error":"Not found"})
@@ -451,7 +464,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         path=urllib.parse.urlsplit(self.path).path; store=self.server.store
         try:
-            agent_route=path in ("/api/agent/enroll","/api/agent/poll")
+            agent_route=path in ("/api/agent/enroll","/api/agent/poll","/api/agent/update")
             if getattr(self.server,"agent_only",False) and not agent_route:return self.send_json(404,{"error":"Agent endpoint"})
             if agent_route and getattr(self.server,"pq_only",False) and not getattr(self.server,"agent_only",False):return self.send_json(403,{"error":"Agenten müssen den Quantum-Safe-TLS-Endpunkt verwenden"})
             if path.startswith("/api/auth/"):return self.auth_post(path)
@@ -459,6 +472,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 value=self.headers.get("Authorization","")
                 if not value.startswith("Bearer "):return self.send_json(401,{"error":"Enrollment-Token erforderlich"})
                 return self.send_json(200,store.enroll(value[7:],self.body()))
+            if path=="/api/agent/update":
+                aid=self.headers.get("X-Agent-ID","")
+                if not getattr(self.server,"agent_only",False) or not getattr(self.server,"pq_only",False):raise Denied("Strict PQ update required")
+                if aid not in store.agents or not self.auth(store.agents[aid]["token"]):return self.send_json(401,{"error":"Agent not authorized"})
+                body=self.body()
+                with store.lock,store.db:result=store.download_update(aid,body,"pq-hybrid")
+                return self.send_json(200,result)
             if path=="/api/agent/poll":
                 aid=self.headers.get("X-Agent-ID","")
                 if aid not in store.agents or not self.auth(store.agents[aid]["token"]):return self.send_json(401,{"error":"Agent nicht autorisiert"})
@@ -498,6 +518,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 elif op=="zone/rename":store.zone_rename(p,z,body.get("name"));result={"ok":True}
                 elif op=="zone/token":result=store.zone_rotate(p,z)
                 elif op=="zone/token/revoke":store.zone_disable(p,z);result={"ok":True}
+                elif op=="updates/import":result=store.import_release(p,body,self.client_address[0])
+                elif op=="updates/rollout":result=store.create_rollout(p,body,self.client_address[0])
+                elif op=="updates/cancel":result=store.cancel_rollout(p,body)
                 elif op=="settings/health":
                     if not getattr(self.server,"health_monitor",None):raise ValueError("Installed PQ controller required")
                     result=store.set_health_config(p,body);result["available"]=True
@@ -537,7 +560,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         except (ValueError,TypeError,KeyError,OverflowError,json.JSONDecodeError) as e:return self.send_json(400,{"error":str(e)[:300]})
         except Exception:return self.send_json(500,{"error":"Interner Fehler; Serverprotokoll prüfen"})
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--config",default="controller.json");p.add_argument("--web",default=str(ROOT/"web"));p.add_argument("--db",default="manpoll.db");p.add_argument("--bind",default="127.0.0.1");p.add_argument("--port",default=8443,type=int);p.add_argument("--cert");p.add_argument("--key");p.add_argument("--dev-http",action="store_true");p.add_argument("--pq-dir");p.add_argument("--public-origin");p.add_argument("--agent-ca");a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("--config",default="controller.json");p.add_argument("--web",default=str(ROOT/"web"));p.add_argument("--db",default="manpoll.db");p.add_argument("--bind",default="127.0.0.1");p.add_argument("--port",default=8443,type=int);p.add_argument("--cert");p.add_argument("--key");p.add_argument("--dev-http",action="store_true");p.add_argument("--pq-dir");p.add_argument("--public-origin");p.add_argument("--agent-ca");p.add_argument("--update-key",default="/etc/vigilyn-xdr/agent-update-public.pem");a=p.parse_args()
     cfg=load_json(a.config); admin=cfg.get("admin_token",""); agents=cfg.get("agents",{})
     if not isinstance(admin,str) or len(admin)<32 or not isinstance(agents,dict):raise SystemExit("Admin-Token >=32 Zeichen und agents-Konfiguration erforderlich")
     if len(agents)>500 or any(not isinstance(k,str) or not k or len(k)>100 or not isinstance(v,dict) or not isinstance(v.get("token"),str) or len(v["token"])<32 for k,v in agents.items()):raise SystemExit("Ungültige Agentenkonfiguration")
@@ -570,7 +593,7 @@ def main():
     if os.name!="nt":
         os.umask(0o077)
         if pathlib.Path(a.db).exists():os.chmod(a.db,0o600)
-    store=Store(a.db,agents)
+    store=Store(a.db,agents,a.update_key)
     def create(port,only=False):
         server=http.server.ThreadingHTTPServer((a.bind,port),Handler);server.store=store;server.admin=admin;server.web=pathlib.Path(a.web).resolve();server.agent_only=only;server.pq_only=bool(pq);server.agent_setup=agent_setup;server.network=network;return server
     s=create(a.port)

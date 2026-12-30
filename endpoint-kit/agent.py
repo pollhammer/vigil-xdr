@@ -3,7 +3,8 @@
 import argparse, threading, ctypes, http.client, hashlib, hmac, ipaddress, json, os, pathlib, platform, secrets, signal, socket, ssl, subprocess, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor
-from monitor import Monitor,platform_name,quick_scan,remediation_scope,scanner
+from monitor import Monitor,platform_name,quick_scan,remediation_scope,scanner,VERSION
+from agent_update import local_policy,read_root_status,verify_bundle,release_id,version_tuple,valid_id,atomic_bytes,MAX_BUNDLE,KEY
 from pq_tls import check_runtime,client_context
 ACTIONS={"isolate","release","health","scan_quick","diagnostics","inventory","scan_cancel","quarantine"}
 RULE="ManPollXDR-Isolation-v1"
@@ -217,19 +218,65 @@ class Agent:
                 except (ValueError,UnicodeDecodeError):pass
             offset=f.tell()
         return events,offset
+    def update_report_body(self):
+        if platform_name()!="Linux" or self.cfg.get("pq_required") is not True:return None
+        mode=(local_policy() or "disabled") if self.mode=="dry_run" else "disabled"
+        status=read_root_status()
+        result={"mode":mode,"version":VERSION}
+        if valid_id(status.get("assignment")) and status.get("status") in ("applied","rolled_back","failed"):
+            result.update(assignment=status["assignment"],status=status["status"])
+        try:
+            staged=json.loads((self.path.parent/"update-stage.json").read_text())
+            if valid_id(staged.get("assignment")) and staged.get("assignment")!=result.get("assignment"):
+                result.update(assignment=staged["assignment"],status="staged")
+        except (OSError,ValueError,TypeError):pass
+        return result
+    def stage_update(self,offer):
+        if platform_name()!="Linux" or self.cfg.get("pq_required") is not True or not local_policy() or self.mode!="dry_run":return
+        if self.state.get("isolation")!="normal" or self.scan_future is not None or self.state.get("pending"):return
+        root=self.path.parent
+        if not isinstance(offer,dict) or not valid_id(offer.get("assignment")) or not valid_id(offer.get("release_id"),64):return
+        if type(offer.get("expires")) is not int or not time.time()<offer["expires"]<=time.time()+86430:return
+        if version_tuple(offer.get("version"))<=version_tuple(VERSION):return
+        if read_root_status().get("assignment")==offer["assignment"]:return
+        target=root/"update-stage.json"
+        # A fresh, short-lived authorization must precede applying a bundle.
+        # The root updater independently verifies all package bytes and its key.
+        try:
+            old=json.loads(target.read_text())
+            if old.get("assignment")==offer["assignment"] and old.get("release_id")==offer["release_id"]:
+                old["authorized_until"]=min(int(time.time())+75,offer["expires"])
+                atomic_bytes(target,canonical(old));return
+        except (OSError,ValueError,TypeError):pass
+        req=urllib.request.Request(self.url+"/api/agent/update",data=canonical({"assignment":offer["assignment"]}),method="POST",
+            headers={"Authorization":"Bearer "+self.token,"X-Agent-ID":self.id,"Content-Type":"application/json"})
+        with self.opener.open(req,timeout=12) as res:
+            raw=res.read(MAX_BUNDLE+50000)
+            if len(raw)>=MAX_BUNDLE+50000:raise ValueError("Update response too large")
+            bundle=json.loads(raw)["bundle"].encode("ascii")
+        manifest,_,_=verify_bundle(bundle,KEY)
+        if release_id(manifest)!=offer["release_id"] or manifest["version"]!=offer["version"]:raise ValueError("Unexpected update release")
+        atomic_bytes(root/"update-bundle.json",bundle)
+        atomic_bytes(target,canonical({"assignment":offer["assignment"],"release_id":offer["release_id"],"version":offer["version"],
+            "expires":offer["expires"],"authorized_until":min(int(time.time())+75,offer["expires"])}))
     def poll(self):
         events,offset=self.read_events()
         if self.scan_future is not None and self.scan_future.done() and self.state.get("pending") is None:
             try:final={"id":self.scan_id,**self.scan_future.result()}
             except Exception:final={"id":self.scan_id,"status":"scan_failed","detail":"Scan fehlgeschlagen"}
             final["final_at"]=int(time.time());self.state["pending"]=final;self.state["seen"][self.scan_id]=final;self.state["last_scan"]=final;self.scan_future=None;self.scan_id=None;self.save()
-        body={"platform":platform_name(),"diagnostics":{**self.monitor.snapshot(),"last_scan":self.state.get("last_scan")},"mode":self.mode,"auto_local":self.local_auto,"isolation":self.state["isolation"],"result":self.state["pending"],"events":events}
+        body={"update":self.update_report_body(),"platform":platform_name(),"diagnostics":{**self.monitor.snapshot(),"last_scan":self.state.get("last_scan")},"mode":self.mode,"auto_local":self.local_auto,"isolation":self.state["isolation"],"result":self.state["pending"],"events":events}
         request=urllib.request.Request(self.url+"/api/agent/poll",data=canonical(body),method="POST",headers={"Authorization":"Bearer "+self.token,"X-Agent-ID":self.id,"Content-Type":"application/json"})
         with self.opener.open(request,timeout=10) as r:
             raw=r.read(100001)
             if len(raw)>100000:raise ValueError("Response too large")
             reply=json.loads(raw)
         self.state["pending"]=None;self.state["offset"]=offset;self.save()
+        if platform_name()=="Linux" and local_policy():
+            atomic_bytes(self.path.parent/"update-heartbeat.json",canonical({"version":VERSION,"at":int(time.time()),"safe":self.state.get("isolation")=="normal" and self.scan_future is None and not reply.get("command")}))
+        if not reply.get("command") and reply.get("update_offer"):
+            try:self.stage_update(reply["update_offer"])
+            except Exception:print("Signed update staging failed",flush=True)
         if reply.get("command"):
             result=self.command(reply["command"],reply.get("signature"));self.state["pending"]=result;self.save();print(result["status"],result["id"],flush=True)
     def loop(self,once):

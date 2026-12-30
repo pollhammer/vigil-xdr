@@ -1,0 +1,10 @@
+[Unit]
+Description=Locally authorized Vigilyn signed update check
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=2min
+Unit=vigilyn-agent-update.service
+
+[Install]
+WantedBy=timers.target

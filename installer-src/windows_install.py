@@ -9,7 +9,7 @@ def main():
     if not ctypes.windll.shell32.IsUserAnAdmin():raise SystemExit("Bitte dieses Setup ausdrücklich als Administrator starten.")
     with zipfile.ZipFile(sys.argv[0]) as z:
         cfg=json.loads(z.read("bootstrap.json"))
-        contents={n:z.read(n) for n in ("agent.py","monitor.py","pq_tls.py","pq-openssl.cnf","windows_service.py","DISTLIB-LICENSE.txt")}
+        contents={n:z.read(n) for n in ("agent.py","monitor.py","pq_tls.py","agent_update.py","pq-openssl.cnf","windows_service.py","DISTLIB-LICENSE.txt")}
     if not cfg.get("enrollment_token"):raise SystemExit("Demo-Vorlage: Erstelle im eigenen Vigilyn-Server einen echten Installer.")
     if cfg.get("pq_required") and ssl.OPENSSL_VERSION_INFO[:2]<(3,5):raise SystemExit("Python mit OpenSSL 3.5+ erforderlich. Kein unverschlüsselter Rückfall.")
     py=pathlib.Path(sys.executable).resolve()

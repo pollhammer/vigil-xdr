@@ -348,6 +348,30 @@ Prüfintervall|Check interval|Intervalo de comprobación|Intervalle de contrôle
 30 Minuten|30 minutes|30 minutos|30 minutes|30 dakika|30 минут|30 minuta
 60 Minuten|60 minutes|60 minutos|60 minutes|60 dakika|60 минут|60 minuta
 Automatische Verbindungstests und Zertifikatswarnungen, auch wenn kein Administrator angemeldet ist.|Automatic connection checks and certificate alerts, even when no administrator is signed in.|Pruebas automáticas de conexión y alertas de certificados incluso sin un administrador conectado.|Tests automatiques de connexion et alertes de certificats même sans administrateur connecté.|Yönetici oturumu açık olmasa da otomatik bağlantı kontrolleri ve sertifika uyarıları.|Автоматические проверки подключения и оповещения сертификатов даже без входа администратора.|Automatske provere veze i upozorenja o sertifikatima čak i bez prijavljenog administratora.`);
+ add(`Agent-Updates|Agent updates|Actualizaciones de agentes|Mises à jour des agents|Ajan güncellemeleri|Обновления агентов|Ažuriranje agenata
+Agent-Versionen|Agent versions|Versiones de agentes|Versions des agents|Ajan sürümleri|Версии агентов|Verzije agenata
+Installierte Version|Installed version|Versión instalada|Version installée|Yüklü sürüm|Установленная версия|Instalirana verzija
+Verfügbares Update|Available update|Actualización disponible|Mise à jour disponible|Mevcut güncelleme|Доступное обновление|Dostupno ažuriranje
+Lokale Freigabe|Local approval|Autorización local|Autorisation locale|Yerel onay|Локальное разрешение|Lokalno odobrenje
+Automatisch (lokal freigegeben)|Automatic (locally enabled)|Automático (autorización local)|Automatique (autorisé localement)|Otomatik (yerel onaylı)|Автоматически (локально разрешено)|Automatski (lokalno omogućeno)
+Nicht freigegeben|Not enabled|No autorizado|Non autorisé|Etkin değil|Не разрешено|Nije omogućeno
+Nicht gemeldet|Not reported|Sin informar|Non signalé|Bildirilmedi|Нет данных|Nije prijavljeno
+Version wählen|Choose version|Elegir versión|Choisir la version|Sürüm seç|Выбрать версию|Izaberi verziju
+Signierte Version bereitstellen|Provide signed version|Proporcionar versión firmada|Fournir une version signée|İmzalı sürüm sağla|Добавить подписанную версию|Dodaj potpisanu verziju
+Signiertes Paket|Signed package|Paquete firmado|Paquet signé|İmzalı paket|Подписанный пакет|Potpisani paket
+Signaturschlüssel vorhanden|Signing key available|Clave de firma disponible|Clé de signature disponible|İmza anahtarı mevcut|Ключ подписи установлен|Ključ za potpisivanje dostupan
+Signaturschlüssel fehlt|Signing key missing|Falta la clave de firma|Clé de signature manquante|İmza anahtarı eksik|Ключ подписи отсутствует|Nedostaje ključ za potpisivanje
+Version importieren|Import version|Importar versión|Importer la version|Sürümü içe aktar|Импортировать версию|Uvezi verziju
+Rollout einreihen|Queue rollout|Programar despliegue|Planifier le déploiement|Dağıtımı sıraya al|Поставить обновление в очередь|Zakaži ažuriranje
+Rollout-Verlauf|Rollout history|Historial de despliegues|Historique des déploiements|Dağıtım geçmişi|История обновлений|Istorija ažuriranja
+Heruntergeladen|Downloaded|Descargado|Téléchargé|İndirildi|Загружено|Preuzeto
+Bereit zur Installation|Ready to install|Listo para instalar|Prêt à installer|Kuruluma hazır|Готово к установке|Spremno za instalaciju
+Installiert gemeldet|Installation reported|Instalación notificada|Installation signalée|Kurulum bildirildi|Установка подтверждена агентом|Instalacija prijavljena
+Zurückgesetzt|Rolled back|Revertido|Version restaurée|Geri alındı|Выполнен откат|Vraćena prethodna verzija
+Storniert|Cancelled|Cancelado|Annulé|İptal edildi|Отменено|Otkazano
+Abgelaufen|Expired|Caducado|Expiré|Süresi doldu|Истекло|Isteklo
+Stornieren|Cancel|Cancelar|Annuler|İptal et|Отменить|Otkaži
+Versionen, signierte Pakete und kontrollierte Testgruppen|Versions, signed packages and controlled test groups|Versiones, paquetes firmados y grupos de prueba controlados|Versions, paquets signés et groupes de test contrôlés|Sürümler, imzalı paketler ve kontrollü test grupları|Версии, подписанные пакеты и тестовые группы|Verzije, potpisani paketi i kontrolisane test grupe`);
  const lang=()=>personal||region.language;
  const locale=()=>lang()==='sr'?'sr-Latn-'+region.country:lang()+'-'+region.country;
  function t(s){const i=languages.findIndex(x=>x[0]===lang());return i>0?(glossary.get(s)?.[i-1]||s):s}
