@@ -172,3 +172,7 @@ Der Controller-Updatebefehl aktualisiert nicht automatisch die Endgeräte. Versi
 ## Neuerungen ab 0.14.0
 
 Nach Controller-Update sind [Verhaltensanalyse](behavior.de.md) und [Wartungsfenster](agent-updates.de.md) verfügbar. Das Android-PQ-Testprofil dient ausschließlich der TLS-Prüfung; es ermöglicht noch keine Android-Registrierung am PQ-Endpunkt.
+
+## Neuerungen ab 0.15.0
+
+[Server-Vorfälle, Regeln und lokale Labortests](detection.de.md) – neue Fälle entstehen aus neu empfangener PQ-Telemetrie; die Hilfswerkzeuge werden bewusst lokal gestartet.

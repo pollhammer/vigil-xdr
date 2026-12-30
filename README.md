@@ -2,20 +2,20 @@
 
 <picture><img src="logo/logo.svg" width="900" alt="Vigilyn XDR — Extended Detection & Response"></picture>
 
-# Vigilyn XDR <br>v0.14.0
+# Vigilyn XDR <br>v0.15.0
 
 **Self-hosted endpoint visibility, detection & controlled response**<br>
 [Manuel Pollhammer](https://www.pollhammer.org)
 
 <p>
-  <picture><img src="https://img.shields.io/badge/version-0.14.0-176c65" alt="Version 0.14.0"></picture>
+  <picture><img src="https://img.shields.io/badge/version-0.15.0-176c65" alt="Version 0.15.0"></picture>
   <picture><img src="https://img.shields.io/badge/server-Debian-A81D33?logo=debian&logoColor=white" alt="Debian server"></picture>
   <picture><img src="https://img.shields.io/badge/TLS-hybrid%20PQ-176c65" alt="Hybrid post-quantum TLS"></picture>
   <picture><img src="https://img.shields.io/badge/hosting-self--hosted-35475b" alt="Self-hosted"></picture>
   <picture><img src="https://img.shields.io/badge/status-research%20preview-b7791f" alt="Research preview"></picture>
 </p>
 
-**[Quick start](#quick-start) · [Android test APK](https://github.com/pollhammer/vigilyn-xdr/actions/workflows/android-apk.yml) · [Agent updates](docs/agent-updates.de.md) · [Deutsch – Installation](docs/installation.de.md) · [Features](#features) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)**
+**[Quick start](#quick-start) · [Android test APK](https://github.com/pollhammer/vigilyn-xdr/actions/workflows/android-apk.yml) · [Agent updates](docs/agent-updates.de.md) · [Detection](docs/detection.de.md) · [Deutsch – Installation](docs/installation.de.md) · [Features](#features) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)**
 
 </div>
 
@@ -28,13 +28,13 @@
 Vigilyn is designed around local deployment, transparent detection logic and control over the infrastructure. It includes correlation and risk heuristics for suspicious activity, including AI-related indicators; it is **not** a trained or independently benchmarked AI threat detection engine.
 
 > [!IMPORTANT]
-> Version 0.14.0 is a **research preview**, not a production-ready antivirus or commercial XDR replacement. Use only in an isolated, authorized test environment. Agent packages, platform integration, detection efficacy, PKI lifecycle and updates still need independent security and deployment validation.
+> Version 0.15.0 is a **research preview**, not a production-ready antivirus or commercial XDR replacement. Use only in an isolated, authorized test environment. Agent packages, platform integration, detection efficacy, PKI lifecycle and updates still need independent security and deployment validation.
 
 ## Features
 
 | Area | Capability |
 | :--- | :--- |
-| **Detection & investigation** | Rule and pattern-based correlation, device-specific reviewed behavior baselines, risk scores, incident graph and chronological event timeline |
+| **Detection & investigation** | Server-side persisted rule findings, limited Sigma, MITRE references, optional local YARA/file metadata utilities, reviewed behavior baselines and incident timelines |
 | **Endpoint visibility** | Filterable device list, contact status, CPU, RAM, disk, process inventory and scanner availability |
 | **Controlled response** | Allowlisted, authenticated commands; limited isolation, diagnostics, antivirus scan and opt-in laboratory quarantine |
 | **Zones & access** | Hierarchical sites, scoped user permissions, enrollment tokens, personal accounts and audit logs |
@@ -45,7 +45,17 @@ Vigilyn is designed around local deployment, transparent detection logic and con
 | **Agent updates** | Version inventory, scoped rollouts, independently provisioned ML-DSA-65 package signatures and opt-in Linux rollback; inherited maintenance windows (preview) |
 | **Self-hosting** | Debian installation script, systemd controller and guarded update workflow with backups and rollback support |
 
-## New in v0.14.0 — Behavior analytics and planned updates
+## New in v0.15.0 — Server detection and investigation
+
+- Server-side detection of newly received strict-PQ agent events; persistent zone-scoped cases, evidence, status, audit history, chronological visualization and links to existing authorized response actions.
+- 19 original rule definitions: limited Sigma selection evaluator, reported AI policy/integrity signals, file-change and login thresholds, reviewed behavior deviations and known YARA result identifiers. MITRE ATT&CK mappings are hypotheses, not confirmed attacks.
+- Optional local YARA single-file scanner and bounded directory metadata sampler with no file modification and no remote execution; explicitly launched helpers, not always-on agent sensors.
+- Dedicated [detection CI](https://github.com/pollhammer/vigilyn-xdr/actions/workflows/detection-ci.yml), actual benign YARA scan, synthetic rule-contract report and responsive browser tests. No real-world detection efficacy claim.
+- Signing and automatic deployment remain separately controlled; no production signing keys or new automatic response actions.
+
+[German detection and integration guide](docs/detection.de.md).
+
+## v0.14.0 — Behavior analytics and planned updates
 
 - **Behavior analytics:** controller-side, per-device and per-source robust reference (median/MAD), learned only from an explicitly reviewed quiet period. PQ-authenticated resource measurements and reported AI/LLM activity, minute-level history, explanations and deduplicated deviation findings. No autonomous response based on the score.
 - **Maintenance windows:** zone-specific weekly UTC windows, restrictive inheritance, explicitly scheduled test groups and fresh permission/key checks before offering updates. [German setup guide](docs/agent-updates.de.md).

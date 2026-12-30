@@ -2,6 +2,14 @@
 
 Versions below describe the source revision, not a production release or independent certification.
 
+## 0.15.0 — Server detection and investigation
+
+- Strict-PQ telemetry rules evaluated at ingest, fixed retention, per-device/per-zone cases with stable IDs, deduplication, server-receipt timeline, review status, concurrent revision checks and audit.
+- Original limited Sigma selections, explicit AI gateway and scanner signals, thresholds for reported unusual rename batches and repeated login failures, targeted MITRE ATT&CK annotations.
+- Optional read-only local YARA single-file utility (three original rules including harmless lab marker), bounded directory metadata rename sampler, no new automatic actions or remote execution.
+- New responsive Server-Vorfälle page with graph, rule catalog, existing authorized device actions and seven-language core labels. Browser analysis remains separate.
+- Dedicated CI for real benign YARA scan and synthetic rule contracts; existing unsigned candidate and gated signing unchanged. No independent detection efficacy or native service qualification.
+
 ## 0.14.0 — Reviewed behavior analytics and maintenance windows
 
 - Bounded per-device/per-zone minute-level resource and AI activity metadata, robust frozen median/MAD profiles trained only after a personal, authorized review; structured indicator minutes excluded.

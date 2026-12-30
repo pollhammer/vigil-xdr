@@ -1,0 +1,42 @@
+name: Vigilyn detection engine regression
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'endpoint-kit/**'
+      - 'scripts/detection-lab.py'
+      - '.github/workflows/detection-ci.yml'
+permissions:
+  contents: read
+jobs:
+  detection:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install YARA for real benign-file test
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends yara
+          yara --version
+      - name: Test rules, real YARA CLI, local sampler, authorization and stored cases
+        run: |
+          set -o pipefail
+          mkdir -p output
+          (cd endpoint-kit && python -m unittest -v test_detection) 2>&1 | tee output/DETECTION-TESTS.txt
+          grep -F 'OK' output/DETECTION-TESTS.txt
+          ! grep -F 'skipped' output/DETECTION-TESTS.txt
+      - name: Synthetic rule-contract report
+        run: python scripts/detection-lab.py > output/DETECTION-SYNTHETIC.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Vigilyn-Detection-Regression
+          path: output/
+          if-no-files-found: error
+          retention-days: 30

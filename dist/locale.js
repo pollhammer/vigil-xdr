@@ -407,7 +407,18 @@ Mi|Wed|Mié|Mer|Çar|Ср|Sre
 Do|Thu|Jue|Jeu|Per|Чт|Čet
 Fr|Fri|Vie|Ven|Cum|Пт|Pet
 Sa|Sat|Sáb|Sam|Cmt|Сб|Sub
-So|Sun|Dom|Dim|Paz|Вс|Ned`);
+So|Sun|Dom|Dim|Paz|Вс|Ned
+Browseranalyse|Browser analysis|Análisis del navegador|Analyse navigateur|Tarayıcı analizi|Анализ в браузере|Analiza u pregledaču
+Server-Vorfälle|Server incidents|Incidentes del servidor|Incidents serveur|Sunucu olayları|Инциденты сервера|Serverski incidenti
+Regel-Treffer, Belege und dokumentierte Untersuchungen.|Rule matches, evidence and recorded investigations.|Coincidencias, pruebas e investigaciones documentadas.|Correspondances, preuves et enquêtes documentées.|Kural eşleşmeleri, kanıtlar ve kayıtlı incelemeler.|Совпадения правил, доказательства и расследования.|Poklapanja pravila, dokazi i evidentirane istrage.
+Regel-Treffer|Rule matches|Coincidencias|Correspondances|Kural eşleşmeleri|Совпадения правил|Poklapanja pravila
+Labortests|Lab tests|Pruebas de laboratorio|Tests de laboratoire|Laboratuvar testleri|Лабораторные тесты|Laboratorijski testovi
+Aktive serverseitige Regeln|Active server-side rules|Reglas activas del servidor|Règles serveur actives|Etkin sunucu kuralları|Активные правила сервера|Aktivna serverska pravila
+gespeicherte Treffer|Retained matches|Coincidencias guardadas|Correspondances conservées|Saklanan eşleşmeler|Сохранённые совпадения|Sačuvana poklapanja
+Gemeldete Zeit|Reported time|Hora notificada|Heure signalée|Bildirilen zaman|Время сообщения|Prijavljeno vreme
+Keine aktuellen Serverdaten.|No current server data.|No hay datos actuales del servidor.|Pas de données serveur actuelles.|Güncel sunucu verisi yok.|Нет актуальных данных сервера.|Nema aktuelnih serverskih podataka.
+Nur gemeldete Telemetrie; kein automatischer Eingriff durch diese Engine.|Reported telemetry only; no automatic response from this engine.|Solo telemetría notificada; este motor no interviene automáticamente.|Télémétrie signalée uniquement ; aucune intervention automatique de ce moteur.|Yalnızca bildirilen telemetri; bu motor otomatik müdahale etmez.|Только полученная телеметрия; этот модуль не вмешивается автоматически.|Samo prijavljena telemetrija; ovaj modul ne interveniše automatski.
+Server-Erkennungen benötigen echte PQ-Agenten. Die Browseranalyse bleibt separat verfügbar.|Server detections require real PQ agents. Browser analysis remains separate.|Las detecciones requieren agentes PQ reales. El análisis del navegador sigue separado.|Les détections serveur nécessitent de vrais agents PQ. L’analyse navigateur reste distincte.|Sunucu tespitleri gerçek PQ ajanları gerektirir. Tarayıcı analizi ayrıdır.|Для серверного обнаружения нужны PQ-агенты. Анализ в браузере доступен отдельно.|Serverska detekcija zahteva stvarne PQ agente. Analiza u pregledaču ostaje odvojena.`);
  const lang=()=>personal||region.language;
  const locale=()=>lang()==='sr'?'sr-Latn-'+region.country:lang()+'-'+region.country;
  function t(s){const i=languages.findIndex(x=>x[0]===lang());return i>0?(glossary.get(s)?.[i-1]||s):s}

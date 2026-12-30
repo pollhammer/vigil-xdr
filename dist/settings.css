@@ -65,3 +65,11 @@
  .system-settings .device-filters .resp-field{width:100%;max-width:100%;min-width:0}
  .system-settings .behavior-metric{min-width:0}
 }
+
+#detectionRoot .system-panel,#detectionRoot #detectionBody,#detectionRoot #detectionDetail{min-width:0;max-width:100%}
+#detectionRoot #detectionBody{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+#detectionRoot .incident-event-body{min-width:0;overflow-wrap:anywhere}
+#detectionRoot .table-scroll{overflow-x:auto;max-width:100%}
+#detectionRoot details>summary{cursor:pointer;font-weight:600}
+#detectionRoot .behavior-graph svg{width:100%;height:auto;display:block}
+@media(max-width:600px){#detectionRoot .incident-event{grid-template-columns: minmax(0,1fr);gap:6px}#detectionRoot .incident-dot{display:none}#detectionRoot .incident-time{text-align:start}}

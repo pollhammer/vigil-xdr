@@ -1,0 +1,181 @@
+"""Small, bounded server-side detection engine. Findings are evidence, not response authorization."""
+import hashlib
+import json
+import secrets
+import time
+from datetime import datetime,timezone
+from access import Denied
+
+ENGINE_VERSION="1.0"
+WINDOW=1800
+DEDUP=120
+MAX_CASES=5000
+MAX_FINDINGS=20000
+MAX_CASE_FINDINGS=200
+# Original rules: JSON-compatible Sigma subset on Vigilyn's normalized event schema.
+# Explicit category mapping; no arbitrary rule upload or code execution.
+SIGMA_RULES=(
+ {"id":"26175381-82f7-460c-b1ae-53e7590c48aa","title":"Repeated authentication failures","logsource":{"category":"vigilyn_identity"},"detection":{"selection":{"action":"login_failed","indicators":"brute_force_reported"},"condition":"selection"},"level":"high","tags":["attack.t1110"]},
+ {"id":"eae9af86-f9f8-43ca-92fc-be4d532c87d6","title":"Reported security monitoring impairment","logsource":{"category":"vigilyn_endpoint"},"detection":{"selection":{"indicators":"tamper_detected"},"condition":"selection"},"level":"high","tags":["attack.t1685"]},
+ {"id":"00fd9510-3423-4f20-9b20-31b7f4849d13","title":"Reported access policy violation","logsource":{"category":"vigilyn_cloud"},"detection":{"selection":{"indicators":"unauthorized_access"},"condition":"selection"},"level":"medium","tags":[]},
+)
+CATEGORIES={"vigilyn_identity":"identity","vigilyn_endpoint":"endpoint","vigilyn_cloud":"cloud","vigilyn_ai":"ai","vigilyn_network":"network"}
+LEVEL={"medium":60,"high":80,"critical":90}
+FIELDS={"action","indicators"}
+# Every non-Sigma predicate is explicit; thresholds are indicative, not a probability.
+SIGNALS=(
+ ("VIG-AI-01","Reported prompt manipulation","ai",76,("prompt_injection","instruction_override"),(),()),
+ ("VIG-AI-02","Reported denied AI tool operation","ai",85,("unauthorized_tool","permission_violation"),(),()),
+ ("VIG-AI-03","Reported AI data disclosure","ai",88,("sensitive_output","dlp_violation","data_leak"),(),()),
+ ("VIG-AI-04","Reported knowledge-base integrity issue","ai",79,("rag_tampering","training_poisoning","untrusted_document"),(),()),
+ ("VIG-AI-05","Reported model access policy alert","ai",68,("model_abuse","rate_limit_exceeded"),(),()),
+ ("VIG-EP-01","Reported scanner detection","endpoint",83,("malware_detected",),(),()),
+ ("VIG-EP-02","Reported suspicious execution","endpoint",75,("suspicious_execution",),(),()),
+ ("VIG-NW-01","Reported data loss alert","network",80,("exfiltration_alert",),(),()),
+ ("VIG-BEH-01","Reviewed reference deviation","endpoint",65,("behavior_deviation",),(),()),
+ ("VIG-BEH-02","Reviewed AI reference deviation","ai",65,("behavior_deviation",),(),()),
+)
+YARA_IDS={
+ "vigilyn_lab_canary":("VIG-YARA-TEST","YARA laboratory canary (not malware)",30,()),
+ "vigilyn_script_download_exec_indicators":("VIG-YARA-01","YARA script download/execution indicators",70,()),
+ "vigilyn_process_injection_indicators":("VIG-YARA-02","YARA process-injection API indicators",75,("T1055",)),
+}
+def sigma_validate(rule):
+    if not isinstance(rule,dict) or set(rule)!={"id","title","logsource","detection","level","tags"}:raise ValueError("Unsupported Sigma fields")
+    if not isinstance(rule["logsource"],dict) or set(rule["logsource"])!={"category"} or rule["logsource"]["category"] not in CATEGORIES:raise ValueError("Unsupported Sigma logsource")
+    d=rule["detection"]
+    if not isinstance(d,dict) or set(d)!={"selection","condition"} or d["condition"]!="selection":raise ValueError("Unsupported Sigma condition")
+    selection=d["selection"]
+    if not isinstance(selection,dict) or not selection or not set(selection)<=FIELDS:raise ValueError("Unsupported Sigma field or modifier")
+    for v in selection.values():
+        vals=v if isinstance(v,list) else [v]
+        if not vals or len(vals)>20 or any(not isinstance(x,str) or not x or len(x)>80 or any(c in x for c in "*?\\") for x in vals):raise ValueError("Unsupported Sigma value")
+    if rule["level"] not in LEVEL or not isinstance(rule["tags"],list) or any(t not in ("attack.t1110","attack.t1685","attack.t1055") for t in rule["tags"]):raise ValueError("Unsupported Sigma level/tag")
+    return rule
+def sigma_match(rule,event):
+    sigma_validate(rule)
+    if event["source"]!=CATEGORIES[rule["logsource"]["category"]]:return False
+    for field,v in rule["detection"]["selection"].items():
+        vals=v if isinstance(v,list) else [v]
+        actual=event.get(field)
+        actual=actual if isinstance(actual,list) else [actual]
+        if not any(isinstance(a,str) and a.casefold()==x.casefold() for a in actual for x in vals):return False
+    return True
+
+def record(rid,title,source,risk,techniques=(),kind="signal",why=""):
+    return {"rule_id":rid,"title":title,"source":source,"risk":risk,"techniques":list(techniques),"kind":kind,"evidence":why}
+
+def catalog():
+    rows=[record(r["id"],r["title"],CATEGORIES[r["logsource"]["category"]],LEVEL[r["level"]],[x[7:].upper() for x in r["tags"]],"sigma") for r in SIGMA_RULES]
+    rows.extend(record(i,t,s,r,tech,"signal") for i,t,s,r,_,tech,_ in SIGNALS)
+    rows.extend([record("VIG-RW-01","Reported unusual mass file changes","endpoint",82,("T1486",),"threshold"),
+                 record("VIG-ID-01","Reported repeated login failures","identity",75,("T1110",),"threshold"),
+                 record("VIG-AI-06","Reported large external AI transfer","ai",75,(),"threshold")])
+    rows.extend(record(i,t,"endpoint",r,tech,"yara") for i,t,r,tech in YARA_IDS.values())
+    return rows
+
+def match_event(e):
+    source=e["source"];ind=set(e.get("indicators",[]));action=e.get("action","");out=[]
+    for rule in SIGMA_RULES:
+        if sigma_match(rule,e):
+            out.append(record(rule["id"],rule["title"],source,LEVEL[rule["level"]],[t[7:].upper() for t in rule["tags"]],"sigma","Exact normalized selection matched"))
+    for rid,title,src,risk,indicators,tech,_ in SIGNALS:
+        if src!=source or not ind.intersection(indicators):continue
+        if rid.startswith("VIG-BEH") and e.get("actor")!="vigilyn_behavior":continue
+        out.append(record(rid,title,src,risk,tech,"signal",", ".join(sorted(ind.intersection(indicators)))))
+    if source=="endpoint" and action=="file_change_burst" and e.get("count",0)>=40 and {"mass_rename","unusual_extension"}<=ind:
+        out.append(record("VIG-RW-01","Reported unusual mass file changes",source,82,("T1486",),"threshold","Reported count >= 40; mass rename + unusual extension in reported batch"))
+    if source=="identity" and action=="login_failed" and e.get("count",0)>=8:
+        out.append(record("VIG-ID-01","Reported repeated login failures",source,75,("T1110",),"threshold","Reported count >= 8"))
+    if source=="ai" and "external_destination" in ind and e.get("bytes",0)>=200000:
+        out.append(record("VIG-AI-06","Reported large external AI transfer",source,75,(),"threshold","Reported external destination; bytes >= 200000"))
+    if source=="endpoint" and action=="yara_match":
+        for name,(rid,title,risk,tech) in YARA_IDS.items():
+            if name in ind:out.append(record(rid,title,source,risk,tech,"yara","Reported YARA match: "+name))
+    return out
+
+class DetectionEngine:
+    def migrate_detection(self):
+        self.db.executescript("""
+        CREATE TABLE IF NOT EXISTS detection_cases(
+          id TEXT PRIMARY KEY, agent TEXT NOT NULL, zone_id TEXT NOT NULL,
+          first_at INTEGER NOT NULL, last_at INTEGER NOT NULL,
+          risk INTEGER NOT NULL, total INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'open',
+          revision INTEGER NOT NULL DEFAULT 0, status_at INTEGER, status_actor TEXT);
+        CREATE INDEX IF NOT EXISTS detection_cases_scope ON detection_cases(zone_id,last_at);
+        CREATE INDEX IF NOT EXISTS detection_cases_agent ON detection_cases(agent,zone_id,last_at);
+        CREATE TABLE IF NOT EXISTS detection_findings(
+          seq INTEGER PRIMARY KEY AUTOINCREMENT, case_id TEXT NOT NULL, event_seq INTEGER NOT NULL,
+          received INTEGER NOT NULL, event_id TEXT NOT NULL, rule_id TEXT NOT NULL, fingerprint TEXT NOT NULL,
+          data TEXT NOT NULL, UNIQUE(event_seq,rule_id));
+        CREATE INDEX IF NOT EXISTS detection_findings_case ON detection_findings(case_id,seq);
+        CREATE INDEX IF NOT EXISTS detection_findings_dedup ON detection_findings(case_id,fingerprint,received);
+        """)
+    def detection_observe(self,aid,after,transport):
+        if transport!="pq-hybrid":return
+        changed=False
+        for row in self.db.execute("SELECT * FROM events WHERE seq>? AND agent=? ORDER BY seq",(after,aid)).fetchall():
+            e=json.loads(row["data"]);zone=row["zone_id"];at=row["received"]
+            # Historical event remains in its original zone, never reassigned by an event sender.
+            if zone!=self.agent_zone(aid):continue
+            for finding in match_event(e):
+                fp=hashlib.sha256(json.dumps([finding["rule_id"],e["source"],e["action"],finding["evidence"]],separators=(",",":")).encode()).hexdigest()
+                # Never mix laboratory canaries and security signals in one case.
+                lab=finding["risk"]<50
+                c=self.db.execute("SELECT * FROM detection_cases WHERE agent=? AND zone_id=? AND last_at>=? AND last_at<=? AND status!='closed' AND (risk<50)=? ORDER BY last_at DESC,id LIMIT 1",(aid,zone,at-WINDOW,at,int(lab))).fetchone()
+                if c and self.db.execute("SELECT 1 FROM detection_findings WHERE case_id=? AND fingerprint=? AND received>=? LIMIT 1",(c["id"],fp,at-DEDUP)).fetchone():continue
+                if self.db.execute("SELECT 1 FROM detection_findings WHERE event_seq=? AND rule_id=?",(row["seq"],finding["rule_id"])).fetchone():continue
+                cid=c["id"] if c else secrets.token_hex(12)
+                if not c:self.db.execute("INSERT INTO detection_cases(id,agent,zone_id,first_at,last_at,risk,total) VALUES(?,?,?,?,?,?,0)",(cid,aid,zone,at,at,finding["risk"]))
+                # Store only bounded rule metadata, not message content, prompt text, paths or actor identifiers.
+                try:
+                    stamp=datetime.fromisoformat(e["timestamp"].replace("Z","+00:00"))
+                    reported=stamp.astimezone(timezone.utc).isoformat() if stamp.tzinfo else None
+                except (ValueError,TypeError,OverflowError):reported=None
+                d={**finding,"reported_at":reported,"event_id":e["id"]}
+                self.db.execute("INSERT INTO detection_findings(case_id,event_seq,received,event_id,rule_id,fingerprint,data) VALUES(?,?,?,?,?,?,?)",(cid,row["seq"],at,e["id"],finding["rule_id"],fp,json.dumps(d,ensure_ascii=True,allow_nan=False)))
+                self.db.execute("UPDATE detection_cases SET last_at=?,risk=max(risk,?),total=total+1,revision=revision+1 WHERE id=?",(at,finding["risk"],cid))
+                changed=True
+                self.db.execute("DELETE FROM detection_findings WHERE case_id=? AND seq NOT IN (SELECT seq FROM detection_findings WHERE case_id=? ORDER BY seq DESC LIMIT ?)",(cid,cid,MAX_CASE_FINDINGS))
+        # Fixed global limits; explicitly exposed as retained recent cases, not a complete audit archive.
+        if not changed:return
+        self.db.execute("DELETE FROM detection_findings WHERE seq NOT IN (SELECT seq FROM detection_findings ORDER BY seq DESC LIMIT ?)",(MAX_FINDINGS,))
+        self.db.execute("DELETE FROM detection_cases WHERE id NOT IN (SELECT id FROM detection_cases ORDER BY last_at DESC,id LIMIT ?)",(MAX_CASES,))
+        self.db.execute("DELETE FROM detection_findings WHERE case_id NOT IN (SELECT id FROM detection_cases)")
+    def detection_personal(self,p):
+        if not p.get("csrf") or p.get("must_change"):raise Denied("Personal account required")
+    def detection_snapshot(self,p):
+        self.detection_personal(p)
+        zones={z["id"]:z for z in self.zone_tree(p)}
+        cases=[]
+        if zones:
+            query="SELECT c.*,a.label, a.zone_id AS current_zone FROM detection_cases c LEFT JOIN agents a ON a.id=c.agent WHERE c.zone_id IN ("+",".join("?" for _ in zones)+") ORDER BY c.last_at DESC,c.id LIMIT 300"
+            for c in self.db.execute(query,list(zones)):
+                v=dict(c);current=v.pop("current_zone")
+                v["can_respond"]=current==v["zone_id"] and "respond" in zones[v["zone_id"]]["perms"]
+                v["can_review"]="respond" in zones[v["zone_id"]]["perms"]
+                # Device labels can change after a move; do not leak the new label from another zone.
+                if current!=v["zone_id"]:v["label"]=v["agent"]
+                v.pop("status_actor",None)
+                cases.append(v)
+        return {"version":ENGINE_VERSION,"cases":cases,"rules":catalog(),"limit":300,"transport":"pq-hybrid","now":int(time.time())}
+    def detection_case(self,p,cid):
+        self.detection_personal(p)
+        if not isinstance(cid,str) or len(cid)!=24:raise ValueError("Case ID required")
+        c=self.db.execute("SELECT * FROM detection_cases WHERE id=?",(cid,)).fetchone()
+        if not c:raise Denied("Case not available")
+        self.require(p,c["zone_id"],"view")
+        v=dict(c);v.pop("status_actor",None)
+        v["can_review"]="respond" in self.rights(p,c["zone_id"])
+        v["can_respond"]=v["can_review"] and c["agent"] in self.agents and self.agent_zone(c["agent"])==c["zone_id"]
+        v["findings"]=[dict(json.loads(r["data"]),received=r["received"],seq=r["seq"]) for r in self.db.execute("SELECT * FROM detection_findings WHERE case_id=? ORDER BY seq",(cid,))]
+        return v
+    def detection_status(self,p,body):
+        self.detection_personal(p)
+        if set(body)!={"id","status","revision"} or body["status"] not in ("open","investigating","closed") or type(body["revision"]) is not int:raise ValueError("Invalid case status")
+        c=self.detection_case(p,body["id"]);self.require(p,c["zone_id"],"respond")
+        if c["revision"]!=body["revision"]:raise ValueError("Case changed; reload")
+        if c["status"]==body["status"]:return c
+        self.db.execute("UPDATE detection_cases SET status=?,revision=revision+1,status_at=?,status_actor=? WHERE id=?",(body["status"],int(time.time()),p["id"],c["id"]))
+        self.audit(p["id"],c["agent"],"detection_case_status",c["id"]+" "+body["status"],zone=c["zone_id"])
+        return self.detection_case(p,c["id"])
