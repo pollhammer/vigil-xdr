@@ -86,6 +86,16 @@ def build_bundle(root,version,commit):
     raw=canonical({"manifest":m,"files":{n:base64.b64encode(b).decode("ascii") for n,b in files.items()},"signature":""})
     inspect_bundle(raw)
     return raw
+def check_candidate(raw,root,expected_version,expected_commit):
+    """Reject candidate drift before signing; this is not signature verification."""
+    manifest,payload,sig=inspect_bundle(raw)
+    if sig!="":raise ValueError("Unsigned candidate required")
+    if manifest["version"]!=expected_version or manifest["commit"]!=expected_commit:
+        raise ValueError("Candidate revision or version mismatch")
+    root=pathlib.Path(root)
+    if any(payload[name]!=(root/name).read_bytes() for name in FILES):
+        raise ValueError("Candidate differs from the reviewed source")
+    return manifest
 def sign_bundle(raw,key):
     m,_,sig=inspect_bundle(raw)
     if sig:raise ValueError("Candidate already signed")

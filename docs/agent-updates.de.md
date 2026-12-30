@@ -45,7 +45,7 @@ Der Timer verarbeitet nur zugewiesene, vor kurzem autorisierte und nochmals loka
 
 ## 3. Kandidaten prüfen und signieren
 
-[GitHub Actions – Linux agent candidate](https://github.com/pollhammer/vigilyn-xdr/actions/workflows/agent-release.yml) baut einen **unsignierten** Kandidaten mit Quellcommit und Prüfsumme. Dieser ist nicht installierbar. Prüfe den konkreten Commit, entpacke das Actions-Artefakt und überprüfe dessen Dateien. Offline signieren:
+[GitHub Actions – Linux agent candidate](https://github.com/pollhammer/vigilyn-xdr/actions/workflows/agent-release.yml) baut einen **unsignierten** Kandidaten mit Quellcommit und Prüfsumme. Dieser ist nicht installierbar. Prüfe den konkreten Commit, entpacke das Actions-Artefakt und überprüfe dessen Dateien. Vor dem Signieren den Kandidaten mit dem exakt ausgecheckten Quellcommit abgleichen (siehe [Release-Vorprüfung](quality.de.md#freigabe-signierter-linux-agent-releases)). Offline signieren:
 
 ```bash
 sha256sum -c SHA256SUMS

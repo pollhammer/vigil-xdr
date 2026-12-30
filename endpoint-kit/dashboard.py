@@ -2,6 +2,7 @@
 import json, math, time
 from access import Denied
 from behavior import bucket_time
+from agent_readiness import readiness
 
 MODULES=("monitor","devices","risk","activity","cases","sources","models","patches","fleet","sites")
 DEFAULT_LAYOUT=list(MODULES[:7])
@@ -58,7 +59,7 @@ class Dashboard:
         if period not in PERIODS:raise ValueError("Invalid period")
         size,step=PERIODS[period];end=at//step*step;start=end-(size-1)*step
         bins={b:{"at":b,"count":0,"samples":0,**{k:0.0 for k in METRICS}} for b in range(start,end+1,step)}
-        result={"modules":self.dashboard_layout(p),"now":at,"window_minutes":size*step//60,"bucket_seconds":step,"period":period,"devices":0,"online":0,"isolated":0,"monitored":0,"open_cases":0,"critical_cases":0,"max_risk":None,"events_30m":0,"series":[],"device_options":[],"fleet":[],"sites":[],"patches":{}}
+        result={"modules":self.dashboard_layout(p),"now":at,"window_minutes":size*step//60,"bucket_seconds":step,"period":period,"devices":0,"online":0,"isolated":0,"monitored":0,"open_cases":0,"critical_cases":0,"max_risk":None,"events_30m":0,"series":[],"device_options":[],"fleet":[],"sites":[],"patches":{},"agent_health":{}}
         agents={}
         if selected:
             ph=",".join("?" for _ in selected)
@@ -67,7 +68,7 @@ class Dashboard:
         result["device_options"]=[{"id":a["id"],"label":a["label"]} for a in agents.values()]
         if selected:
             from collections import Counter
-            fleet=Counter()
+            fleet=Counter();health=Counter()
             sites={z["id"]:{"id":z["id"],"name":z["name"],"parent":z["parent"] if z["parent"] in selected else None,"devices":0,"online":0,"isolated":0} for z in self.zone_tree(p) if z["id"] in selected}
             for a in agents.values():
                 active=at-90<=a["last_seen"]<=at
@@ -76,6 +77,8 @@ class Dashboard:
                 site=sites[a["zone_id"]];site["devices"]+=1;site["online"]+=active;site["isolated"]+=isolated
                 d=json.loads(a["data"]) if a["data"] else {}
                 fleet[(a["platform"],d.get("version") or "—")]+=1
+                health[readiness(a,d,at)["status"]]+=1
+            result["agent_health"]=dict(health)
             result["fleet"]=[{"platform":k[0],"version":k[1],"count":n} for k,n in sorted(fleet.items())]
             result["sites"]=list(sites.values())
             chosen={k:v for k,v in agents.items() if agent=="all" or k==agent}

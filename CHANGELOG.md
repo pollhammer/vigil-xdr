@@ -2,6 +2,15 @@
 
 Versions below describe the source revision, not a production release or independent certification.
 
+## 0.22.0 — Evidence quality, scoped reviews and release preflight
+
+- Searchable built-in detection rule catalog, normalized conditions and retained per-zone finding/case-review counts.
+- Six bounded same-case temporal relationship patterns with distinct source-event evidence, explicit structured AI gateway decisions, and deterministic explanations that do not alter risk or response authority.
+- Permission-checked human case verdicts with optimistic revision checks, audit entries and outdated-review indication after new findings; no automatic rule suppression.
+- Read-only agent readiness based on contact, diagnostic freshness, PQ transport, version, reported service state, digest and available measurements.
+- Exact-source/version/commit check on unsigned Linux candidates before CI signing. Separate protected release keys still require explicit customer approval.
+- Condensed README retaining the full installation, NPM passthrough, enrollment and update steps; expanded regression tests.
+
 ## 0.21.0 — Fleet monitoring and opt-in inventory
 
 - Scoped 30-minute/24-hour/7-day/30-day resource graphs, per-device filter, bounded hourly rollups and visible missing data.

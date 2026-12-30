@@ -22,7 +22,7 @@ JDK 17, Android SDK 35, build-tools 35.0.0 and Gradle 8.9 are required.
 gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
 ```
 
-The generated APK is `app/build/outputs/apk/debug/app-debug.apk`. The current Android app version is 0.21.0. A stable release signing key and validated PQ-capable Android transport are future requirements; do not reuse another project's signing key.
+The generated APK is `app/build/outputs/apk/debug/app-debug.apk`. The current Android app version is 0.22.0. A stable release signing key and validated PQ-capable Android transport are future requirements; do not reuse another project's signing key.
 
 ## Native PQ-Verbindungsprobe (separates ARM64-Testpaket ab 0.14)
 

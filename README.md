@@ -1,186 +1,40 @@
 <div align="center">
 
-<picture><img src="logo/logo.svg" width="900" alt="Vigilyn XDR — Extended Detection & Response"></picture>
+<img src="logo/logo.svg" width="720" alt="Vigilyn XDR — Extended Detection & Response">
 
-# Vigilyn XDR <br>v0.21.0
+# Vigilyn XDR
 
-**Self-hosted endpoint visibility, detection & controlled response**<br>
-[Manuel Pollhammer](https://www.pollhammer.org)
+**Self-hosted endpoint visibility, detection and controlled response**
 
-<p>
-  <picture><img src="https://img.shields.io/badge/version-0.21.0-176c65" alt="Version 0.21.0"></picture>
-  <picture><img src="https://img.shields.io/badge/server-Debian-A81D33?logo=debian&logoColor=white" alt="Debian server"></picture>
-  <picture><img src="https://img.shields.io/badge/TLS-hybrid%20PQ-176c65" alt="Hybrid post-quantum TLS"></picture>
-  <picture><img src="https://img.shields.io/badge/hosting-self--hosted-35475b" alt="Self-hosted"></picture>
-  <picture><img src="https://img.shields.io/badge/status-research%20preview-b7791f" alt="Research preview"></picture>
-</p>
+[![Version](https://img.shields.io/badge/version-0.22.0-176c65)](CHANGELOG.md)
+![Debian](https://img.shields.io/badge/server-Debian-A81D33?logo=debian&logoColor=white)
+![Hybrid TLS](https://img.shields.io/badge/agent-hybrid%20PQ%20TLS-176c65)
+![Preview](https://img.shields.io/badge/status-research%20preview-b7791f)
 
-**[Quick start](#quick-start) · [Android test APK](https://github.com/pollhammer/vigilyn-xdr/actions/workflows/android-apk.yml) · [Agent updates](docs/agent-updates.de.md) · [Detection](docs/detection.de.md) · [Sensors](docs/sensors.de.md) · [Security center](docs/security-center.de.md) · [Dashboard & software](docs/dashboard.de.md) · [Deutsch – Installation](docs/installation.de.md) · [Features](#features) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)**
+[Installation](#quick-start) · [Documentation (DE)](docs/installation.de.md) · [Changelog](CHANGELOG.md) · [Builds](https://github.com/pollhammer/vigilyn-xdr/actions) · [Security](SECURITY.md)
 
 </div>
 
----
-
-## What is Vigilyn XDR?
-
-**Vigilyn XDR** is a defensive, self-hosted research platform for monitoring endpoints, investigating suspicious activity and coordinating explicitly authorized response actions. It brings a controller, device inventory, zone-based administration and endpoint telemetry together in a browser dashboard without requiring a hosted XDR subscription.
-
-Vigilyn is designed around local deployment, transparent detection logic and control over the infrastructure. It includes correlation and risk heuristics for suspicious activity, including AI-related indicators; it is **not** a trained or independently benchmarked AI threat detection engine.
+Vigilyn XDR brings endpoint telemetry, security investigations, hierarchical zones and explicitly authorized response workflows into a locally hosted dashboard. It combines transparent rules, reviewed behavior baselines and evidence-based prioritization, including AI gateway metadata.
 
 > [!IMPORTANT]
-> Version 0.21.0 is a **research preview**, not a production-ready antivirus or commercial XDR replacement. Use only in an isolated, authorized test environment. Agent packages, platform integration, detection efficacy, PKI lifecycle and updates still need independent security and deployment validation.
+> **Research preview.** Use only in an authorized test environment. Vigilyn is not a production-ready antivirus or independently validated XDR. The explanations are deterministic, not a generative AI model; independent platform, PKI and detection validation is still required.
 
-## Features
+## Capabilities
 
 | Area | Capability |
-| :--- | :--- |
-| **Detection & investigation** | Server-side persisted rule findings, limited Sigma, MITRE references, optional local YARA/file metadata utilities, reviewed behavior baselines and incident timelines |
-| **Endpoint visibility** | Filterable device list, contact status, CPU, RAM, disk, process inventory and scanner availability |
-| **Controlled response** | Allowlisted, authenticated commands; limited isolation, diagnostics, antivirus scan and opt-in laboratory quarantine |
-| **Zones & access** | Hierarchical sites, scoped user permissions, enrollment tokens, personal accounts and audit logs |
-| **Secure transport** | Separate dashboard and agent CAs; agent ML-DSA-65 certificate with TLS 1.3 and hybrid X25519MLKEM768 key exchange |
-| **Connection diagnostics** | Read-only checks for DNS, TCP listeners, TLS trust, certificate expiry, proxy routing and recent agent contact |
-| **Server monitoring** | Automatic checks every 5 minutes by default, persistent warnings, recovery tracking and global-admin alert badge |
-| **Administration** | Dark-first responsive dashboard, regional date and time settings and seven interface languages |
-| **Agent updates** | Version inventory, scoped rollouts, independently provisioned ML-DSA-65 package signatures and opt-in Linux rollback; inherited maintenance windows (preview) |
-| **Self-hosting** | Debian installation script, systemd controller and guarded update workflow with backups and rollback support |
+| --- | --- |
+| Detection | Server-side rule catalog, Sigma subset, local YARA, reviewed behavioral baselines and bounded evidence correlations |
+| Investigation | Case timeline, graphical evidence links, auditable human reviews, source filters and retained rule statistics |
+| Endpoint monitoring | Personal responsive dashboards, 30-day CPU/RAM/disk history, agent readiness, observed software and update candidates |
+| Controlled response | Authenticated allowlisted actions, limited isolation, diagnostics and approved local scanner workflows |
+| Administration | Hierarchical zones, role-based access, one-time enrollment, multilingual dark-first UI and audit trails |
+| Secure transport | Separate local CAs; agent TLS 1.3 with hybrid X25519MLKEM768 and ML-DSA-65 server certificates |
+| Maintenance | Debian systemd installation, guarded updates and Linux signed-candidate verification with opt-in rollouts |
 
-## New in v0.21.0 — Fleet visibility & longer monitoring
+**0.22 highlights:** searchable rules and scoped case-review metrics, nearest evidence relationships, explicit gateway decision summaries, agent diagnostic freshness and exact-source checks for unsigned release candidates.
 
-- Live scoped CPU, RAM and disk charts for 30 minutes, 24 hours, 7 days or 30 days, with optional single-device filtering. Retained minute measurements and hourly rollups only; no fabricated data or historical backfill.
-- Optional personal dashboard modules for patch candidates, observed agent versions and the logical zone hierarchy. Counts distinguish online, registered and isolated devices; this is not physical network discovery.
-- Automatic desktop inventory only when both the exact zone policy and the local allowlist are enabled. Six-hour read-only observations, signed short-lived strict-PQ leases and current-zone binding. No remote package names or installation.
-- Per-zone mail thresholds for all indicators, KEV/critical server cases, or critical server cases only, still using the root-approved local relay and recipients.
-- Agent inventory is not full vulnerability coverage. APT candidates are cached local data, not verified security patches. Production native integration and signing remain to be independently qualified.
-
-[German 0.21 monitoring and inventory guide](docs/monitoring.de.md).
-
-## v0.20.0 — Personal dashboards & software visibility
-
-- Redesigned responsive workspace: recognizable navigation icons, grouped menus, restrained dark/light surfaces and modular dashboards.
-- Personal server-persisted module selection and order for each authenticated account, including read-only zone users. Layout changes have no effect on access rights.
-- Live monitoring refreshes every ten seconds using retained strict-PQ minute samples: CPU, memory, disk, coverage and current device status. Missing samples appear as gaps rather than synthetic data. Server risk indicators refer to retained non-laboratory open cases, not a fabricated universal security score.
-- Opt-in read-only software collector for Windows machine-level uninstall display names and versions, macOS package receipts, and Debian/Ubuntu explicit binary packages. Local cached APT update candidates are not verified security patches. Existing Debian source-package advisory comparison remains available.
-- Zone-local reviewed exact product/version/CVE matches and KEV prioritization. Optional local mail-relay handoff of aggregate security indicators to root-configured recipients; disabled by default, no externally configured SMTP credentials.
-- Scoped print/PDF-friendly reports and JSON export, in all seven interface languages. Native endpoint coverage, real mail delivery, live external feed connectivity and production signing require deployment qualification.
-
-[German dashboard, software inventory and mail setup](docs/dashboard.de.md).
-
-## v0.19.0 — Security center & scheduled intelligence
-
-- Scoped inventory of explicitly reported Debian source packages, most recent observed versions, advisory candidates and CISA KEV prioritization. Stale or revoked-source observations are not counted as current candidates. No match is not proof of safety.
-- Opt-in per-zone KEV refresh from the fixed public CISA catalog (separate verified public-Web-PKI HTTPS client, no customer data sent, no redirects). Existing manually reviewed hash and Debian advisory lists remain intact on success and all lists remain intact on failure.
-- Opt-in 6/24/168-hour zone security reports, persistent run history and dashboard notices for failed jobs and current KEV matches; no automatic device action. Zone-management rights and password reauthentication are required.
-- Local RFC5424 TCP receiver in the collector, loopback-only by design; aggregates PRI metadata, never stores raw messages, and forwards via the existing strict-PQ collector profile.
-- Responsive, localized security center with package/CVE search, scoped reports, and explicit data limits. At 0.19, no native Windows/macOS software inventory, full CVE database, external notifications or live CISA retrieval validation.
-
-[German security center & syslog guide](docs/security-center.de.md).
-
-## v0.18.0 — Security integrations and offline threat intelligence
-
-- Independent strict-PQ collector profiles with zone-bound, expiring, revocable ingest-only tokens, bounded metadata batches, duplicate handling, no endpoint control privileges.
-- Read-only local Defender event-ID collector, Linux audit and RFC5424 header adapters, structured AI gateway ingestion, SHA-256 IOC comparison and Debian source-package version comparison.
-- Offline reviewed per-zone SHA-256, CISA KEV and Debian advisory lists; actual dpkg version semantics, explicit potential-vulnerability labeling. At v0.18, no network feed downloads or automatic patching.
-- Responsive Integrations dashboard, source registration, token management, offline feed import, retained external findings and scoped 24-hour JSON reports. External findings are separate from automatic endpoint response.
-- Native deployment and operational testing remain necessary; syslog forwarding originally required a separately configured receiver.
-
-[German integration and threat intelligence guide](docs/integrations.de.md).
-
-## v0.17.0 — Explainable local investigation and AI gateway telemetry
-
-- Current device risk from retained open strict-PQ findings: 24-hour observation window, 6-hour half-life, capped cross-source bonus, explicit no-current-evidence and offline states. Zone-scoped, no lab findings, no action authorization.
-- Interactive source-group graph, evidence filters, original rule/MITRE links and recommended review checks. Fresh reviewed median/MAD anomalies include numerical reference context. No causal inference or external LLM.
-- Validated content-free AI gateway metadata contract via existing opt-in agent JSONL ingestion; server derives signals for reported instruction conflicts, tool permissions, DLP, knowledge integrity, quota policy and allowed external transfer. Blocked requests are not treated as actual transfers.
-- Expanded synthetic and responsive browser regression coverage. Independent attack efficacy, actual provider integrations and production release signing remain pending.
-
-[German investigation and AI gateway guide](docs/investigation.de.md).
-
-## v0.16.0 — Opt-in endpoint sensors and zone policies
-
-- Bounded background worker in desktop agents, approximately 30-second samples when explicitly approved locally and by the effective zone policy. Short authenticated PQ leases, restriction inheritance, revocation on policy/device-zone changes, replay rejection and explicit unavailable/limited status.
-- File metadata and process-count deltas (Linux/Windows/macOS), public-address TCP connection deltas and authentication failure counts (Linux/Windows), agent integrity comparison and optional local Linux/macOS YARA for changed files. No raw file contents, names, endpoints, credentials or log text in new sensor reports.
-- New responsive **Sensors & policies** dashboard with effective per-zone policy, password-confirmed administration and per-agent aggregate status. Derived defensive findings feed the persistent case engine; no new automatic response actions.
-- Android opt-in local JobScheduler qualification probe, no network/registration/MDM; PQ enrollment and actual continuous Android monitoring remain outstanding.
-
-[German sensor and policy deployment guide](docs/sensors.de.md).
-
-## v0.15.0 — Server detection and investigation
-
-- Server-side detection of newly received strict-PQ agent events; persistent zone-scoped cases, evidence, status, audit history, chronological visualization and links to existing authorized response actions.
-- 19 original rule definitions: limited Sigma selection evaluator, reported AI policy/integrity signals, file-change and login thresholds, reviewed behavior deviations and known YARA result identifiers. MITRE ATT&CK mappings are hypotheses, not confirmed attacks.
-- Optional local YARA single-file scanner and bounded directory metadata sampler with no file modification and no remote execution; explicitly launched helpers, not always-on agent sensors.
-- Dedicated [detection CI](https://github.com/pollhammer/vigilyn-xdr/actions/workflows/detection-ci.yml), actual benign YARA scan, synthetic rule-contract report and responsive browser tests. No real-world detection efficacy claim.
-- Signing and automatic deployment remain separately controlled; no production signing keys or new automatic response actions.
-
-[German detection and integration guide](docs/detection.de.md).
-
-## v0.14.0 — Behavior analytics and planned updates
-
-- **Behavior analytics:** controller-side, per-device and per-source robust reference (median/MAD), learned only from an explicitly reviewed quiet period. PQ-authenticated resource measurements and reported AI/LLM activity, minute-level history, explanations and deduplicated deviation findings. No autonomous response based on the score.
-- **Maintenance windows:** zone-specific weekly UTC windows, restrictive inheritance, explicitly scheduled test groups and fresh permission/key checks before offering updates. [German setup guide](docs/agent-updates.de.md).
-- **Android research:** native ARM64 TLS-only qualification probe based on OpenSSL 3.5.10; the ordinary compatibility APK remains separate. The probe verifies the configured hybrid group and ML-DSA trust/hostname without any enrollment token or HTTP payload. Android PQ enrollment and background service are still outstanding.
-- **CI:** [Android PQ probe](https://github.com/pollhammer/vigilyn-xdr/actions/workflows/android-pq-probe.yml), standard Android APK, Windows/macOS read-only platform smoke checks and unsigned Linux candidate with synthetic behavior regression report. A separate Android signed-compatibility-preview workflow is opt-in and requires its own future approved keystore.
-
-[Behavior analytics and synthetic benchmark (German)](docs/behavior.de.md). The benchmark uses constructed holdout numbers, not actual attacks or independent detection tests. Native platform installation, mobile runtime, Windows/macOS native updates and strong tamper resistance remain unqualified.
-
-## v0.13.0 — Controlled Linux agent updates
-
-- Zone-scoped version inventory, dedicated update permission, explicit groups of up to 20 authorized endpoints and rollout history.
-- Linux agent update packages use ML-DSA-65 signatures and SHA-256 file hashes, verified against an independently provisioned public key on the server and endpoint. Separate from transport certificates.
-- Local opt-in updater: manual confirmation on the device by default, optional locally enabled timer. Atomic version switch, no remote shell, rollback after failed service start/contact. Native endpoint testing still required.
-- [GitHub Actions](https://github.com/pollhammer/vigilyn-xdr/actions/workflows/agent-release.yml) builds unsigned preview candidates. Offline signing is documented; optional protected GitHub release signing requires future explicit key provisioning and approval.
-- Android CI continues to produce a debug test APK. Windows and macOS report versions but do not yet have native rollout support.
-
-[Setup, key provisioning and rollout instructions (German)](docs/agent-updates.de.md).
-
-## v0.12.0 — Automatic server monitoring & Android APK
-
-- **Server monitoring:** the installed PQ controller runs the same restricted connection checks automatically, even without an administrator session. Default interval: 5 minutes; available intervals 5, 15, 30 and 60 minutes. Manual checks share the same single-flight worker.
-- **Certificate monitoring:** independent expiry checks for the two local server certificates and both public CA certificates, even when a listener is unreachable. Warnings below 30 days; expired certificates are errors.
-- **Persistent alerts:** grouped by check, repeated observations update the existing alert instead of adding duplicates. Recovery requires a positive recheck; a skipped check does not imply recovery. The global administrator sees active alerts in the dashboard and top navigation. Alerts and history persist in SQLite. No external notifications or automated certificate changes.
-- **Android CI:** GitHub Actions builds and verifies a debug-signed test APK, calculates SHA-256 and uploads an artifact in the private repository. The generic APK has no enrollment token, CA key or server configuration.
-
-[Download the Android test APK from a successful GitHub Actions run](https://github.com/pollhammer/vigilyn-xdr/actions/workflows/android-apk.yml). The compatibility app accepts a separate JSON enrollment profile and protects its registered credential using Android Keystore.
-
-> [!WARNING]
-> The Android test APK is **not compatible with the mandatory PQ endpoint**, does not implement a background system agent, and is for isolated HTTPS compatibility testing only. No fallback or extra endpoint has been enabled in Vigilyn. CI debug signatures can change between builds; stable production signing and Android PQ transport remain outstanding.
-
-## Connection diagnostics
-
-A global administrator can open **Settings → Connection diagnostics** and run a read-only check of the actual configured controller.
-
-| Check | What it verifies |
-| :--- | :--- |
-| Local dashboard and agent | TCP reachability, certificate chain and hostname, expected certificate and service response, TLS 1.3 |
-| DNS | The server's resolver and up to two addresses used for proxy checks |
-| Proxy dashboard and agent | The configured public name/ports from the Vigilyn server network |
-| Hybrid TLS | Strict configured hybrid policy; explicit classical-only rejection test on agent endpoints |
-| Certificate lifetime | Verified peer certificate expiration; warning below 30 days |
-| Device contact | Counts of registered devices, recent contacts and fresh PQ diagnostics at check start |
-
-Results appear incrementally with status, target, measured elapsed time and expiry where available. Checks never accept arbitrary targets and do not change configuration, issue endpoint commands or send credentials. Only the personal global administrator can start and view them; the start is audited.
-
-> [!NOTE]
-> Proxy checks run **from the Vigilyn server**, not an independent Internet probe. NAT loopback and split DNS may produce different results. Always verify access from a separate authorized network.
-
-## Architecture
-
-```mermaid
-flowchart LR
-    B[Authorized browser] --> P[Nginx Proxy Manager / TCP passthrough]
-    A[Authorized endpoint agents] --> P
-    P -->|Dashboard TLS · 8443| D[Dashboard and API]
-    P -->|Hybrid PQ TLS · 8444| E[Agent API]
-    D --> S[(Local SQLite)]
-    E --> S
-    subgraph V[Vigilyn XDR · Debian]
-      D
-      E
-      S
-    end
-```
-
-The proxy is optional; the dashboard and agent APIs can also be accessed directly inside an authorized test network. Vigilyn owns the certificates. No TLS termination at NPM for these routes. The dashboard uses a separate ECDSA certificate; agents use ML-DSA-65. Both require the correct trust anchor and TLS configuration. Agent identities use credentials, not client certificates.
+[Detection & quality guide (DE)](docs/quality.de.md) · [Monitoring & inventory (DE)](docs/monitoring.de.md) · [Agent updates (DE)](docs/agent-updates.de.md)
 
 ## Supported endpoints
 
@@ -273,21 +127,7 @@ The guarded update workflow checks the configured trusted Git branch, updates De
 
 Older 0.9 deployments require a one-time installation of the separately reviewed root network configuration helper; see the [German administration guide](docs/installation.de.md#einstellungen-im-dashboard). Root deployment scripts are not replaced automatically by app updates.
 
-## Project structure
-
-| Path | Description |
-| :--- | :--- |
-| `dist/` | Responsive dashboard, language resources and installer templates |
-| `endpoint-kit/` | Controller, agents, access control, TLS and connection diagnostics |
-| `installer-src/` | Platform installer and service source files |
-| `deploy/` | systemd configuration, local health check and protected reconfiguration helper |
-| `install.sh` / `update.sh` | Debian deployment and maintenance |
-| `tests/` | Frontend logic and deployment tests |
-| `docs/` | Administration and installation guides |
-
-## Tests
-
-Run the test suite from a reviewed checkout in a disposable test environment with the supported runtime:
+## Verification and packages
 
 ```bash
 bash -n install.sh update.sh
@@ -296,21 +136,23 @@ node tests/frontend.cjs
 bash tests/deployment.sh
 ```
 
-The monitoring and diagnostic tests cover persistent warnings, recovery, authorization, scheduling, certificate lifetimes and separate local TLS listeners and loopback TCP relays. The loopback relay test checks certificate trust, hybrid policy, proxy port routing and administrator authorization without contacting real external hosts. Full native Debian installation and endpoint OS qualification remain outstanding.
+GitHub Actions builds an unsigned Linux candidate and a debug-signed Android compatibility APK, and runs browser, detection and native smoke tests. Production signing is deliberately not enabled. Download test artifacts from [Actions](https://github.com/pollhammer/vigilyn-xdr/actions), not unverified third-party sources.
 
-## Limitations & security
+## Security & limitations
 
-- Rules and risk scores are heuristic, not validated probabilities or a guarantee of threat detection.
-- The demo dashboard uses simulated data. Only an installed controller receives real endpoint telemetry.
-- Remote actions are platform-dependent and limited to the supported, authorized workflows; remote wipe currently records approval requests and does **not** erase devices.
-- Agent integrity telemetry is not hardware-backed attestation or guaranteed tamper resistance.
-- Desktop installer signing, Android PQ support, stable Android production signing, independent security audit and signed release pipeline remain outstanding.
-- The dashboard uses a local private CA; post-quantum agent TLS does not establish that the entire platform is quantum-safe.
+- Heuristic priorities are not attack probabilities. A missing finding is not evidence that a device is safe.
+- Correlations are time-local evidence relationships, not proven causation. Case reviews never automatically suppress a rule or trigger a response.
+- Agent readiness is based on reported diagnostics, not hardware-backed attestation. Software inventory is opt-in; cached update candidates are not verified security patches.
+- The dashboard uses a private CA; hybrid PQ agent TLS does not establish that the entire platform is quantum-safe.
+- Remote wipe is an approval workflow only; actual device erasure requires external MDM. Full native platform certification, independent security audit and stable production signing remain outstanding.
 - No open-source license has been assigned by the author. Bundled third-party components retain their applicable licenses.
 
-See [Security](SECURITY.md) and the [detailed German installation & administration guide](docs/installation.de.md) before deployment.
+See [Security](SECURITY.md), [German administration guide](docs/installation.de.md) and [Changelog](CHANGELOG.md).
 
 ---
 
-**by Manuel Pollhammer | 2026**<br>
-[www.pollhammer.org](https://www.pollhammer.org) · [Repository](https://github.com/pollhammer/vigilyn-xdr) · [Changelog](CHANGELOG.md)
+<div align="center">
+
+**Manuel Pollhammer** · [pollhammer.org](https://www.pollhammer.org)
+
+</div>

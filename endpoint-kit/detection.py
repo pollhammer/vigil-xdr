@@ -5,14 +5,15 @@ import secrets
 import time
 from datetime import datetime,timezone
 from access import Denied
-from investigation import analyze
+from investigation import analyze,explain_case
 
-ENGINE_VERSION="1.2"
+ENGINE_VERSION="1.3"
 WINDOW=1800
 DEDUP=120
 MAX_CASES=5000
 MAX_FINDINGS=20000
 MAX_CASE_FINDINGS=200
+REVIEW_VERDICTS=("actionable","benign","inconclusive")
 # Original rules: JSON-compatible Sigma subset on Vigilyn's normalized event schema.
 # Explicit category mapping; no arbitrary rule upload or code execution.
 SIGMA_RULES=(
@@ -26,7 +27,7 @@ FIELDS={"action","indicators"}
 # Every non-Sigma predicate is explicit; thresholds are indicative, not a probability.
 SIGNALS=(
  ("VIG-AI-01","Reported prompt manipulation","ai",76,("prompt_injection","instruction_override"),(),()),
- ("VIG-AI-02","Reported denied AI tool operation","ai",85,("unauthorized_tool","permission_violation"),(),()),
+ ("VIG-AI-02","Reported AI tool policy alert","ai",85,("unauthorized_tool","permission_violation"),(),()),
  ("VIG-AI-03","Reported AI data protection alert","ai",88,("sensitive_output","dlp_violation","data_leak"),(),()),
  ("VIG-AI-04","Reported knowledge-base integrity issue","ai",79,("rag_tampering","training_poisoning","untrusted_document"),(),()),
  ("VIG-AI-05","Reported model access policy alert","ai",68,("model_abuse","rate_limit_exceeded"),(),()),
@@ -74,7 +75,24 @@ def catalog():
                  record("VIG-AI-06","Reported large external AI transfer","ai",75,(),"threshold")])
     rows.extend([record("VIG-SENSOR-01","Reported process activity burst","endpoint",60,(),"threshold"),record("VIG-SENSOR-02","Reported external TCP connection burst","network",60,(),"threshold")])
     rows.extend(record(i,t,"endpoint",r,tech,"yara") for i,t,r,tech in YARA_IDS.values())
+    for r in rows:
+        rid=r["rule_id"]
+        # Catalog documents what the rule consumes; these are not arbitrary uploaded rules.
+        r["condition"]=rule_condition(rid)
     return rows
+
+def rule_condition(rid):
+    for r in SIGMA_RULES:
+        if r["id"]==rid:return " + ".join(k+" = "+str(v) for k,v in r["detection"]["selection"].items())
+    for i,_,_,_,indicators,_,_ in SIGNALS:
+        if i==rid:return " | ".join(indicators)
+    for name,(i,_,_,_) in YARA_IDS.items():
+        if i==rid:return name
+    return {"VIG-RW-01":"file_change_burst; count >= 40; mass_rename + unusual_extension",
+            "VIG-ID-01":"login_failed; count >= 8",
+            "VIG-AI-06":"external_destination; bytes >= 200000",
+            "VIG-SENSOR-01":"server sensor; process_burst; count >= 50",
+            "VIG-SENSOR-02":"server sensor; connection_burst; count >= 30"}.get(rid,"")
 
 def match_event(e):
     source=e["source"];ind=set(e.get("indicators",[]));action=e.get("action","");out=[]
@@ -116,6 +134,9 @@ class DetectionEngine:
           data TEXT NOT NULL, UNIQUE(event_seq,rule_id));
         CREATE INDEX IF NOT EXISTS detection_findings_case ON detection_findings(case_id,seq);
         CREATE INDEX IF NOT EXISTS detection_findings_dedup ON detection_findings(case_id,fingerprint,received);
+        CREATE TABLE IF NOT EXISTS detection_reviews(
+          case_id TEXT PRIMARY KEY, verdict TEXT NOT NULL, observed_total INTEGER NOT NULL,
+          reviewed_at INTEGER NOT NULL, actor TEXT NOT NULL);
         """)
     def detection_observe(self,aid,after,transport):
         if transport!="pq-hybrid":return
@@ -153,8 +174,25 @@ class DetectionEngine:
         self.db.execute("DELETE FROM detection_findings WHERE seq NOT IN (SELECT seq FROM detection_findings ORDER BY seq DESC LIMIT ?)",(MAX_FINDINGS,))
         self.db.execute("DELETE FROM detection_cases WHERE id NOT IN (SELECT id FROM detection_cases ORDER BY last_at DESC,id LIMIT ?)",(MAX_CASES,))
         self.db.execute("DELETE FROM detection_findings WHERE case_id NOT IN (SELECT id FROM detection_cases)")
+        self.db.execute("DELETE FROM detection_reviews WHERE case_id NOT IN (SELECT id FROM detection_cases)")
     def detection_personal(self,p):
         if not p.get("csrf") or p.get("must_change"):raise Denied("Personal account required")
+    def detection_review_summary(self,c):
+        row=self.db.execute("SELECT verdict,observed_total,reviewed_at FROM detection_reviews WHERE case_id=?",(c["id"],)).fetchone()
+        if not row:return {"verdict":None,"state":"unreviewed","reviewed_at":None}
+        return {"verdict":row["verdict"],"state":"current" if row["observed_total"]==c["total"] else "outdated","reviewed_at":row["reviewed_at"]}
+    def detection_rule_stats(self,zones):
+        if not zones:return []
+        ph=",".join("?" for _ in zones)
+        # Counts are retained evidence and reviewed CASES associated with the rule, never measured rule accuracy.
+        sql="""SELECT c.zone_id,f.rule_id,count(*) AS findings,count(DISTINCT c.id) AS cases,
+            count(DISTINCT CASE WHEN r.observed_total=c.total AND r.verdict='benign' THEN c.id END) AS benign,
+            count(DISTINCT CASE WHEN r.observed_total=c.total AND r.verdict='actionable' THEN c.id END) AS actionable,
+            count(DISTINCT CASE WHEN r.observed_total=c.total AND r.verdict='inconclusive' THEN c.id END) AS inconclusive
+            FROM detection_findings f JOIN detection_cases c ON c.id=f.case_id
+            LEFT JOIN detection_reviews r ON r.case_id=c.id
+            WHERE c.zone_id IN ("""+ph+") GROUP BY c.zone_id,f.rule_id"
+        return [dict(r) for r in self.db.execute(sql,list(zones))]
     def detection_snapshot(self,p):
         self.detection_personal(p)
         zones={z["id"]:z for z in self.zone_tree(p)}
@@ -168,9 +206,10 @@ class DetectionEngine:
                 # Device labels can change after a move; do not leak the new label from another zone.
                 if current!=v["zone_id"]:v["label"]=v["agent"]
                 v.pop("status_actor",None)
+                v["review"]=self.detection_review_summary(c)
                 cases.append(v)
         at=int(time.time())
-        return {"version":ENGINE_VERSION,"cases":cases,"device_risks":self.risk_inventory(p,at),"rules":catalog(),"limit":300,"transport":"pq-hybrid","now":at}
+        return {"version":ENGINE_VERSION,"cases":cases,"device_risks":self.risk_inventory(p,at),"rules":catalog(),"rule_stats":self.detection_rule_stats(zones),"limit":300,"transport":"pq-hybrid","now":at}
     def detection_case(self,p,cid):
         self.detection_personal(p)
         if not isinstance(cid,str) or len(cid)!=24:raise ValueError("Case ID required")
@@ -182,6 +221,8 @@ class DetectionEngine:
         v["can_respond"]=v["can_review"] and c["agent"] in self.agents and self.agent_zone(c["agent"])==c["zone_id"]
         v["findings"]=[dict(json.loads(r["data"]),received=r["received"],seq=r["seq"]) for r in self.db.execute("SELECT * FROM detection_findings WHERE case_id=? ORDER BY seq",(cid,))]
         v["investigation"]=analyze(v["findings"],int(time.time()),active=c["status"]!="closed")
+        v["explanation"]=explain_case(v["findings"])
+        v["review"]=self.detection_review_summary(c)
         return v
     def detection_status(self,p,body):
         self.detection_personal(p)
@@ -191,4 +232,19 @@ class DetectionEngine:
         if c["status"]==body["status"]:return c
         self.db.execute("UPDATE detection_cases SET status=?,revision=revision+1,status_at=?,status_actor=? WHERE id=?",(body["status"],int(time.time()),p["id"],c["id"]))
         self.audit(p["id"],c["agent"],"detection_case_status",c["id"]+" "+body["status"],zone=c["zone_id"])
+        return self.detection_case(p,c["id"])
+    def detection_review(self,p,body):
+        self.detection_personal(p)
+        if not isinstance(body,dict) or set(body)!={"id","verdict","revision"} or body["verdict"] not in REVIEW_VERDICTS or type(body["revision"]) is not int:
+            raise ValueError("Invalid review")
+        c=self.detection_case(p,body["id"])
+        self.require(p,c["zone_id"],"respond")
+        if c["risk"]<50 or not c["findings"]:raise ValueError("Retained security evidence required for review")
+        if body["revision"]!=c["revision"]:raise ValueError("Case changed; reload")
+        previous=c["review"]
+        if previous["state"]=="current" and previous["verdict"]==body["verdict"]:return c
+        self.db.execute("INSERT INTO detection_reviews VALUES(?,?,?,?,?) ON CONFLICT(case_id) DO UPDATE SET verdict=excluded.verdict,observed_total=excluded.observed_total,reviewed_at=excluded.reviewed_at,actor=excluded.actor",
+                        (c["id"],body["verdict"],c["total"],int(time.time()),p["id"]))
+        self.db.execute("UPDATE detection_cases SET revision=revision+1 WHERE id=?",(c["id"],))
+        self.audit(p["id"],c["agent"],"detection_case_review",c["id"]+" "+body["verdict"],zone=c["zone_id"])
         return self.detection_case(p,c["id"])

@@ -30,7 +30,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Test release and rollback logic
-        run: cd endpoint-kit && python3 -m unittest -v test_updates test_update_schedule test_behavior test_sensors test_integrations test_security_automation test_dashboard test_software_inventory test_agent_inventory test_pq
+        run: cd endpoint-kit && python3 -m unittest -v test_updates test_update_schedule test_behavior test_sensors test_integrations test_security_automation test_dashboard test_software_inventory test_agent_inventory test_case_quality test_pq
       - name: Read-only native Debian source-package inventory
         run: cd endpoint-kit && python3 -c 'from collector import debian; from software_local import collect; assert any(p["package"] == "dpkg" for p in debian(["dpkg"])); assert any(p["product"] == "dpkg" for p in collect(["dpkg"]))'
       - name: Build unsigned candidate
@@ -38,6 +38,7 @@ jobs:
           set -eu
           mkdir -p output
           python3 scripts/agent-release.py build --version "$(cat VERSION)" --commit "$GITHUB_SHA" --output output/Vigilyn-Linux-Agent-UNSIGNED.json
+          python3 scripts/agent-release.py check-candidate output/Vigilyn-Linux-Agent-UNSIGNED.json --version "$(cat VERSION)" --commit "$GITHUB_SHA"
           chmod 644 output/*.json
           (cd output && sha256sum *.json > SHA256SUMS)
       - name: Synthetic behavior regression report
@@ -77,6 +78,7 @@ jobs:
           printf '%s' "$PRIVATE_KEY_B64" | base64 -d > "$keys/private.pem"
           printf '%s' "$PUBLIC_KEY_B64" | base64 -d > "$keys/public.pem"
           (cd candidate && sha256sum -c SHA256SUMS)
+          python3 scripts/agent-release.py check-candidate candidate/Vigilyn-Linux-Agent-UNSIGNED.json --version "$(cat VERSION)" --commit "$GITHUB_SHA"
           mkdir -p signed
           OUT="signed/Vigilyn-Linux-Agent-v$(cat VERSION)-SIGNED.json"
           python3 scripts/agent-release.py sign candidate/Vigilyn-Linux-Agent-UNSIGNED.json --key "$keys/private.pem" --public "$keys/public.pem" --output "$OUT"

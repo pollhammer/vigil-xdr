@@ -77,3 +77,55 @@ class InvestigationAnalytics:
             v.update(best.get((a["id"],a["zone_id"]),{"score":None,"case_id":None,"sources":[],"last_finding":None}))
             rows.append(v)
         return sorted(rows,key=lambda a:(a["score"] is None,-(a["score"] or 0),a["label"].casefold(),a["agent"]))
+
+# These are bounded co-occurrences, not proof of causation. No changes to response authority or risk scores.
+CORRELATION_WINDOW=600
+PATTERNS=(
+    ("ai_endpoint",{"VIG-AI-01","VIG-AI-02","VIG-AI-03","VIG-AI-04"},{"VIG-EP-01","VIG-EP-02","VIG-RW-01"}, "gateway_policy",None),
+    ("ai_network_transfer",{"VIG-AI-06"},{"VIG-NW-01"}, "gateway_allow",None),
+    ("ai_network_policy",{"VIG-AI-03"},{"VIG-NW-01"}, "gateway_policy",None),
+    ("process_network",{"VIG-SENSOR-01"},{"VIG-SENSOR-02"},None,None),
+    ("identity_cloud",{"VIG-ID-01","26175381-82f7-460c-b1ae-53e7590c48aa"},{"00fd9510-3423-4f20-9b20-31b7f4849d13"},None,None),
+    ("file_endpoint",{"VIG-RW-01"},{"VIG-EP-01","VIG-EP-02"},None,None),
+)
+def _eligible(f,rule_ids,requirement):
+    if f.get("risk",0)<50 or f.get("rule_id") not in rule_ids:return False
+    if requirement=="gateway_policy":return f.get("gateway_decision") in {"deny","flag"}
+    if requirement=="gateway_allow":return f.get("gateway_decision")=="allow"
+    return True
+
+def explain_case(findings):
+    """Derive a compact, reproducible explanation from case-local stored evidence only.
+
+    Do not infer identity, process lineage, data content, or attack execution. The
+    time relationship uses server receipt times, not endpoint-supplied clocks.
+    """
+    retained=[f for f in findings[-200:] if f.get("risk",0)>=50]
+    events={f["event_id"] for f in retained}
+    decisions={k:set() for k in ("allow","deny","flag")}
+    for f in retained:
+        if f.get("gateway_decision") in decisions:decisions[f["gateway_decision"]].add(f["event_id"])
+    links=[]
+    for pid,left,right,lreq,rreq in PATTERNS:
+        a=[f for f in retained if _eligible(f,left,lreq)]
+        b=[f for f in retained if _eligible(f,right,rreq)]
+        candidates=[]
+        unique=set()
+        for x in a:
+            for y in b:
+                gap=abs(x["received"]-y["received"])
+                if x["event_id"]==y["event_id"] or gap>CORRELATION_WINDOW:continue
+                pair=tuple(sorted((x["event_id"],y["event_id"])))
+                unique.add(pair)
+                candidates.append((gap,max(x["received"],y["received"]),x["seq"],y["seq"],x,y))
+        if not candidates:continue
+        # Nearest exemplar, with deterministic tie breaking. One link per pattern.
+        gap,_,_,_,x,y=min(candidates,key=lambda v:v[:4])
+        ordered=sorted((x,y),key=lambda f:(f["received"],f["seq"]))
+        links.append({"pattern":pid,"gap_seconds":gap,"pair_count":len(unique),
+                      "findings":[{"seq":f["seq"],"rule_id":f["rule_id"],"source":f["source"],"received":f["received"],"event_id":f["event_id"]} for f in ordered]})
+    return {"version":"1.0","method":"deterministic_evidence","window_seconds":CORRELATION_WINDOW,
+            "events":len(events),"rules":len({f["rule_id"] for f in retained}),
+            "source_count":len({f["source"] for f in retained}),
+            "gateway_decisions":{k:len(v) for k,v in decisions.items()},
+            "links":links,"lab_only":bool(findings) and not retained}

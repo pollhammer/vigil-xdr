@@ -15,6 +15,7 @@ from integrations import Integrations
 from security_automation import SecurityAutomation,SecurityRunner
 from dashboard import Dashboard
 from agent_inventory import AgentInventory
+from agent_readiness import readiness
 from software_inventory import SoftwareInventory
 from ai_telemetry import normalize as normalize_ai
 from sensor_policy import SensorPolicies
@@ -52,6 +53,9 @@ def sanitize_diagnostics(value,transport):
     integrity="unknown"
     if version==AGENT_VERSION and isinstance(reported,str) and len(reported)==64 and all(x in "0123456789abcdef" for x in reported) and expected:integrity="match" if hmac.compare_digest(reported,expected) else "mismatch"
     result={"version":version,"cpu_pct":bounded_number(value.get("cpu_pct")),"memory_pct":bounded_number(value.get("memory_pct")),"disk_pct":bounded_number(value.get("disk_pct")),"process_count":int(bounded_number(value.get("process_count"),100000) or 0),"processes":procs,"scanner":value.get("scanner") if value.get("scanner") in ("Microsoft Defender","ClamAV") else None,"integrity":integrity,"service_mode":value.get("service_mode") is True,"transport":transport,"sampled_at":now()}
+    # The receipt timestamp is server-owned; the separate agent measurement timestamp is only a freshness hint.
+    sampled=value.get("sampled_at")
+    if type(sampled) is int and -30<=result["sampled_at"]-sampled<=300:result["reported_sampled_at"]=sampled
     scan=value.get("last_scan")
     if isinstance(scan,dict) and scan.get("status") in ("scan_clean","scan_detected","scan_failed","scan_requested","scan_unavailable","scan_cancelled","quarantine_reported","quarantine_failed"):result["last_scan"]={"status":scan["status"],"detail":str(scan.get("detail",""))[:400]}
     result["remediation_ready"]=value.get("remediation_ready") is True
@@ -241,11 +245,12 @@ INSERT OR IGNORE INTO response_policy(id) VALUES(1);""")
             self.expire();zones=self.zone_tree(p);visible={z["id"]:z for z in zones}
             rows=[dict(r) for r in self.db.execute("SELECT * FROM agents") if r["id"] in self.agents and r["zone_id"] in visible]
             for r in rows:
-                r["online"]=now()-r["last_seen"]<=90
+                r["online"]=0<r["last_seen"] and 0<=now()-r["last_seen"]<=90
                 r["response_supported"]=r["platform"]!="Android"
                 r["isolation_supported"]=r["platform"] in ("Windows","Linux")
                 d=self.db.execute("SELECT data FROM agent_diagnostics WHERE agent=?",(r["id"],)).fetchone()
                 r["diagnostics"]=json.loads(d["data"]) if d else None
+                r["readiness"]=readiness(r,r["diagnostics"],now())
                 r["auto_allowed"]=bool(self.agents[r["id"]].get("auto_allowed",False) and r["auto_local"])
                 r["permissions"]=visible[r["zone_id"]]["perms"]
             def records(table,order,limit,ids):
@@ -370,7 +375,7 @@ INSERT OR IGNORE INTO response_policy(id) VALUES(1);""")
             except ValueError:pass
 
 class Handler(http.server.BaseHTTPRequestHandler):
-    server_version="VigilynXDR/0.21"
+    server_version="VigilynXDR/0.22"
     def log_message(self,fmt,*args): print("%s %s"%(self.client_address[0],fmt%args),flush=True)
     def send_json(self,status,payload,cookie=None):
         b=json.dumps(payload,ensure_ascii=True,allow_nan=False).encode()
@@ -437,7 +442,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if getattr(self.server,"agent_only",False):return self.send_json(404,{"error":"Agent endpoint"})
         if path=="/api/mode":
             with self.server.store.lock:
-                return self.send_json(200,{"live":True,"version":"0.21","region":self.server.store.region(),"zones":True,"password_auth":True,"setup_required":self.server.store.account_setup_required(),"appearance":self.server.store.appearance(),"agent_setup":getattr(self.server,"agent_setup",None)})
+                return self.send_json(200,{"live":True,"version":"0.22","region":self.server.store.region(),"zones":True,"password_auth":True,"setup_required":self.server.store.account_setup_required(),"appearance":self.server.store.appearance(),"agent_setup":getattr(self.server,"agent_setup",None)})
         if path=="/api/auth/session":
             store=self.server.store
             with store.lock,store.db:
@@ -618,6 +623,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     if set(body)!={"id"}:raise ValueError("Case ID required")
                     result=store.detection_case(p,body["id"])
                 elif op=="detection/status":result=store.detection_status(p,body)
+                elif op=="detection/review":result=store.detection_review(p,body)
                 elif op=="behavior/train":result=store.behavior_train(p,body,self.client_address[0])
                 elif op=="behavior/detail":
                     if set(body)!={"agent"} or not isinstance(body["agent"],str):raise ValueError("Agent required")
