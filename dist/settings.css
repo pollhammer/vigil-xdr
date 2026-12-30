@@ -81,3 +81,24 @@
 #sensorsRoot #sensorOptions[hidden]{display:none}
 #sensorsRoot .tag{white-space:normal}
 #sensorsRoot #sensorPolicyForm{margin-top:12px;max-width:600px}
+
+/* Investigation — evidence group nodes, not inferred attack paths. */
+#riskInventory{margin-bottom:16px}
+.investigation-panel{margin:18px 0;padding:16px;border:1px solid var(--border);border-radius:12px;min-width:0}
+.investigation-panel .panel-head{align-items:flex-start;flex-wrap:wrap}
+.investigation-root{margin:16px auto 0;padding:12px 16px;border:1px solid var(--border);border-radius:9px;text-align:center;max-width:320px;font-weight:650}
+.investigation-root small{display:block;color:var(--muted);font-weight:400;font-size:12px;margin-top:5px}
+.investigation-spine{width:1px;height:20px;margin:auto;background:var(--border)}
+.investigation-nodes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:8px;position:relative;padding-top:10px;border-top:1px solid var(--border)}
+.investigation-node{display:flex;flex-direction:column;gap:7px;min-width:0;align-items:flex-start;text-align:left;background:transparent;color:inherit;padding:12px;border:1px solid var(--border);border-radius:9px;cursor:pointer;overflow-wrap:anywhere;font:inherit}
+.investigation-node:hover,.investigation-node[aria-pressed=true]{border-color:var(--cyan);box-shadow:inset 0 0 0 1px var(--cyan)}
+.investigation-node span,.investigation-node small{font-size:12px;color:var(--muted)}
+.investigation-meter{display:block;width:100%;height:4px;background:var(--border);border-radius:4px;overflow:hidden}
+.investigation-meter i{display:block;height:100%;background:var(--cyan)}
+.investigation-explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr));gap:8px;margin:12px 0}
+.investigation-explain div{padding:10px;border:1px solid var(--border);border-radius:8px;display:grid;gap:4px;min-width:0}
+.investigation-explain small{color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.investigation-explain strong{font-size:20px;font-variant-numeric:tabular-nums}
+.investigation-advice{padding-left:20px;margin:8px 0 16px;line-height:1.55;overflow-wrap:anywhere}
+@media(max-width:680px){.investigation-panel{padding:10px}.investigation-node{padding:9px}}
+.investigation-model{display:grid;gap:4px;padding:8px 10px;margin:6px 0;border-left:2px solid var(--cyan);overflow-wrap:anywhere}

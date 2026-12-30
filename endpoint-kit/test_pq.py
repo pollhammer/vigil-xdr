@@ -49,6 +49,9 @@ a=req("/api/agent/enroll",{"platform":"Linux","hostname":"test"})
 req("/api/agent/poll",{"platform":"Linux","diagnostics":{"cpu_pct":20,"service_mode":True}},a["token"],a["agent_id"])
 with tempfile.TemporaryDirectory(dir=".") as name:
     cfg={"controller":origin,"ca_pem":pathlib.Path(ca).read_text(),"pq_required":True,"agent_id":a["agent_id"],"token":a["token"],"sensor_profile":{"processes":True}}
+    spool=pathlib.Path(name)/"gateway.jsonl"
+    spool.write_text(json.dumps({"schema":"vigilyn.ai.observation.v1","operation":"tool_call","decision":"deny","policy":"tool_permission","destination":"external","bytes":12345,"count":1})+"\n")
+    cfg["event_file"]=str(spool)
     agent=Agent(cfg,pathlib.Path(name)/"agent.json")
     try:
         agent.poll() # receive signed policy over real PQ connection
@@ -72,5 +75,8 @@ else:raise AssertionError("Classical TLS accepted")
                         result=json.loads(db.execute("SELECT results FROM sensor_reports").fetchone()[0])
                         self.assertEqual(result["processes"]["status"],"warming_up")
                         self.assertGreater(result["processes"]["visible"],0)
+                        finding=json.loads(db.execute("SELECT data FROM detection_findings WHERE rule_id='VIG-AI-02'").fetchone()[0])
+                        self.assertEqual(finding["gateway_decision"],"deny")
+                        self.assertEqual(db.execute("SELECT count(*) FROM commands").fetchone()[0],0)
                 finally:proc.terminate();proc.wait(timeout=10)
 if __name__=="__main__":unittest.main()

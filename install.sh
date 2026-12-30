@@ -66,7 +66,7 @@ install -d -m 0750 -o root -g vigilyn "$ETC"
 install -d -m 0700 -o vigilyn -g vigilyn "$STATE"
 install -d -m 0700 "$BACKUPS"
 # Installation from the locally reviewed package; only application directories deployed.
-release="$APP/releases/${REV:-initial-0.16.0}"
+release="$APP/releases/${REV:-initial-0.17.0}"
 install -d -m 0755 "$release"
 if [[ -n $REV ]]; then
   # The installed application must correspond to its recorded commit.

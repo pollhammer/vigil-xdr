@@ -2,13 +2,13 @@
 
 <picture><img src="logo/logo.svg" width="900" alt="Vigilyn XDR — Extended Detection & Response"></picture>
 
-# Vigilyn XDR <br>v0.16.0
+# Vigilyn XDR <br>v0.17.0
 
 **Self-hosted endpoint visibility, detection & controlled response**<br>
 [Manuel Pollhammer](https://www.pollhammer.org)
 
 <p>
-  <picture><img src="https://img.shields.io/badge/version-0.16.0-176c65" alt="Version 0.16.0"></picture>
+  <picture><img src="https://img.shields.io/badge/version-0.17.0-176c65" alt="Version 0.17.0"></picture>
   <picture><img src="https://img.shields.io/badge/server-Debian-A81D33?logo=debian&logoColor=white" alt="Debian server"></picture>
   <picture><img src="https://img.shields.io/badge/TLS-hybrid%20PQ-176c65" alt="Hybrid post-quantum TLS"></picture>
   <picture><img src="https://img.shields.io/badge/hosting-self--hosted-35475b" alt="Self-hosted"></picture>
@@ -28,7 +28,7 @@
 Vigilyn is designed around local deployment, transparent detection logic and control over the infrastructure. It includes correlation and risk heuristics for suspicious activity, including AI-related indicators; it is **not** a trained or independently benchmarked AI threat detection engine.
 
 > [!IMPORTANT]
-> Version 0.16.0 is a **research preview**, not a production-ready antivirus or commercial XDR replacement. Use only in an isolated, authorized test environment. Agent packages, platform integration, detection efficacy, PKI lifecycle and updates still need independent security and deployment validation.
+> Version 0.17.0 is a **research preview**, not a production-ready antivirus or commercial XDR replacement. Use only in an isolated, authorized test environment. Agent packages, platform integration, detection efficacy, PKI lifecycle and updates still need independent security and deployment validation.
 
 ## Features
 
@@ -45,7 +45,16 @@ Vigilyn is designed around local deployment, transparent detection logic and con
 | **Agent updates** | Version inventory, scoped rollouts, independently provisioned ML-DSA-65 package signatures and opt-in Linux rollback; inherited maintenance windows (preview) |
 | **Self-hosting** | Debian installation script, systemd controller and guarded update workflow with backups and rollback support |
 
-## New in v0.16.0 — Opt-in endpoint sensors and zone policies
+## New in v0.17.0 — Explainable local investigation and AI gateway telemetry
+
+- Current device risk from retained open strict-PQ findings: 24-hour observation window, 6-hour half-life, capped cross-source bonus, explicit no-current-evidence and offline states. Zone-scoped, no lab findings, no action authorization.
+- Interactive source-group graph, evidence filters, original rule/MITRE links and recommended review checks. Fresh reviewed median/MAD anomalies include numerical reference context. No causal inference or external LLM.
+- Validated content-free AI gateway metadata contract via existing opt-in agent JSONL ingestion; server derives signals for reported instruction conflicts, tool permissions, DLP, knowledge integrity, quota policy and allowed external transfer. Blocked requests are not treated as actual transfers.
+- Expanded synthetic and responsive browser regression coverage. Independent attack efficacy, actual provider integrations and production release signing remain pending.
+
+[German investigation and AI gateway guide](docs/investigation.de.md).
+
+## v0.16.0 — Opt-in endpoint sensors and zone policies
 
 - Bounded background worker in desktop agents, approximately 30-second samples when explicitly approved locally and by the effective zone policy. Short authenticated PQ leases, restriction inheritance, revocation on policy/device-zone changes, replay rejection and explicit unavailable/limited status.
 - File metadata and process-count deltas (Linux/Windows/macOS), public-address TCP connection deltas and authentication failure counts (Linux/Windows), agent integrity comparison and optional local Linux/macOS YARA for changed files. No raw file contents, names, endpoints, credentials or log text in new sensor reports.

@@ -67,8 +67,11 @@ class BehaviorAnalytics:
                 # Deduplicated alert in incident stream; intentionally NOT an isolation/quarantine indicator.
                 duplicate=self.db.execute("SELECT 1 FROM behavior_samples WHERE agent=? AND zone_id=? AND source=? AND bucket<? AND bucket>=? AND score>=? LIMIT 1",(aid,zone,row["source"],row["bucket"],row["bucket"]-600,FINDING_THRESHOLD)).fetchone()
                 if not duplicate:
-                    e={"id":secrets.token_hex(8),"timestamp":datetime.fromtimestamp(row["bucket"]+60,timezone.utc).isoformat(),"source":row["source"],"asset":aid,"actor":"vigilyn_behavior","action":"behavior_anomaly","message":"Behavior deviation "+str(s)+"/100: "+", ".join(r["feature"] for r in reasons),"bytes":0,"count":1,"indicators":["behavior_deviation"],"baseline":False}
-                    self.db.execute("INSERT INTO events(agent,received,data,zone_id) VALUES(?,?,?,?)",(aid,int(at),encode(e),zone))
+                    e={"id":secrets.token_hex(8),"timestamp":datetime.fromtimestamp(row["bucket"]+60,timezone.utc).isoformat(),"source":row["source"],"asset":aid,"actor":"vigilyn_behavior","action":"behavior_anomaly","message":"Behavior deviation "+str(s)+"/100: "+", ".join(r["feature"] for r in reasons),"bytes":0,"count":1,"indicators":["behavior_deviation"],"baseline":False,"behavior_evidence":{"score":s,"model_id":mid,"reasons":reasons}}
+                    insert=self.db.execute("INSERT INTO events(agent,received,data,zone_id) VALUES(?,?,?,?)",(aid,int(at),encode(e),zone))
+                    # Finalization can occur during a dashboard read, not only agent polling.
+                    # Evaluate the server-generated result now; normal poll ingestion is idempotent.
+                    self.detection_observe(aid,insert.lastrowid-1,"pq-hybrid")
         if rows:
             # At most 240 minute rows per device/source, no raw process names or prompt contents.
             for src in FEATURES:

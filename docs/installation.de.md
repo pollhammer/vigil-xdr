@@ -180,3 +180,8 @@ Nach Controller-Update sind [Verhaltensanalyse](behavior.de.md) und [Wartungsfen
 ## Neuerungen ab 0.16.0
 
 [Sensoren und zonenbezogene Sicherheitsrichtlinien](sensors.de.md): lokale Freigabe plus wirksame Zonenrichtlinie, begrenzte kontinuierliche Überwachung.
+
+## Neuerungen ab 0.17.0
+
+[Lokale Risikoanalyse, Quellen-Grafik und KI-Gateway-Telemetrie](investigation.de.md).
+Server aktualisieren; keine neuen Aktionen oder externen KI-Dienste aktiviert.

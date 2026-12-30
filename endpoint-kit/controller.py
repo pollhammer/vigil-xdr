@@ -10,6 +10,8 @@ from health_monitor import HealthSettings,HealthMonitor
 from updates import UpdateManager
 from behavior import BehaviorAnalytics
 from detection import DetectionEngine
+from investigation import InvestigationAnalytics
+from ai_telemetry import normalize as normalize_ai
 from sensor_policy import SensorPolicies
 from agent_update import version_tuple
 from monitor import integrity_digest,VERSION as AGENT_VERSION
@@ -25,6 +27,7 @@ def same(x,y): return isinstance(x,str) and isinstance(y,str) and hmac.compare_d
 def ts(): return datetime.now(timezone.utc).isoformat()
 def load_json(p): return json.loads(pathlib.Path(p).read_text(encoding="utf-8"))
 def valid_event(x):
+    if isinstance(x,dict) and "schema" in x:return normalize_ai(x)
     if not isinstance(x,dict) or x.get("source") not in SOURCES: return None
     if not isinstance(x.get("action"),str): return None
     return {"timestamp": str(x.get("timestamp",ts()))[:60],"source":x["source"],"asset":str(x.get("asset",""))[:100],"actor":str(x.get("actor","local"))[:100],"action":x["action"][:150],"message":str(x.get("message",""))[:1000],"bytes":max(0,min(float(x.get("bytes",0)),1e12)) if isinstance(x.get("bytes"),(float,int)) else 0,"count":max(0,min(float(x.get("count",1)),1e12)) if isinstance(x.get("count"),(float,int)) else 1,"indicators":[s[:80].lower() for s in x.get("indicators",[])[:40] if isinstance(s,str)] if isinstance(x.get("indicators"),list) else [],"baseline":x.get("baseline") is True}
@@ -57,7 +60,7 @@ def sanitize_diagnostics(value,transport):
         result["inventory"]={k:str(inv.get(k,""))[:100] for k in ("os","architecture","hostname","python")}
         result["inventory"].update({"cores":int(bounded_number(inv.get("cores"),4096) or 0),"uptime_seconds":bounded_number(inv.get("uptime_seconds"),1e9),"services":services,"sampled_at":int(bounded_number(inv.get("sampled_at"),1e10) or 0)})
     return result
-class Store(ZoneAccess,Accounts,Settings,HealthSettings,UpdateManager,BehaviorAnalytics,DetectionEngine,SensorPolicies):
+class Store(ZoneAccess,Accounts,Settings,HealthSettings,UpdateManager,BehaviorAnalytics,DetectionEngine,SensorPolicies,InvestigationAnalytics):
     def __init__(self,path,agents,update_key="/etc/vigilyn-xdr/agent-update-public.pem"):
         self.db=sqlite3.connect(path,check_same_thread=False)
         self.db.row_factory=sqlite3.Row; self.lock=threading.RLock(); self.agents=agents; self.update_key=pathlib.Path(update_key)
@@ -319,6 +322,7 @@ INSERT OR IGNORE INTO response_policy(id) VALUES(1);""")
                             self.db.execute("INSERT INTO events(agent,received,data,zone_id) VALUES(?,?,?,?)",(aid,now(),json.dumps(evt),cmdrow["zone_id"]))
             observed=[]
             for x in body.get("events",[])[:100] if isinstance(body.get("events"),list) else []:
+                if isinstance(x,dict) and "schema" in x and transport!="pq-hybrid":continue
                 e=valid_event(x)
                 if e:
                     # Agent association is server-assigned. Never trust a log to name a response target.
@@ -359,7 +363,7 @@ INSERT OR IGNORE INTO response_policy(id) VALUES(1);""")
             except ValueError:pass
 
 class Handler(http.server.BaseHTTPRequestHandler):
-    server_version="VigilynXDR/0.16"
+    server_version="VigilynXDR/0.17"
     def log_message(self,fmt,*args): print("%s %s"%(self.client_address[0],fmt%args),flush=True)
     def send_json(self,status,payload,cookie=None):
         b=json.dumps(payload,ensure_ascii=True,allow_nan=False).encode()
@@ -426,7 +430,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if getattr(self.server,"agent_only",False):return self.send_json(404,{"error":"Agent endpoint"})
         if path=="/api/mode":
             with self.server.store.lock:
-                return self.send_json(200,{"live":True,"version":"0.16","region":self.server.store.region(),"zones":True,"password_auth":True,"setup_required":self.server.store.account_setup_required(),"appearance":self.server.store.appearance(),"agent_setup":getattr(self.server,"agent_setup",None)})
+                return self.send_json(200,{"live":True,"version":"0.17","region":self.server.store.region(),"zones":True,"password_auth":True,"setup_required":self.server.store.account_setup_required(),"appearance":self.server.store.appearance(),"agent_setup":getattr(self.server,"agent_setup",None)})
         if path=="/api/auth/session":
             store=self.server.store
             with store.lock,store.db:

@@ -5,8 +5,9 @@ import secrets
 import time
 from datetime import datetime,timezone
 from access import Denied
+from investigation import analyze
 
-ENGINE_VERSION="1.1"
+ENGINE_VERSION="1.2"
 WINDOW=1800
 DEDUP=120
 MAX_CASES=5000
@@ -26,7 +27,7 @@ FIELDS={"action","indicators"}
 SIGNALS=(
  ("VIG-AI-01","Reported prompt manipulation","ai",76,("prompt_injection","instruction_override"),(),()),
  ("VIG-AI-02","Reported denied AI tool operation","ai",85,("unauthorized_tool","permission_violation"),(),()),
- ("VIG-AI-03","Reported AI data disclosure","ai",88,("sensitive_output","dlp_violation","data_leak"),(),()),
+ ("VIG-AI-03","Reported AI data protection alert","ai",88,("sensitive_output","dlp_violation","data_leak"),(),()),
  ("VIG-AI-04","Reported knowledge-base integrity issue","ai",79,("rag_tampering","training_poisoning","untrusted_document"),(),()),
  ("VIG-AI-05","Reported model access policy alert","ai",68,("model_abuse","rate_limit_exceeded"),(),()),
  ("VIG-EP-01","Reported scanner detection","endpoint",83,("malware_detected",),(),()),
@@ -138,6 +139,11 @@ class DetectionEngine:
                     reported=stamp.astimezone(timezone.utc).isoformat() if stamp.tzinfo else None
                 except (ValueError,TypeError,OverflowError):reported=None
                 d={**finding,"reported_at":reported,"event_id":e["id"]}
+                # Only the server-generated reviewed model can supply numerical explanations.
+                if e.get("actor")=="vigilyn_behavior" and finding["rule_id"].startswith("VIG-BEH") and isinstance(e.get("behavior_evidence"),dict):
+                    d["model_context"]=e["behavior_evidence"]
+                if e.get("telemetry_schema")=="vigilyn.ai.observation.v1":
+                    d["gateway_decision"]=e["gateway_decision"]
                 self.db.execute("INSERT INTO detection_findings(case_id,event_seq,received,event_id,rule_id,fingerprint,data) VALUES(?,?,?,?,?,?,?)",(cid,row["seq"],at,e["id"],finding["rule_id"],fp,json.dumps(d,ensure_ascii=True,allow_nan=False)))
                 self.db.execute("UPDATE detection_cases SET last_at=?,risk=max(risk,?),total=total+1,revision=revision+1 WHERE id=?",(at,finding["risk"],cid))
                 changed=True
@@ -163,7 +169,8 @@ class DetectionEngine:
                 if current!=v["zone_id"]:v["label"]=v["agent"]
                 v.pop("status_actor",None)
                 cases.append(v)
-        return {"version":ENGINE_VERSION,"cases":cases,"rules":catalog(),"limit":300,"transport":"pq-hybrid","now":int(time.time())}
+        at=int(time.time())
+        return {"version":ENGINE_VERSION,"cases":cases,"device_risks":self.risk_inventory(p,at),"rules":catalog(),"limit":300,"transport":"pq-hybrid","now":at}
     def detection_case(self,p,cid):
         self.detection_personal(p)
         if not isinstance(cid,str) or len(cid)!=24:raise ValueError("Case ID required")
@@ -174,6 +181,7 @@ class DetectionEngine:
         v["can_review"]="respond" in self.rights(p,c["zone_id"])
         v["can_respond"]=v["can_review"] and c["agent"] in self.agents and self.agent_zone(c["agent"])==c["zone_id"]
         v["findings"]=[dict(json.loads(r["data"]),received=r["received"],seq=r["seq"]) for r in self.db.execute("SELECT * FROM detection_findings WHERE case_id=? ORDER BY seq",(cid,))]
+        v["investigation"]=analyze(v["findings"],int(time.time()),active=c["status"]!="closed")
         return v
     def detection_status(self,p,body):
         self.detection_personal(p)

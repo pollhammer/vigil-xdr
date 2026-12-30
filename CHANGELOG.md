@@ -2,6 +2,13 @@
 
 Versions below describe the source revision, not a production release or independent certification.
 
+## 0.17.0 — Explainable local investigation and AI gateway preview
+
+- Zone-scoped per-device risk priorities with retention, time decay, source contribution cap, no-lab/no-current-evidence status and current-zone binding.
+- Interactive evidence-source graph and filtering, numerical reviewed behavior model explanations, source-specific recommended checks; no new autonomous actions.
+- Strict content-free AI observation contract, server-side allowlist, deny/flag vs. actual allowed transfer distinction; strict PQ only, no direct integration with arbitrary AI services.
+- Test coverage for synthetic metadata, authorization, scoring, model context and browser interactions; native deployment and production signing still preview-only.
+
 ## 0.16.0 — Opt-in continuous endpoint sensor preview
 
 - Six bounded metadata sensors; locally approved scope plus short authenticated strict-PQ zone policy, restrictive inheritance, stale/replay rejection, no remote paths or executable rules.

@@ -1,6 +1,6 @@
 """Bounded host health, process names only, and locally authorized antivirus scanning."""
 import csv,hashlib,io,json,math,os,pathlib,platform,re,shutil,subprocess,time
-VERSION="0.16.0"
+VERSION="0.17.0"
 def platform_name():return "macOS" if platform.system()=="Darwin" else platform.system()
 def integrity_digest(root=None):
     root=pathlib.Path(root or pathlib.Path(__file__).parent);h=hashlib.sha256()

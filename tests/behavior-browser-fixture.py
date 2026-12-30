@@ -22,7 +22,7 @@ def main():
                 s.behavior_train(p,{"agent":"lab","source":"endpoint","minutes":30,"reviewed":True,"password":pw},"local",at=trained)
                 for t in (now-180,now-120,now-60):feed(t,95)
                 s.behavior_finalize("lab","root",now)
-                s.poll("lab",{"platform":"Linux","mode":"dry_run","isolation":"normal","events":[{"source":"ai","action":"tool_denied","actor":"lab","timestamp":"2026-01-01T10:00:00Z","indicators":["unauthorized_tool"]},{"source":"endpoint","action":"file_change_burst","count":42,"indicators":["mass_rename","unusual_extension"]}]},"pq-hybrid")
+                s.poll("lab",{"platform":"Linux","mode":"dry_run","isolation":"normal","events":[{"schema":"vigilyn.ai.observation.v1","operation":"tool_call","decision":"deny","policy":"tool_permission","destination":"external","bytes":12345,"count":1},{"source":"endpoint","action":"file_change_burst","count":42,"indicators":["mass_rename","unusual_extension"]}]},"pq-hybrid")
                 s.sensor_set_policy(p,{"zone_id":"root","mode":"explicit","features":["processes"],"revision":"","password":pw},"local")
                 lease=s.sensor_offer("lab",{"sensor_support":1},"pq-hybrid","Linux")
                 s.poll("lab",{"platform":"Linux","sensor_support":1,"sensor_report":{**lease,"sample_id":"a"*32,"sampled":int(time.time()),"results":{"processes":{"status":"ok","visible":42,"new":2}}}},"pq-hybrid")
