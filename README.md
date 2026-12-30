@@ -1,6 +1,6 @@
 # Vigilyn XDR · Self-hosted
 
-Vigilyn XDR 0.9 ist ein defensiver XDR-Forschungsprototyp mit Dashboard, zonenbezogenen Rollen und Agent-Verwaltung. Die gehostete Site ist eine Vorschau; dieses Repository enthält den echten Controller zum Selbstbetrieb im autorisierten Testnetz. Die vollständige Funktions- und Sicherheitsdokumentation steht in [endpoint-kit/README.md](endpoint-kit/README.md).
+Vigilyn XDR 0.10 ist ein defensiver XDR-Forschungsprototyp mit Dashboard, zonenbezogenen Rollen und Agent-Verwaltung. Die gehostete Site ist eine Vorschau; dieses Repository enthält den echten Controller zum Selbstbetrieb im autorisierten Testnetz. Die vollständige Funktions- und Sicherheitsdokumentation steht in [endpoint-kit/README.md](endpoint-kit/README.md).
 
 ## Debian-Server installieren
 
@@ -19,13 +19,59 @@ sudo bash install.sh --host xdr.firma.example --bind 0.0.0.0
 
 Der Servername muss ersetzt werden. `--bind` ist standardmäßig 127.0.0.1 (nur lokal); 0.0.0.0 ist eine **bewusste** Bindung an alle IPv4-Schnittstellen. Firewall-Regeln und Netzwerk-Freigaben werden nicht automatisch verändert. Ausschließlich ein isoliertes, autorisiertes Netz verwenden. Kein öffentlich erreichbares Deployment.
 
-Der Installer installiert die fehlenden Abhängigkeiten über APT, erzeugt ein dediziertes Dienstkonto, private Zertifizierungsstellen, Serverzertifikate und einen zufälligen Bootstrap-Token. Die Dashboard-URL ist `https://<servername>:8443`; die Client-Verbindung verwendet Port 8444. Der Dienst startet automatisch beim Boot. Der HTTPS-Starttest prüft beide Endpunkte mit Hostnamen- und Zertifikatsprüfung. Agentenverbindungen nutzen ML-DSA-65 und hybriden X25519MLKEM768-Schlüsselwechsel; das Dashboard nutzt ein separates ECDSA-Zertifikat. Kein stiller klassischer Fallback.
+Der Installer installiert die fehlenden Abhängigkeiten über APT, erzeugt ein dediziertes Dienstkonto, private Zertifizierungsstellen, Serverzertifikate und einen zufälligen Bootstrap-Token. Die Dashboard-URL ist standardmäßig `https://<servername>:8443`; die Client-Verbindung verwendet standardmäßig Port 8444. Die externen Proxy-Ports können separat vorgegeben werden. Der Dienst startet automatisch beim Boot. Der HTTPS-Starttest prüft beide Endpunkte mit Hostnamen- und Zertifikatsprüfung. Agentenverbindungen nutzen ML-DSA-65 und hybriden X25519MLKEM768-Schlüsselwechsel; das Dashboard nutzt ein separates ECDSA-Zertifikat. Kein stiller klassischer Fallback.
 
 Das öffentliche CA-Zertifikat für vertrauenswürdige Browser ist `/etc/vigilyn-xdr/pki/dashboard-ca.pem`. Nur dieses Zertifikat (nicht den privaten Schlüssel) über einen vertrauenswürdigen Kanal importieren. Der Browser muss die konfigurierte hybride TLS-Gruppe unterstützen. Erst dann das Dashboard öffnen.
 
 Erstanmeldung: `sudo cat /etc/vigilyn-xdr/controller.json` zeigt den vertraulichen Bootstrap-Token. Im Dashboard damit das persönliche globale Admin-Konto mit starkem Kennwort einrichten. Nicht mit Kunden oder Agents teilen. Private CA-Schlüssel nach Ausstellung kontrolliert offline und gesichert aufbewahren. Zertifikatsrotation muss separat erfolgen (Leaf-Zertifikate 365 Tage).
 
 **GitHub-Quelle:** Der Installer übernimmt bei einem Git-Checkout dessen Origin, wenn zulässig. Alternativ ausdrücklich `--repo https://github.com/EIGENTUEMER/vigilyn-xdr.git` bzw. `--repo git@github.com:EIGENTUEMER/vigilyn-xdr.git` angeben. Ohne Repo bleibt das Archiv lokal installierbar, das kombinierte Update bricht jedoch ab, bis ein vertrauenswürdiges Repository zugänglich und in `/etc/vigilyn-xdr/repository` (root:root, 0600, eine URL ohne Token) hinterlegt ist. Vor der ersten Aktualisierung Quelle und Projektinhalt kontrollieren. Private Repositorys benötigen auch aus dem Root-Kontext lesenden Zugriff.
+
+## Nginx Proxy Manager mit TCP/TLS-Passthrough (0.10)
+
+Vigilyn erzeugt weiterhin seine eigenen lokalen CAs und Zertifikate. NPM darf die TLS-Verbindung **nicht terminieren**. Für ein bestehendes NPM-Setup mit anderen Websites auf 443 zwei separate TCP-Streams verwenden (keinen HTTP Proxy Host für diese beiden Endpunkte):
+
+| NPM eingehender TCP-Port (Beispiel) | Ziel im internen Netz |
+| --- | --- |
+| 9443 | interne Vigilyn-IP:8443 (Dashboard) |
+| 9444 | interne Vigilyn-IP:8444 (PQ-Agent) |
+
+Wähle freie externe Ports. Die NPM-Installation bzw. der Container muss diese Ports tatsächlich erreichen/weiterleiten können. DNS für den öffentlichen Vigilyn-Namen auf den Proxy zeigen lassen. Router/Firewall und NPM nur für autorisierte Zugriffe öffnen; die private Dashboard-CA auf autorisierten Browsern vertrauenswürdig importieren und den Agent-Vertrauensanker über die Installer verteilen. Kein Verschlüsselungs-Offload, kein Proxy-Zertifikat, kein SSL-Certificate-Replacement und keine ungeprüfte HTTP-Weiterleitung. Die im Browser sichtbare CA ist die lokale Vigilyn-CA, keine automatisch öffentlich vertrauenswürdige ACME/Let's-Encrypt-CA.
+
+Beispiel (die Werte sind Platzhalter; interne IP muss am Debian-Host vorhanden sein):
+
+```bash
+sudo bash install.sh --host xdr.firma.example --bind 192.168.10.20 --public-dashboard-port 9443 --public-agent-port 9444
+```
+
+Der Server lauscht intern auf 8443/8444; Nutzer öffnen `https://xdr.firma.example:9443`. Neue Agentenpakete enthalten `https://xdr.firma.example:9444` und die Agent-CA, nicht die interne IP. Ein NPM TCP-Stream auf 443 ist nur möglich, wenn dort kein anderer Listener kollidiert; keine bestehende NPM-Portweiterleitung ändern. NPM-Streams routen grundsätzlich nach Port; geteilter Port 443 mit anderen HTTP-Proxy-Hosts erfordert eine separat geprüfte SNI/TCP-Konfiguration und ist kein Standard-HTTP-Proxy-Host.
+
+### Einstellungen im Dashboard
+
+Nur das persönlich angemeldete globale Administratorkonto kann unter **Einstellungen** regionale Vorgaben und Netzwerkparameter ändern. Zonenadministratoren und API-Recovery-Token dürfen das nicht.
+
+- Deutsch (Österreich), Land AT, Zeitzone Europe/Vienna, 24-Stunden-Uhr und kurzes Datumsformat sind die Vorgaben.
+- Sprachoptionen mit Flaggen: Deutsch (AT), Englisch (GB), Spanisch (ES), Französisch (FR), Türkisch (TR), Russisch (RU), Serbisch (RS, lateinische Schrift). Land, Zeitzone, Datumstil und 12-/24-Stunden-Format sind unabhängig wählbar. Persönliche Anzeigesprache kann oben auf der Loginseite und nach der Anmeldung geändert werden (Browser-Präferenz). Regionale Organisationsvorgaben sind in SQLite persistent. Navigation, Login, Einstellungen und zahlreiche zentrale UI-Labels sind übersetzt; noch nicht lokalisierte Alttexte/Backend-Meldungen verwenden ihre Originalsprache. Sicherheitslogs und Gerätedaten werden nicht übersetzt.
+- Uhrzeit und Datum im Dashboard werden in der ausgewählten Zeitzone formatiert; die Systemuhr und die Betriebssystem-Netzwerkkonfiguration bleiben unberührt. Audit- und TLS-Zeitstempel sowie Ablaufzeiten berechnet der Server unverändert in UTC.
+- Servername, Bind-IP und externe TCP-Ports können im Adminbereich nach Kennwortbestätigung **vorgemerkt** werden. Neue Werte sind erst nach lokaler Freigabe wirksam: Die Webanwendung besitzt absichtlich keine CA-Privatschlüssel und keine Root- oder Netzwerkkonfigurationsrechte.
+
+Die UI zeigt den exakt passenden, validierten Befehl für den Debian-Administrator an, z. B.:
+
+```bash
+sudo vigilyn-configure --host xdr.neu.example --bind 192.168.10.20 --public-dashboard-port 9443 --public-agent-port 9444
+```
+
+Der lokale Helfer sichert PKI/Bind-Konfiguration, erzeugt bei Hostwechsel neue Leaf-Zertifikate unter **denselben** lokalen CAs, lässt alte Zertifikatsnamen als SAN bestehen (max. acht), startet den Dienst neu und prüft beide lokalen TLS-Endpunkte. Ein Fehler führt zu einem Rückfall auf die vorherige Konfiguration. Bei Offline-Aufbewahrung der CA-Privatschlüssel müssen diese für eine kontrollierte Neuausstellung lokal bereitgestellt werden. `sudo vigilyn-configure --renew` erneuert die Leaf-Zertifikate, ohne die CA oder DNS-Namen zu ändern. DNS, NPM und Firewall musst du separat konfigurieren; alte DNS-Namen und Ports weiterleiten, bis bestehende Agenten umgestellt wurden. Eine bestehende Agenten-Konfiguration ändert ihre Ziel-URL nicht von selbst.
+
+**Upgrade von 0.9:** `sudo update` aktualisiert den Controller und das Dashboard auf 0.10. Die root-eigenen Deployment-Helfer sind bewusst von automatischen App-Updates getrennt. Nach Prüfung des aktualisierten Repositorys einmalig den neuen lokalen Netzwerk-Helfer installieren:
+
+```bash
+# Im überprüften Git-Checkout von Vigilyn 0.10 – nicht aus einem unbekannten Download
+sudo install -o root -g root -m 0644 deploy/reconfigure.py /opt/vigilyn-xdr/deploy/reconfigure.py
+sudo install -o root -g root -m 0755 deploy/vigilyn-configure /usr/local/sbin/vigilyn-configure
+```
+
+Bei einer Neuinstallation übernimmt install.sh diese beiden Schritte. Die bestehende Datenbank, Geräte-IDs und CAs werden unverändert übernommen. Vor Änderungen einen kontrollierten Wartungszugang und Backup sicherstellen.
 
 ## Updates
 
@@ -85,6 +131,7 @@ bash -n deploy/common.sh
 (cd endpoint-kit && python3 -m unittest discover -v)
 node tests/frontend.cjs
 bash tests/deployment.sh
+# test_settings.py prüft Region, API-Berechtigungen, vorgeschlagene Netzänderungen und CA-Kontinuität.
 ```
 
 Die native Debian-Installation, APT-Paketupdates, echte Rollback-Unterbrechungen und Endpoint-Systemdienste müssen auf frischen Debian-VMs und den Zielplattformen qualifiziert werden. Keine Produktivfreigabe. Für das Projekt wurde noch keine Open-Source-Lizenz festgelegt; die enthaltenen Drittkomponenten behalten ihre jeweiligen Lizenzbedingungen.

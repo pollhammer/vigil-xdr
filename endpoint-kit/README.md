@@ -94,3 +94,8 @@ Linux kann optional **stop_confirmed_processes: true** verwenden: Nach der best�
 ### Update
 
 Kontrollserver und Agenten nach Backup aus demselben v0.9-Kit aktualisieren. Bestehende Geräte-ID, Credential und SQLite-Datenbank behalten. Agent-Code und monitor.py gemeinsam ersetzen; bestehende Service-Namen und Pfade bleiben kompatibel. Integrität wird nur zwischen gleicher Agent-/Server-Version verglichen. Eine eigentliche Remote-Wipe-Ausführung benötigt weiterhin die spätere Integration eines autorisierten MDM-Anbieters.
+
+
+## Controller 0.10 · Region, Proxy und Servereinstellungen
+
+Die Debian-Installationsdokumentation im Projekt-README beschreibt den neuen NPM-TCP/TLS-Passthrough, unabhängige externe Ports, die regionalen Einstellungen und den lokal freigegebenen Wechsel von Hostname, Bind-IP und Zertifikaten unter derselben CA. Die bisherigen Agenten der Version 0.9 bleiben kompatibel; ihre vorhandene Server-URL wird nicht automatisch umgeschrieben.

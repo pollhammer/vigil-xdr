@@ -4,6 +4,7 @@ import argparse, sys, math, hashlib, hmac, http.server, ipaddress, json, os, pat
 from datetime import datetime, timezone
 from access import ZoneAccess,OWNER,ROOT_ZONE,Denied
 from accounts import Accounts,LoginLimited
+from settings import Settings,active_network,endpoint_origin
 from monitor import integrity_digest,VERSION as AGENT_VERSION
 from http.cookies import SimpleCookie,CookieError
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -49,7 +50,7 @@ def sanitize_diagnostics(value,transport):
         result["inventory"]={k:str(inv.get(k,""))[:100] for k in ("os","architecture","hostname","python")}
         result["inventory"].update({"cores":int(bounded_number(inv.get("cores"),4096) or 0),"uptime_seconds":bounded_number(inv.get("uptime_seconds"),1e9),"services":services,"sampled_at":int(bounded_number(inv.get("sampled_at"),1e10) or 0)})
     return result
-class Store(ZoneAccess,Accounts):
+class Store(ZoneAccess,Accounts,Settings):
     def __init__(self,path,agents):
         self.db=sqlite3.connect(path,check_same_thread=False)
         self.db.row_factory=sqlite3.Row; self.lock=threading.RLock(); self.agents=agents
@@ -65,7 +66,7 @@ CREATE TABLE IF NOT EXISTS wipe_requests(id TEXT PRIMARY KEY, agent TEXT NOT NUL
 CREATE INDEX IF NOT EXISTS wipe_zone ON wipe_requests(zone_id,created);
 CREATE TABLE IF NOT EXISTS response_policy(id INTEGER PRIMARY KEY CHECK(id=1), wipe_mode TEXT NOT NULL DEFAULT 'dual');
 INSERT OR IGNORE INTO response_policy(id) VALUES(1);""")
-            self.migrate_access();self.migrate_accounts()
+            self.migrate_access();self.migrate_accounts();self.migrate_settings()
             cols={r["name"] for r in self.db.execute("PRAGMA table_info(agents)")}
             for col,decl in (("remediation_auto","INTEGER NOT NULL DEFAULT 0"),("last_remediation_scan","INTEGER NOT NULL DEFAULT 0"),("last_remediation_result","TEXT NOT NULL DEFAULT ''")):
                 if col not in cols:self.db.execute(f"ALTER TABLE agents ADD COLUMN {col} {decl}")
@@ -238,7 +239,7 @@ INSERT OR IGNORE INTO response_policy(id) VALUES(1);""")
             audit_ids=[z["id"] for z in zones if "manage" in z["perms"]]
             return {"agents":rows,"wipe_policy":self.wipe_mode(),"wipe_requests":self.wipe_visible(p,zones),"commands":records("commands","issued DESC,rowid DESC",100,visible),
                     "audit":records("audit","seq DESC",100,audit_ids),"events":events,"zones":zones,
-                    "session":{"id":p["id"],"name":p["name"],"username":p.get("username"),"owner":p.get("owner",False)},"appearance":self.appearance(p),**self.users_visible(p)}
+                    "session":{"id":p["id"],"name":p["name"],"username":p.get("username"),"owner":p.get("owner",False)},"appearance":self.appearance(p),"region":self.region(),**self.users_visible(p)}
     def set_auto(self,aid,enabled,actor="owner"):
         with self.lock,self.db:
             if aid not in self.agents: raise ValueError("Unbekannter Agent")
@@ -328,7 +329,7 @@ INSERT OR IGNORE INTO response_policy(id) VALUES(1);""")
             except ValueError:pass
 
 class Handler(http.server.BaseHTTPRequestHandler):
-    server_version="VigilynXDR/0.9"
+    server_version="VigilynXDR/0.10"
     def log_message(self,fmt,*args): print("%s %s"%(self.client_address[0],fmt%args),flush=True)
     def send_json(self,status,payload,cookie=None):
         b=json.dumps(payload,ensure_ascii=True,allow_nan=False).encode()
@@ -353,14 +354,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return jar[self.cookie_name()].value if self.cookie_name() in jar else ""
         except CookieError:return ""
     def browser_post(self):
-        if self.headers.get("Content-Type","").split(";")[0].strip().lower()!="application/json" or self.headers.get("X-ManPoll-Request")!="1":
+        if self.headers.get("Content-Type","").split(";")[0].strip().lower()!="application/json" or (self.headers.get("X-Vigilyn-Request") or self.headers.get("X-ManPoll-Request"))!="1":
             raise Denied("Anfrage nicht erlaubt")
         origin=self.headers.get("Origin")
         scheme="https" if isinstance(self.connection,ssl.SSLSocket) else "http"
         if origin and origin!=scheme+"://"+self.headers.get("Host",""):raise Denied("Ungültiger Ursprung")
     def csrf(self,p):
         self.browser_post()
-        if not same(self.headers.get("X-ManPoll-CSRF",""),p.get("csrf")):raise Denied("Sitzungsprüfung fehlgeschlagen")
+        if not same((self.headers.get("X-Vigilyn-CSRF") or self.headers.get("X-ManPoll-CSRF","")),p.get("csrf")):raise Denied("Sitzungsprüfung fehlgeschlagen")
     def principal(self):
         value=self.headers.get("Authorization","")
         # Configured root recovery capability remains separate from browser user accounts.
@@ -388,18 +389,27 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     return self.send_json(200,{"ok":True},self.cookie())
                 token,info=store.change_password(p,body.get("current_password"),body.get("new_password"),ip)
             else:return self.send_json(404,{"error":"Not found"})
-        return self.send_json(200,{"session":info},self.cookie(token))
+            result={"session":info,"region":store.region()}
+        return self.send_json(200,result,self.cookie(token))
     def do_GET(self):
         path=urllib.parse.urlsplit(self.path).path
         if getattr(self.server,"agent_only",False):return self.send_json(404,{"error":"Agent endpoint"})
         if path=="/api/mode":
             with self.server.store.lock:
-                return self.send_json(200,{"live":True,"version":"0.9","zones":True,"password_auth":True,"setup_required":self.server.store.account_setup_required(),"appearance":self.server.store.appearance(),"agent_setup":getattr(self.server,"agent_setup",None)})
+                return self.send_json(200,{"live":True,"version":"0.10","region":self.server.store.region(),"zones":True,"password_auth":True,"setup_required":self.server.store.account_setup_required(),"appearance":self.server.store.appearance(),"agent_setup":getattr(self.server,"agent_setup",None)})
         if path=="/api/auth/session":
             store=self.server.store
             with store.lock,store.db:
                 p=store.session_principal(self.session_token())
-                result={"session":store.session_info(p) if p else None,"setup_required":store.account_setup_required(),"appearance":store.appearance(p)}
+                result={"session":store.session_info(p) if p else None,"setup_required":store.account_setup_required(),"appearance":store.appearance(p),"region":store.region()}
+            return self.send_json(200,result)
+        if path=="/api/admin/settings":
+            store=self.server.store
+            with store.lock,store.db:
+                p=store.session_principal(self.session_token())
+                if not p:return self.send_json(401,{"error":"Authentication required"})
+                if p.get("must_change") or not p.get("owner"):return self.send_json(403,{"error":"Global administrator only"})
+                result=store.admin_settings(p,getattr(self.server,"network",None));result["server_time"]=now()
             return self.send_json(200,result)
         if path in ("/api/admin/enrollments","/api/admin/state"):
             store=self.server.store
@@ -409,7 +419,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if p.get("must_change"):return self.send_json(403,{"error":"Zuerst Startkennwort ändern"})
                 result={"enrollments":store.enrollment_list(p)} if path.endswith("enrollments") else store.state(p)
             return self.send_json(200,result)
-        allowed={"/":"index.html","/index.html":"index.html","/style.css":"style.css","/engine.js":"engine.js","/app.js":"app.js","/response.js":"response.js","/manpoll-agent-kit.zip":"manpoll-agent-kit.zip","/installer.js":"installer.js","/zones.js":"zones.js","/clean.css":"clean.css","/appearance.css":"appearance.css","/design.css":"design.css","/demo.js":"demo.js","/installer-assets.json":"installer-assets.json","/launcher64.exe":"launcher64.exe","/launcherarm64.exe":"launcherarm64.exe"}
+        allowed={"/":"index.html","/index.html":"index.html","/style.css":"style.css","/engine.js":"engine.js","/app.js":"app.js","/response.js":"response.js","/manpoll-agent-kit.zip":"manpoll-agent-kit.zip","/installer.js":"installer.js","/zones.js":"zones.js","/clean.css":"clean.css","/appearance.css":"appearance.css","/design.css":"design.css","/locale.js":"locale.js","/settings.js":"settings.js","/settings.css":"settings.css","/demo.js":"demo.js","/installer-assets.json":"installer-assets.json","/launcher64.exe":"launcher64.exe","/launcherarm64.exe":"launcherarm64.exe"}
         if path not in allowed:return self.send_json(404,{"error":"Not found"})
         p=self.server.web/allowed[path]
         if not p.is_file():return self.send_json(404,{"error":"Not found"})
@@ -454,6 +464,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 elif op=="zone/rename":store.zone_rename(p,z,body.get("name"));result={"ok":True}
                 elif op=="zone/token":result=store.zone_rotate(p,z)
                 elif op=="zone/token/revoke":store.zone_disable(p,z);result={"ok":True}
+                elif op=="settings/region":result=store.set_region(p,body)
+                elif op=="settings/network":result=store.request_network(p,body,self.client_address[0],getattr(self.server,"network",None))
                 elif op=="appearance/personal":result=store.set_personal_theme(p,body.get("theme"))
                 elif op=="appearance/global":result=store.set_global_theme(p,body.get("theme"),body.get("forced"))
                 elif op=="user/create":result=store.create_account(p,body.get("name"),body.get("username"),z,body.get("perms"),body.get("inherit"))
@@ -494,7 +506,7 @@ def main():
     if len(agents)>500 or any(not isinstance(k,str) or not k or len(k)>100 or not isinstance(v,dict) or not isinstance(v.get("token"),str) or len(v["token"])<32 for k,v in agents.items()):raise SystemExit("Ungültige Agentenkonfiguration")
     tokens=[admin]+[v["token"] for v in agents.values()]
     if len(set(tokens))!=len(tokens):raise SystemExit("Alle Tokens müssen eindeutig sein")
-    pq=None
+    pq=None;network=None
     if a.pq_dir:
         from pq_tls import PQ_CONFIG,check_runtime,verify_server
         pq=pathlib.Path(a.pq_dir).resolve();m=load_json(pq/"manifest.json");policy=pq/"pq-openssl.cnf"
@@ -507,7 +519,8 @@ def main():
         ca=(pq/"agent-ca.pem").read_text(encoding="utf-8")
         agent_ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);agent_ctx.minimum_version=ssl.TLSVersion.TLSv1_3;agent_ctx.load_cert_chain(pq/"agent-server.pem",pq/"agent-server.key")
         verify_server(agent_ctx,ca,m["hostname"],pq/"agent-server.pem")
-        agent_setup={"origin":m["agent_origin"],"ca_pem":ca,"pq_required":True,"tls":"pq-hybrid","dev_http":False}
+        network=active_network(m,a.bind)
+        agent_setup={"origin":endpoint_origin(network["hostname"],network["public_agent_port"]),"ca_pem":ca,"pq_required":True,"tls":"pq-hybrid","dev_http":False}
     else:
         origin=a.public_origin or cfg.get("public_origin")
         scheme="https" if a.cert and a.key else "http"
@@ -522,7 +535,7 @@ def main():
         if pathlib.Path(a.db).exists():os.chmod(a.db,0o600)
     store=Store(a.db,agents)
     def create(port,only=False):
-        server=http.server.ThreadingHTTPServer((a.bind,port),Handler);server.store=store;server.admin=admin;server.web=pathlib.Path(a.web).resolve();server.agent_only=only;server.pq_only=bool(pq);server.agent_setup=agent_setup;return server
+        server=http.server.ThreadingHTTPServer((a.bind,port),Handler);server.store=store;server.admin=admin;server.web=pathlib.Path(a.web).resolve();server.agent_only=only;server.pq_only=bool(pq);server.agent_setup=agent_setup;server.network=network;return server
     s=create(a.port)
     if a.cert and a.key:
         ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);ctx.minimum_version=ssl.TLSVersion.TLSv1_3 if pq else ssl.TLSVersion.TLSv1_2;ctx.load_cert_chain(a.cert,a.key);s.socket=ctx.wrap_socket(s.socket,server_side=True)

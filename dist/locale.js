@@ -1,0 +1,298 @@
+'use strict';
+// Trusted interface labels only. Device names, event evidence and audit content remain unchanged.
+window.VigilynLocale=(()=>{
+ const languages=[['de','🇦🇹','Deutsch'],['en','🇬🇧','English'],['es','🇪🇸','Español'],['fr','🇫🇷','Français'],['tr','🇹🇷','Türkçe'],['ru','🇷🇺','Русский'],['sr','🇷🇸','Srpski']];
+ const defaults={language:'de',country:'AT',timezone:'Europe/Vienna',date_style:'short',hour_cycle:'h23'};
+ const countries=['AT','DE','CH','GB','US','ES','FR','TR','RU','RS','BE','CA','AU','IE','MX','AR','BA','ME'];
+ let region={...defaults},personal='';
+ try{personal=localStorage.getItem('vigilyn-language')||''}catch{}
+ if(!languages.some(x=>x[0]===personal))personal='';
+ const glossary=new Map();
+ function add(rows){for(const line of rows.trim().split('\n')){const a=line.split('|');if(a.length===7)glossary.set(a[0],a.slice(1));}}
+ add(`Übersicht|Overview|Resumen|Vue d’ensemble|Genel bakış|Обзор|Pregled
+Vorfälle|Incidents|Incidentes|Incidents|Olaylar|Инциденты|Incidenti
+Geräte|Devices|Dispositivos|Appareils|Cihazlar|Устройства|Uređaji
+Ereignisse|Events|Eventos|Événements|Olay kayıtları|События|Događaji
+Standorte & Zonen|Sites & zones|Sedes y zonas|Sites et zones|Konumlar ve bölgeler|Объекты и зоны|Lokacije i zone
+Benutzer & Rechte|Users & permissions|Usuarios y permisos|Utilisateurs et droits|Kullanıcılar ve izinler|Пользователи и права|Korisnici i dozvole
+Erkennungsregeln|Detection rules|Reglas de detección|Règles de détection|Algılama kuralları|Правила обнаружения|Pravila detekcije
+Datenquellen|Data sources|Fuentes de datos|Sources de données|Veri kaynakları|Источники данных|Izvori podataka
+Einstellungen|Settings|Ajustes|Paramètres|Ayarlar|Настройки|Podešavanja
+SICHERHEIT|SECURITY|SEGURIDAD|SÉCURITÉ|GÜVENLİK|БЕЗОПАСНОСТЬ|BEZBEDNOST
+VERWALTUNG|ADMINISTRATION|ADMINISTRACIÓN|ADMINISTRATION|YÖNETİM|АДМИНИСТРИРОВАНИЕ|ADMINISTRACIJA
+Erkennung bereit|Detection ready|Detección lista|Détection prête|Algılama hazır|Обнаружение готово|Detekcija spremna
+Regeln & Musteranalyse|Rules & pattern analysis|Reglas y análisis de patrones|Règles et analyse des motifs|Kurallar ve örüntü analizi|Правила и анализ шаблонов|Pravila i analiza obrazaca
+Anmeldung|Sign in|Inicio de sesión|Connexion|Oturum açma|Вход|Prijava
+ANMELDUNG|SIGN IN|INICIAR SESIÓN|CONNEXION|GİRİŞ|ВХОД|PRIJAVA
+Bei Vigilyn anmelden|Sign in to Vigilyn|Iniciar sesión en Vigilyn|Se connecter à Vigilyn|Vigilyn’e giriş yap|Войти в Vigilyn|Prijavite se u Vigilyn
+Anmelden|Sign in|Iniciar sesión|Se connecter|Oturum aç|Войти|Prijavi se
+Abmelden|Sign out|Cerrar sesión|Se déconnecter|Oturumu kapat|Выйти|Odjavi se
+Anmeldename|Username|Usuario|Identifiant|Kullanıcı adı|Имя пользователя|Korisničko ime
+Kennwort|Password|Contraseña|Mot de passe|Parola|Пароль|Lozinka
+Kennwort (mind. 15 Zeichen)|Password (min. 15 characters)|Contraseña (mín. 15 caracteres)|Mot de passe (15 caractères min.)|Parola (en az 15 karakter)|Пароль (мин. 15 символов)|Lozinka (najmanje 15 znakova)
+Kennwort bestätigen|Confirm password|Confirmar contraseña|Confirmer le mot de passe|Parolayı doğrula|Подтвердите пароль|Potvrdite lozinku
+Kennwort ändern|Change password|Cambiar contraseña|Changer le mot de passe|Parolayı değiştir|Изменить пароль|Promeni lozinku
+Aktuelles Kennwort|Current password|Contraseña actual|Mot de passe actuel|Mevcut parola|Текущий пароль|Trenutna lozinka
+Neues Kennwort|New password|Nueva contraseña|Nouveau mot de passe|Yeni parola|Новый пароль|Nova lozinka
+Neues Kennwort bestätigen|Confirm new password|Confirmar nueva contraseña|Confirmer le nouveau mot de passe|Yeni parolayı doğrula|Подтвердите новый пароль|Potvrdi novu lozinku
+Startkennwort ändern|Change temporary password|Cambiar contraseña temporal|Changer le mot de passe temporaire|Geçici parolayı değiştir|Изменить временный пароль|Promeni privremenu lozinku
+Administratorkonto einrichten|Set up administrator account|Configurar cuenta de administrador|Configurer le compte administrateur|Yönetici hesabını kur|Настроить учётную запись администратора|Podesi administratorski nalog
+Vorschau einrichten|Set up preview|Configurar vista previa|Configurer l’aperçu|Önizlemeyi kur|Настроить предварительную версию|Podesi pregled
+Gib deinen Anmeldenamen und dein Kennwort ein.|Enter your username and password.|Introduce tu usuario y contraseña.|Saisissez votre identifiant et votre mot de passe.|Kullanıcı adını ve parolanı gir.|Введите имя пользователя и пароль.|Unesite korisničko ime i lozinku.
+Konto einrichten|Set up account|Configurar cuenta|Configurer le compte|Hesabı kur|Настроить учётную запись|Podesi nalog
+Admin-Schlüssel|Admin key|Clave de administrador|Clé administrateur|Yönetici anahtarı|Ключ администратора|Administratorski ključ
+Einmalige Einrichtung mit dem Admin-Schlüssel deiner Installation.|One-time setup using your installation’s admin key.|Configuración única con la clave administrativa de tu instalación.|Configuration unique avec la clé administrateur de votre installation.|Kurulum yönetici anahtarıyla tek seferlik kurulum.|Однократная настройка с ключом администратора установки.|Jednokratno podešavanje administratorskim ključem instalacije.
+Ersteinrichtung|Initial setup|Configuración inicial|Configuration initiale|İlk kurulum|Первоначальная настройка|Početno podešavanje
+Zur Anmeldung|Back to sign in|Volver al inicio de sesión|Retour à la connexion|Girişe dön|Вернуться ко входу|Nazad na prijavu
+Kennwort speichern & anmelden|Save password & sign in|Guardar contraseña e iniciar sesión|Enregistrer et se connecter|Parolayı kaydet ve giriş yap|Сохранить пароль и войти|Sačuvaj lozinku i prijavi se
+Bitte lege jetzt dein persönliches Kennwort fest.|Set your personal password now.|Establece tu contraseña personal.|Définissez votre mot de passe personnel.|Kişisel parolanı belirle.|Установите личный пароль.|Postavite ličnu lozinku.
+Mindestens 15 Zeichen. Verwende ein einzigartiges Kennwort.|At least 15 characters. Use a unique password.|Al menos 15 caracteres. Usa una contraseña única.|Au moins 15 caractères. Utilisez un mot de passe unique.|En az 15 karakter. Benzersiz bir parola kullan.|Не менее 15 символов. Используйте уникальный пароль.|Najmanje 15 znakova. Koristite jedinstvenu lozinku.
+Hauptadministrator|Global administrator|Administrador global|Administrateur global|Genel yönetici|Глобальный администратор|Globalni administrator
+Persönliches Konto|Personal account|Cuenta personal|Compte personnel|Kişisel hesap|Личная учётная запись|Lični nalog
+Mein Design|My theme|Mi tema|Mon thème|Temam|Моя тема|Moja tema
+Design für alle|Theme for everyone|Tema para todos|Thème pour tous|Herkes için tema|Тема для всех|Tema za sve
+Dunkel|Dark|Oscuro|Sombre|Koyu|Тёмная|Tamna
+Hell|Light|Claro|Clair|Açık|Светлая|Svetla
+Geräteeinstellung|Device preference|Preferencia del dispositivo|Préférence de l’appareil|Cihaz tercihi|Настройка устройства|Podešavanje uređaja
+Organisationsstandard|Organization default|Predeterminado de la organización|Par défaut de l’organisation|Kuruluş varsayılanı|По умолчанию организации|Podrazumevano za organizaciju
+Speichern|Save|Guardar|Enregistrer|Kaydet|Сохранить|Sačuvaj
+Abbrechen|Cancel|Cancelar|Annuler|İptal|Отмена|Otkaži
+Schließen|Close|Cerrar|Fermer|Kapat|Закрыть|Zatvori
+Fertig|Done|Listo|Terminé|Tamam|Готово|Gotovo
+Weiter|Continue|Continuar|Continuer|Devam et|Продолжить|Nastavi
+Zurück|Back|Atrás|Retour|Geri|Назад|Nazad
+Aktualisieren|Refresh|Actualizar|Actualiser|Yenile|Обновить|Osveži
+Bearbeiten|Edit|Editar|Modifier|Düzenle|Изменить|Izmeni
+Deaktivieren|Disable|Desactivar|Désactiver|Devre dışı bırak|Отключить|Onemogući
+Aktivieren|Enable|Activar|Activer|Etkinleştir|Включить|Omogući
+Daten importieren|Import data|Importar datos|Importer des données|Verileri içe aktar|Импорт данных|Uvezi podatke
+Ereignisse importieren|Import events|Importar eventos|Importer des événements|Olayları içe aktar|Импорт событий|Uvezi događaje
+Daten analysieren|Analyze data|Analizar datos|Analyser les données|Verileri analiz et|Анализировать данные|Analiziraj podatke
+Bericht exportieren|Export report|Exportar informe|Exporter le rapport|Raporu dışa aktar|Экспорт отчёта|Izvezi izveštaj
+Geräteübersicht|Device overview|Resumen de dispositivos|Vue des appareils|Cihaz görünümü|Обзор устройств|Pregled uređaja
+Gerät hinzufügen|Add device|Añadir dispositivo|Ajouter un appareil|Cihaz ekle|Добавить устройство|Dodaj uređaj
+Gerät suchen|Find device|Buscar dispositivo|Rechercher un appareil|Cihaz ara|Поиск устройства|Pronađi uređaj
+Gerät|Device|Dispositivo|Appareil|Cihaz|Устройство|Uređaj
+Zone|Zone|Zona|Zone|Bölge|Зона|Zona
+System|System|Sistema|Système|Sistem|Система|Sistem
+Betriebssystem|Operating system|Sistema operativo|Système d’exploitation|İşletim sistemi|Операционная система|Operativni sistem
+Status|Status|Estado|Statut|Durum|Статус|Status
+Verbindung|Connection|Conexión|Connexion|Bağlantı|Соединение|Veza
+Letzter Kontakt|Last contact|Último contacto|Dernier contact|Son iletişim|Последний контакт|Poslednji kontakt
+Online|Online|En línea|En ligne|Çevrimiçi|В сети|Na mreži
+Offline|Offline|Sin conexión|Hors ligne|Çevrimdışı|Не в сети|Van mreže
+Isoliert|Isolated|Aislado|Isolé|Yalıtılmış|Изолирован|Izolovan
+Fund|Detection|Detección|Détection|Bulgu|Обнаружение|Nalaz
+Fund gemeldet|Detection reported|Detección notificada|Détection signalée|Bulgu bildirildi|Обнаружение зарегистрировано|Nalaz prijavljen
+Alle Systeme|All systems|Todos los sistemas|Tous les systèmes|Tüm sistemler|Все системы|Svi sistemi
+Alle Status|All statuses|Todos los estados|Tous les statuts|Tüm durumlar|Все статусы|Svi statusi
+Sortierung|Sort order|Orden|Tri|Sıralama|Сортировка|Sortiranje
+Maßnahmen|Response actions|Medidas|Mesures|Müdahaleler|Меры реагирования|Mere
+Verlauf|History|Historial|Historique|Geçmiş|История|Istorija
+Systeminventar|System inventory|Inventario del sistema|Inventaire système|Sistem envanteri|Инвентаризация системы|Inventar sistema
+Auslastung|Utilization|Utilización|Utilisation|Kullanım|Нагрузка|Opterećenje
+Prozesse|Processes|Procesos|Processus|İşlemler|Процессы|Procesi
+Dienste|Services|Servicios|Services|Hizmetler|Службы|Servisi
+Virenscan|Virus scan|Análisis antivirus|Analyse antivirus|Virüs taraması|Антивирусная проверка|Skeniranje virusa
+Virenscan starten|Start virus scan|Iniciar análisis antivirus|Lancer l’analyse antivirus|Virüs taramasını başlat|Запустить проверку|Pokreni skeniranje
+Scan abbrechen|Cancel scan|Cancelar análisis|Annuler l’analyse|Taramayı iptal et|Отменить сканирование|Otkaži skeniranje
+Netzwerk isolieren|Isolate network|Aislar red|Isoler le réseau|Ağı yalıt|Изолировать сеть|Izoluj mrežu
+Isolation aufheben|Release isolation|Levantar aislamiento|Lever l’isolement|Yalıtımı kaldır|Снять изоляцию|Ukini izolaciju
+Quarantäne|Quarantine|Cuarentena|Quarantaine|Karantina|Карантин|Karantin
+Quarantänisieren|Quarantine|Poner en cuarentena|Mettre en quarantaine|Karantinaya al|Поместить в карантин|Stavi u karantin
+Gerät prüfen|Check device|Comprobar dispositivo|Vérifier l’appareil|Cihazı denetle|Проверить устройство|Proveri uređaj
+Keine passenden Geräte.|No matching devices.|No hay dispositivos coincidentes.|Aucun appareil correspondant.|Eşleşen cihaz yok.|Нет подходящих устройств.|Nema odgovarajućih uređaja.
+Vorfall|Incident|Incidente|Incident|Olay|Инцидент|Incident
+Schweregrad|Severity|Gravedad|Gravité|Önem derecesi|Серьёзность|Ozbiljnost
+Risiko|Risk|Riesgo|Risque|Risk|Риск|Rizik
+Quellen|Sources|Fuentes|Sources|Kaynaklar|Источники|Izvori
+Letztes Ereignis|Last event|Último evento|Dernier événement|Son olay|Последнее событие|Poslednji događaj
+Keine passenden Vorfälle.|No matching incidents.|No hay incidentes coincidentes.|Aucun incident correspondant.|Eşleşen olay yok.|Нет подходящих инцидентов.|Nema odgovarajućih incidenata.
+Ereigniskette|Event timeline|Cronología de eventos|Chronologie des événements|Olay zaman çizelgesi|Хронология событий|Vremenska linija događaja
+Vorfallverlauf|Incident timeline|Cronología del incidente|Chronologie de l’incident|Olay geçmişi|Хронология инцидента|Tok incidenta
+Alle Quellen|All sources|Todas las fuentes|Toutes les sources|Tüm kaynaklar|Все источники|Svi izvori
+Ereignisdetails|Event details|Detalles del evento|Détails de l’événement|Olay ayrıntıları|Детали события|Detalji događaja
+Akteure|Actors|Actores|Acteurs|Aktörler|Субъекты|Akteri
+Warnungen|Alerts|Alertas|Alertes|Uyarılar|Оповещения|Upozorenja
+Kritisch|Critical|Crítico|Critique|Kritik|Критический|Kritično
+Hoch|High|Alto|Élevé|Yüksek|Высокий|Visoko
+Mittel|Medium|Medio|Moyen|Orta|Средний|Srednje
+Niedrig|Low|Bajo|Faible|Düşük|Низкий|Nisko
+Offen|Open|Abierto|Ouvert|Açık|Открыт|Otvoreno
+In Prüfung|Investigating|En investigación|En cours d’analyse|İnceleniyor|На проверке|U istrazi
+Geschlossen|Closed|Cerrado|Fermé|Kapalı|Закрыт|Zatvoreno
+Benutzer|Users|Usuarios|Utilisateurs|Kullanıcılar|Пользователи|Korisnici
+Benutzer verwalten|Manage users|Gestionar usuarios|Gérer les utilisateurs|Kullanıcıları yönet|Управление пользователями|Upravljaj korisnicima
+Berechtigungen|Permissions|Permisos|Autorisations|İzinler|Разрешения|Dozvole
+Benutzer hinzufügen|Add user|Añadir usuario|Ajouter un utilisateur|Kullanıcı ekle|Добавить пользователя|Dodaj korisnika
+Standort hinzufügen|Add site|Añadir sede|Ajouter un site|Konum ekle|Добавить объект|Dodaj lokaciju
+Zone erstellen|Create zone|Crear zona|Créer une zone|Bölge oluştur|Создать зону|Kreiraj zonu
+Zonentoken|Zone token|Token de zona|Jeton de zone|Bölge belirteci|Токен зоны|Token zone
+Token kopieren|Copy token|Copiar token|Copier le jeton|Belirteci kopyala|Копировать токен|Kopiraj token
+Widerrufen|Revoke|Revocar|Révoquer|İptal et|Отозвать|Opozovi
+Gültig bis|Valid until|Válido hasta|Valable jusqu’au|Geçerlilik sonu|Действителен до|Važi do
+Jetzt herunterladen|Download now|Descargar ahora|Télécharger maintenant|Şimdi indir|Скачать сейчас|Preuzmi sada
+Installer erstellen|Create installer|Crear instalador|Créer l’installateur|Yükleyici oluştur|Создать установщик|Kreiraj instalater
+Sprache|Language|Idioma|Langue|Dil|Язык|Jezik
+Land|Country|País|Pays|Ülke|Страна|Država
+Region & Sprache|Region & language|Región e idioma|Région et langue|Bölge ve dil|Регион и язык|Region i jezik
+Server & Verbindung|Server & connection|Servidor y conexión|Serveur et connexion|Sunucu ve bağlantı|Сервер и соединение|Server i veza
+Servername|Server name|Nombre del servidor|Nom du serveur|Sunucu adı|Имя сервера|Naziv servera
+Bind-IP (intern)|Bind IP (internal)|IP de enlace (interna)|IP d’écoute (interne)|Bağlama IP’si (dahili)|IP привязки (внутренний)|IP vezivanja (interni)
+Externer Dashboard-Port|External dashboard port|Puerto externo del panel|Port externe du tableau de bord|Harici panel portu|Внешний порт панели|Spoljni port kontrolne table
+Externer Agent-Port|External agent port|Puerto externo del agente|Port externe de l’agent|Harici ajan portu|Внешний порт агента|Spoljni port agenta
+Zeitzone|Time zone|Zona horaria|Fuseau horaire|Saat dilimi|Часовой пояс|Vremenska zona
+Datumsformat|Date format|Formato de fecha|Format de date|Tarih biçimi|Формат даты|Format datuma
+Uhrzeitformat|Time format|Formato de hora|Format de l’heure|Saat biçimi|Формат времени|Format vremena
+Serverzeit|Server time|Hora del servidor|Heure du serveur|Sunucu saati|Время сервера|Vreme servera
+Vorschau|Preview|Vista previa|Aperçu|Önizleme|Предпросмотр|Pregled
+Kurz|Short|Corto|Court|Kısa|Краткий|Kratko
+Mittel (Datum)|Medium|Medio|Moyen|Orta|Средний|Srednje
+Lang|Long|Largo|Long|Uzun|Длинный|Dugo
+Vollständig|Full|Completo|Complet|Tam|Полный|Potpuno
+24 Stunden|24-hour|24 horas|24 heures|24 saat|24 часа|24 sata
+12 Stunden|12-hour|12 horas|12 heures|12 saat|12 часов|12 sati
+Standard der Organisation|Organization default|Predeterminado de la organización|Par défaut de l’organisation|Kuruluş varsayılanı|По умолчанию организации|Podrazumevano za organizaciju
+Gespeichert|Saved|Guardado|Enregistré|Kaydedildi|Сохранено|Sačuvano
+Laden …|Loading …|Cargando …|Chargement…|Yükleniyor…|Загрузка…|Učitavanje…
+Neu laden|Reload|Recargar|Recharger|Yeniden yükle|Перезагрузить|Učitaj ponovo
+Netzwerkänderung vormerken|Stage network change|Preparar cambio de red|Préparer le changement réseau|Ağ değişikliğini hazırla|Подготовить изменение сети|Pripremi promenu mreže
+Ausstehende Änderung|Pending change|Cambio pendiente|Modification en attente|Bekleyen değişiklik|Ожидающее изменение|Promena na čekanju
+Aktive Verbindung|Active connection|Conexión activa|Connexion active|Etkin bağlantı|Активное соединение|Aktivna veza
+Befehl kopieren|Copy command|Copiar comando|Copier la commande|Komutu kopyala|Копировать команду|Kopiraj komandu
+Kopiert|Copied|Copiado|Copié|Kopyalandı|Скопировано|Kopirano
+Regionale Anzeigeeinstellungen gelten für Vigilyn und die Anmeldeseite. Sicherheitsereignisse bleiben in UTC gespeichert.|Regional display settings apply to Vigilyn and the login page. Security events remain stored in UTC.|Los ajustes regionales se aplican a Vigilyn y al inicio de sesión. Los eventos se conservan en UTC.|Les paramètres régionaux s’appliquent à Vigilyn et à la connexion. Les événements restent stockés en UTC.|Bölgesel ayarlar Vigilyn ve giriş sayfası için geçerlidir. Güvenlik olayları UTC olarak saklanır.|Региональные настройки действуют в Vigilyn и на странице входа. События безопасности хранятся в UTC.|Regionalna podešavanja važe za Vigilyn i prijavu. Bezbednosni događaji ostaju sačuvani u UTC.
+Die Debian-Systemzeit und Netzwerkkonfiguration bleiben unverändert.|Debian system time and network configuration are unchanged.|La hora y la configuración de red de Debian no cambian.|L’heure système et le réseau Debian restent inchangés.|Debian sistem saati ve ağ yapılandırması değişmez.|Системное время и сеть Debian не изменяются.|Sistemsko vreme i mreža Debiana ostaju nepromenjeni.
+TCP/TLS-Passthrough: Vigilyn stellt eigene Zertifikate bereit. NPM leitet die verschlüsselte Verbindung unverändert weiter.|TCP/TLS passthrough: Vigilyn provides its own certificates. NPM forwards the encrypted connection unchanged.|Paso TCP/TLS: Vigilyn proporciona sus certificados. NPM reenvía la conexión cifrada sin cambios.|Relais TCP/TLS : Vigilyn fournit ses certificats. NPM transmet la connexion chiffrée sans modification.|TCP/TLS geçişi: Vigilyn kendi sertifikalarını sağlar. NPM şifreli bağlantıyı değiştirmeden iletir.|Сквозной TCP/TLS: Vigilyn выдаёт свои сертификаты. NPM передаёт зашифрованное соединение без изменений.|TCP/TLS prosleđivanje: Vigilyn izdaje sopstvene sertifikate. NPM prosleđuje šifrovanu vezu neizmenjeno.
+Die Änderung wird gespeichert, aber erst nach lokaler Freigabe am Debian-Server wirksam. Die lokale CA bleibt erhalten.|The change is saved but takes effect only after local approval on Debian. The local CA is preserved.|El cambio se guarda, pero solo se aplica tras la aprobación local en Debian. Se conserva la CA local.|La modification est enregistrée, mais ne s’applique qu’après approbation locale sur Debian. L’AC locale est conservée.|Değişiklik kaydedilir ancak Debian’da yerel onaydan sonra geçerli olur. Yerel CA korunur.|Изменение сохранено, но вступит в силу после локального подтверждения в Debian. Локальный ЦС сохраняется.|Promena se čuva, ali važi tek nakon lokalnog odobrenja na Debianu. Lokalni CA se zadržava.
+Alte DNS-Namen und Ports weiterleiten, bis bestehende Agenten umgestellt sind.|Keep old DNS names and ports forwarded until existing agents migrate.|Mantén los nombres DNS y puertos anteriores hasta migrar los agentes.|Conservez les anciens noms DNS et ports jusqu’à la migration des agents.|Mevcut ajanlar taşınana kadar eski DNS adlarını ve portları yönlendir.|Сохраняйте маршрутизацию прежних DNS-имён и портов до миграции агентов.|Zadrži prosleđivanje starih DNS naziva i portova dok se agenti ne presele.
+Netzwerk in der Browser-Demo nicht verfügbar.|Network settings are unavailable in the browser demo.|La red no está disponible en la demostración.|Le réseau est indisponible dans la démo.|Tarayıcı demosunda ağ ayarları kullanılamaz.|Настройки сети недоступны в демоверсии.|Mreža nije dostupna u demonstraciji.
+Lokale Freigabe im Terminal erforderlich|Local terminal approval required|Se requiere aprobación local en terminal|Approbation locale dans le terminal requise|Yerel terminal onayı gerekli|Требуется локальное подтверждение в терминале|Potrebno lokalno odobrenje u terminalu
+Intern: Dashboard 8443 · Agent 8444|Internal: dashboard 8443 · agent 8444|Interno: panel 8443 · agente 8444|Interne : tableau de bord 8443 · agent 8444|Dahili: panel 8443 · ajan 8444|Внутренние: панель 8443 · агент 8444|Interno: tabla 8443 · agent 8444
+Admin-Kennwort zur Bestätigung|Admin password for confirmation|Contraseña de administrador para confirmar|Mot de passe administrateur pour confirmer|Onay için yönetici parolası|Пароль администратора для подтверждения|Administratorska lozinka za potvrdu
+Systemsprache verwenden|Use organization language|Usar idioma de la organización|Utiliser la langue de l’organisation|Kuruluş dilini kullan|Использовать язык организации|Koristi jezik organizacije
+Verbindung testen|Test connection|Probar conexión|Tester la connexion|Bağlantıyı test et|Проверить соединение|Testiraj vezu
+Keine Änderung erforderlich|No change required|No es necesario cambiar|Aucune modification nécessaire|Değişiklik gerekmiyor|Изменение не требуется|Promena nije potrebna`);
+ add(`Sicherheitsübersicht|Security overview|Resumen de seguridad|Vue de sécurité|Güvenlik özeti|Обзор безопасности|Bezbednosni pregled
+Sicherheitslage, KI-Bedrohungen und Zusammenhänge auf einen Blick.|Security posture, AI threats and correlations at a glance.|Estado de seguridad, amenazas de IA y relaciones de un vistazo.|Situation de sécurité, menaces IA et corrélations en un coup d’œil.|Güvenlik durumu, yapay zekâ tehditleri ve ilişkiler bir bakışta.|Состояние безопасности, угрозы ИИ и связи с первого взгляда.|Bezbednosno stanje, AI pretnje i veze na jednom mestu.
+Sicherheitsvorfälle|Security incidents|Incidentes de seguridad|Incidents de sécurité|Güvenlik olayları|Инциденты безопасности|Bezbednosni incidenti
+Zusammengehörige Warnungen werden pro Zone zu einem Vorfall gebündelt.|Related alerts are grouped into incidents per zone.|Las alertas relacionadas se agrupan en incidentes por zona.|Les alertes liées sont regroupées par zone.|İlişkili uyarılar bölge bazında olaylarda birleştirilir.|Связанные оповещения объединяются в инциденты по зонам.|Povezana upozorenja se grupišu u incidente po zonama.
+Alle erfassten Ereignisse mit Erklärung der Erkennung.|All recorded events with detection explanations.|Todos los eventos registrados con explicación de detección.|Tous les événements enregistrés avec explication de la détection.|Algılama açıklamasıyla tüm kaydedilen olaylar.|Все зарегистрированные события с объяснением обнаружения.|Svi evidentirani događaji sa objašnjenjem detekcije.
+Regeln und automatische Mustererkennung für KI- und andere Bedrohungen.|Rules and automated pattern detection for AI and other threats.|Reglas y detección automática de patrones para amenazas de IA y otras.|Règles et détection automatique des motifs pour les menaces IA et autres.|AI ve diğer tehditler için kurallar ve otomatik örüntü algılama.|Правила и автоматическое распознавание шаблонов угроз ИИ и других угроз.|Pravila i automatsko otkrivanje obrazaca za AI i druge pretnje.
+Datenquellen von Geräten bis KI-Anwendungen.|Data sources from devices to AI applications.|Fuentes de datos desde dispositivos hasta aplicaciones de IA.|Sources de données des appareils aux applications IA.|Cihazlardan AI uygulamalarına veri kaynakları.|Источники данных от устройств до приложений ИИ.|Izvori podataka od uređaja do AI aplikacija.
+Geräte ansehen, neue Geräte hinzufügen und bei Bedrohungen reagieren.|View devices, add new devices and respond to threats.|Ver dispositivos, añadir otros y responder a amenazas.|Consultez et ajoutez des appareils, répondez aux menaces.|Cihazları görüntüle, ekle ve tehditlere müdahale et.|Просмотр, добавление устройств и реагирование на угрозы.|Pregledaj i dodaj uređaje i reaguj na pretnje.
+Standorte, Geräte und Registrierungscodes für Zonen an einem Ort.|Sites, devices and zone registration codes in one place.|Sedes, dispositivos y códigos de registro por zona.|Sites, appareils et codes d’enregistrement par zone.|Konumlar, cihazlar ve bölge kayıt kodları tek yerde.|Объекты, устройства и коды регистрации зон в одном месте.|Lokacije, uređaji i kodovi registracije zona na jednom mestu.
+Persönliche Konten und Zonenrechte direkt am Benutzer bearbeiten.|Edit personal accounts and zone permissions directly on the user.|Edita cuentas y permisos de zona en cada usuario.|Modifiez les comptes personnels et droits de zone par utilisateur.|Kişisel hesapları ve bölge izinlerini kullanıcıda düzenle.|Редактирование личных учётных записей и прав зон.|Uredi lične naloge i prava zona direktno za korisnika.
+Offene Vorfälle|Open incidents|Incidentes abiertos|Incidents ouverts|Açık olaylar|Открытые инциденты|Otvoreni incidenti
+Kritische Vorfälle|Critical incidents|Incidentes críticos|Incidents critiques|Kritik olaylar|Критические инциденты|Kritični incidenti
+KI-bezogene Vorfälle|AI-related incidents|Incidentes relacionados con IA|Incidents liés à l’IA|AI ile ilgili olaylar|Инциденты, связанные с ИИ|Incidenti povezani sa AI
+Analysierte Ereignisse|Analyzed events|Eventos analizados|Événements analysés|Analiz edilen olaylar|Проанализированные события|Analizirani događaji
+Korrelierte Sicherheitsfälle|Correlated security cases|Casos de seguridad correlacionados|Cas de sécurité corrélés|İlişkili güvenlik vakaları|Связанные случаи безопасности|Korelisani bezbednosni slučajevi
+Priorisierte Vorfälle|Prioritized incidents|Incidentes priorizados|Incidents prioritaires|Öncelikli olaylar|Приоритетные инциденты|Prioritetni incidenti
+Nach Risiko sortiert|Sorted by risk|Ordenados por riesgo|Triés par risque|Riske göre sıralı|По риску|Sortirano prema riziku
+Alle Vorfälle anzeigen|View all incidents|Ver todos los incidentes|Voir tous les incidents|Tüm olayları göster|Все инциденты|Prikaži sve incidente
+Alle Vorfälle|All incidents|Todos los incidentes|Tous les incidents|Tüm olaylar|Все инциденты|Svi incidenti
+Ereignisaktivität|Event activity|Actividad de eventos|Activité des événements|Olay etkinliği|Активность событий|Aktivnost događaja
+Warnungen nach Quelle|Alerts by source|Alertas por fuente|Alertes par source|Kaynağa göre uyarılar|Оповещения по источникам|Upozorenja po izvoru
+Mustererkennung|Pattern detection|Detección de patrones|Détection de motifs|Örüntü algılama|Распознавание шаблонов|Detekcija obrazaca
+Vorfall untersuchen|Investigate incident|Investigar incidente|Examiner l’incident|Olayı incele|Расследовать инцидент|Istraži incident
+Anomalien mit ML-Score|Anomalies with ML score|Anomalías con puntuación ML|Anomalies avec score ML|ML puanlı anomaliler|Аномалии с оценкой ML|Anomalije sa ML ocenom
+Reine ML-Warnungen|ML-only alerts|Alertas solo ML|Alertes ML uniquement|Yalnızca ML uyarıları|Оповещения только ML|Samo ML upozorenja
+Aktive Regeln|Active rules|Reglas activas|Règles actives|Etkin kurallar|Активные правила|Aktivna pravila
+Importieren|Import|Importar|Importer|İçe aktar|Импортировать|Uvezi
+Quelle|Source|Fuente|Source|Kaynak|Источник|Izvor
+Zeitpunkt|Timestamp|Marca de tiempo|Horodatage|Zaman damgası|Время события|Vremenska oznaka
+Aktion|Action|Acción|Action|İşlem|Действие|Radnja
+Erklärbare Bewertung|Explainable assessment|Evaluación explicable|Évaluation explicable|Açıklanabilir değerlendirme|Объяснимая оценка|Objašnjiva procena
+Erkennungsregel|Detection rule|Regla de detección|Règle de détection|Algılama kuralı|Правило обнаружения|Pravilo detekcije
+Beobachtete Zusammenhänge|Observed correlations|Relaciones observadas|Corrélations observées|Gözlenen ilişkiler|Наблюдаемые связи|Uočene veze
+Chronologische Korrelation – keine bewiesene Kausalität|Chronological correlation – not proven causation|Correlación cronológica, no causalidad demostrada|Corrélation chronologique, causalité non démontrée|Kronolojik ilişki – kanıtlanmış nedensellik değil|Хронологическая корреляция — причинность не доказана|Hronološka korelacija – uzročnost nije dokazana
+Keine Ereignisse für diese Quelle.|No events for this source.|No hay eventos de esta fuente.|Aucun événement pour cette source.|Bu kaynak için olay yok.|Нет событий для этого источника.|Nema događaja za ovaj izvor.
+Keine passenden Ereignisse.|No matching events.|No hay eventos coincidentes.|Aucun événement correspondant.|Eşleşen olay yok.|Нет подходящих событий.|Nema odgovarajućih događaja.
+Registrierungscodes|Registration codes|Códigos de registro|Codes d’enregistrement|Kayıt kodları|Коды регистрации|Kodovi registracije
+＋ Gerät hinzufügen|＋ Add device|＋ Añadir dispositivo|＋ Ajouter un appareil|＋ Cihaz ekle|＋ Добавить устройство|＋ Dodaj uređaj
+Geräte hinzufügen|Add devices|Añadir dispositivos|Ajouter des appareils|Cihaz ekle|Добавить устройства|Dodaj uređaje
+Gerätename|Device name|Nombre del dispositivo|Nom de l’appareil|Cihaz adı|Имя устройства|Naziv uređaja
+Installationsdatei erstellen|Create installer file|Crear archivo de instalación|Créer le fichier d’installation|Kurulum dosyası oluştur|Создать установочный файл|Kreiraj instalacionu datoteku
+Datei ist bereit|File is ready|El archivo está listo|Le fichier est prêt|Dosya hazır|Файл готов|Datoteka je spremna
+Gerät mit Zonentoken hinzufügen|Add device with zone token|Añadir dispositivo con token de zona|Ajouter un appareil avec jeton de zone|Bölge belirteci ile cihaz ekle|Добавить устройство с токеном зоны|Dodaj uređaj tokenom zone
+Agenten-Kit laden|Download agent kit|Descargar kit del agente|Télécharger le kit agent|Ajan kitini indir|Скачать комплект агента|Preuzmi paket agenta
+Kontrollserver und Agenten herunterladen|Download controller and agents|Descargar controlador y agentes|Télécharger contrôleur et agents|Denetleyici ve ajanları indir|Скачать контроллер и агенты|Preuzmi kontroler i agente
+＋ Unterzone|＋ Subzone|＋ Subzona|＋ Sous-zone|＋ Alt bölge|＋ Подзона|＋ Podzona
+＋ Benutzer anlegen|＋ Create user|＋ Crear usuario|＋ Créer un utilisateur|＋ Kullanıcı oluştur|＋ Создать пользователя|＋ Kreiraj korisnika
+Unterzonen|Subzones|Subzonas|Sous-zones|Alt bölgeler|Подзоны|Podzone
+Hierarchie|Hierarchy|Jerarquía|Hiérarchie|Hiyerarşi|Иерархия|Hijerarhija
+Gesamte Organisation|Entire organization|Toda la organización|Toute l’organisation|Tüm kuruluş|Вся организация|Cela organizacija
+Benutzerzugriff|User access|Acceso de usuarios|Accès utilisateur|Kullanıcı erişimi|Доступ пользователей|Korisnički pristup
+Kennwort zurücksetzen|Reset password|Restablecer contraseña|Réinitialiser le mot de passe|Parolayı sıfırla|Сбросить пароль|Resetuj lozinku
+Kennwort kopieren|Copy password|Copiar contraseña|Copier le mot de passe|Parolayı kopyala|Копировать пароль|Kopiraj lozinku
+Dienst & Verbindung|Service & connection|Servicio y conexión|Service et connexion|Hizmet ve bağlantı|Служба и соединение|Servis i veza
+Aktionsverlauf|Action history|Historial de acciones|Historique des actions|İşlem geçmişi|История действий|Istorija radnji
+Netzwerk & Schutz|Network & protection|Red y protección|Réseau et protection|Ağ ve koruma|Сеть и защита|Mreža i zaštita
+Virenschutz|Antivirus|Antivirus|Antivirus|Virüs koruması|Антивирус|Antivirus
+Nur fest definierte Aktionen · kein Remote-Terminal|Only predefined actions · no remote terminal|Solo acciones predefinidas · sin terminal remoto|Actions prédéfinies uniquement · sans terminal distant|Yalnızca önceden tanımlı işlemler · uzak terminal yok|Только предопределённые действия · без удалённого терминала|Samo unapred definisane radnje · bez daljinskog terminala
+Automatische Isolation|Automatic isolation|Aislamiento automático|Isolement automatique|Otomatik yalıtım|Автоматическая изоляция|Automatska izolacija
+Automatisch prüfen & quarantänisieren|Automatic scan & quarantine|Análisis y cuarentena automáticos|Analyse et quarantaine automatiques|Otomatik tarama ve karantina|Автоматическая проверка и карантин|Automatsko skeniranje i karantin
+Isolieren|Isolate|Aislar|Isoler|Yalıt|Изолировать|Izoluj
+Betroffene Geräte & Maßnahmen|Affected devices & actions|Dispositivos afectados y medidas|Appareils concernés et mesures|Etkilenen cihazlar ve işlemler|Затронутые устройства и меры|Pogođeni uređaji i mere
+Gerätemenü öffnen|Open device menu|Abrir menú del dispositivo|Ouvrir le menu appareil|Cihaz menüsünü aç|Открыть меню устройства|Otvori meni uređaja
+Freigabe prüfen|Review approval|Revisar autorización|Vérifier l’autorisation|Onayı incele|Проверить одобрение|Proveri odobrenje
+Remote-Wipe-Richtlinie|Remote wipe policy|Política de borrado remoto|Politique d’effacement distant|Uzaktan silme ilkesi|Политика удалённого стирания|Politika daljinskog brisanja
+Vier-Augen-Prinzip|Two-person approval|Aprobación de dos personas|Validation à deux personnes|Çift onay|Подтверждение двумя лицами|Dvostruko odobrenje
+Einzelbestätigung|Single approval|Aprobación individual|Validation individuelle|Tek onay|Единоличное подтверждение|Pojedinačno odobrenje
+Begründung|Reason|Motivo|Motif|Gerekçe|Причина|Razlog
+Aktuelles Administratorkennwort|Current admin password|Contraseña actual de administrador|Mot de passe administrateur actuel|Mevcut yönetici parolası|Текущий пароль администратора|Trenutna administratorska lozinka
+Keine direkte Löschung.|No direct deletion.|No hay borrado directo.|Aucune suppression directe.|Doğrudan silme yok.|Нет прямого удаления.|Nema direktnog brisanja.
+Remote-Wipe beantragen|Request remote wipe|Solicitar borrado remoto|Demander un effacement distant|Uzaktan silme iste|Запросить удалённое стирание|Zatraži daljinsko brisanje
+Remote-Wipe frei geben|Approve remote wipe|Autorizar borrado remoto|Autoriser un effacement distant|Uzaktan silmeyi onayla|Одобрить удалённое стирание|Odobri daljinsko brisanje
+Löschantrag freigeben|Approve wipe request|Aprobar solicitud de borrado|Approuver la demande d’effacement|Silme isteğini onayla|Одобрить запрос стирания|Odobri zahtev za brisanje
+Löschantrag stornieren|Cancel wipe request|Cancelar solicitud de borrado|Annuler la demande d’effacement|Silme isteğini iptal et|Отменить запрос стирания|Otkaži zahtev za brisanje
+Verbunden|Connected|Conectado|Connecté|Bağlı|Подключён|Povezan
+Unbekannt|Unknown|Desconocido|Inconnu|Bilinmiyor|Неизвестно|Nepoznato
+Wartet|Pending|Pendiente|En attente|Bekliyor|Ожидает|Na čekanju
+Gesendet|Sent|Enviado|Envoyé|Gönderildi|Отправлено|Poslato
+Freigegeben|Released|Liberado|Libéré|Serbest bırakıldı|Разрешено|Oslobođeno
+Fehlgeschlagen|Failed|Fallido|Échec|Başarısız|Ошибка|Neuspešno
+Abgelaufen|Expired|Caducado|Expiré|Süresi doldu|Истёк|Isteklo
+Abgelehnt|Rejected|Rechazado|Refusé|Reddedildi|Отклонено|Odbijeno
+Storniert|Cancelled|Cancelado|Annulé|İptal edildi|Отменено|Otkazano
+Erreichbar|Reachable|Accesible|Joignable|Erişilebilir|Доступен|Dostupan
+Scan läuft|Scan running|Análisis en curso|Analyse en cours|Tarama sürüyor|Проверка выполняется|Skeniranje je u toku
+Scan fehlgeschlagen|Scan failed|Error de análisis|Échec de l’analyse|Tarama başarısız|Ошибка проверки|Skeniranje neuspešno
+Scan angefordert|Scan requested|Análisis solicitado|Analyse demandée|Tarama istendi|Проверка запрошена|Skeniranje zatraženo
+Scanner nicht verfügbar|Scanner unavailable|Escáner no disponible|Scanner indisponible|Tarayıcı kullanılamıyor|Сканер недоступен|Skener nije dostupan
+Scan abgebrochen|Scan cancelled|Análisis cancelado|Analyse annulée|Tarama iptal edildi|Проверка отменена|Skeniranje otkazano
+Quarantäne gemeldet|Quarantine reported|Cuarentena notificada|Quarantaine signalée|Karantina bildirildi|Карантин зарегистрирован|Karantin prijavljen
+Keine Funde im Scanbereich|No findings in scan scope|Sin hallazgos en el área analizada|Aucun résultat dans la zone analysée|Tarama alanında bulgu yok|Нет находок в области проверки|Nema nalaza u opsegu skeniranja
+Gerätedaten aktualisieren|Refresh device data|Actualizar datos del dispositivo|Actualiser les données de l’appareil|Cihaz verilerini yenile|Обновить данные устройства|Osveži podatke uređaja
+Systeminventar abrufen|Fetch system inventory|Obtener inventario del sistema|Récupérer l’inventaire système|Sistem envanterini al|Получить инвентаризацию системы|Preuzmi inventar sistema
+Fund quarantänisieren|Quarantine finding|Poner hallazgo en cuarentena|Mettre le résultat en quarantaine|Bulguyu karantinaya al|Поместить находку в карантин|Stavi nalaz u karantin
+Kennwortbestätigung fehlgeschlagen|Password confirmation failed|Error al confirmar contraseña|Confirmation du mot de passe échouée|Parola doğrulaması başarısız|Не удалось подтвердить пароль|Potvrda lozinke nije uspela
+Anmeldename oder Kennwort ungültig|Invalid username or password|Usuario o contraseña no válidos|Identifiant ou mot de passe incorrect|Geçersiz kullanıcı adı veya parola|Неверное имя пользователя или пароль|Nevažeće korisničko ime ili lozinka
+Kennwörter stimmen nicht überein|Passwords do not match|Las contraseñas no coinciden|Les mots de passe ne correspondent pas|Parolalar eşleşmiyor|Пароли не совпадают|Lozinke se ne podudaraju`);
+ const lang=()=>personal||region.language;
+ const locale=()=>lang()==='sr'?'sr-Latn-'+region.country:lang()+'-'+region.country;
+ function t(s){const i=languages.findIndex(x=>x[0]===lang());return i>0?(glossary.get(s)?.[i-1]||s):s}
+ function h(s){return String(t(s)??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+ const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function format(d,options){try{return new Intl.DateTimeFormat(locale(),{timeZone:region.timezone,...options}).format(new Date(d))}catch{return '–'}}
+ const dateTime=d=>format(d,{dateStyle:region.date_style,timeStyle:'short',hourCycle:region.hour_cycle});
+ const dateOnly=d=>format(d,{dateStyle:region.date_style});
+ const timeOnly=(d,seconds=false)=>format(d,{hour:'2-digit',minute:'2-digit',...(seconds?{second:'2-digit'}:{}),hourCycle:region.hour_cycle});
+ const number=n=>new Intl.NumberFormat(locale()).format(n);
+ const flag=r=>Array.from(r).map(x=>String.fromCodePoint(127397+x.charCodeAt(0))).join('');
+ function countryName(r){try{return new Intl.DisplayNames([locale()],{type:'region'}).of(r)||r}catch{return r}}
+ function apply(root=document){
+  if(!root.querySelectorAll)return;
+  for(const el of root.querySelectorAll('[data-i18n]')){const value=t(el.dataset.i18n);if(el.textContent!==value)el.textContent=value}
+  for(const el of root.querySelectorAll('[data-i18n-placeholder]'))el.setAttribute('placeholder',t(el.dataset.i18nPlaceholder));
+  for(const el of root.querySelectorAll('[data-i18n-aria]'))el.setAttribute('aria-label',t(el.dataset.i18nAria));
+  if(document.documentElement)document.documentElement.lang=locale();
+ }
+ function setRegion(r){if(r&&languages.some(x=>x[0]===r.language)&&countries.includes(r.country)){region={...defaults,...r};apply()}}
+ function setPersonal(v){personal=languages.some(x=>x[0]===v)?v:'';try{localStorage.setItem('vigilyn-language',personal)}catch{}apply()}
+ function options(value,includeDefault=false){return (includeDefault?'<option value="" '+(!value?'selected':'')+'>'+h('Systemsprache verwenden')+'</option>':'')+languages.map(([id,f,label])=>'<option value="'+id+'" '+(value===id?'selected':'')+'>'+f+' '+escape(label)+'</option>').join('')}
+ function selectHTML(){return '<label class="locale-selector"><span class="locale-flag" aria-hidden="true">'+languages.find(x=>x[0]===lang())[1]+'</span><select id="displayLanguage" aria-label="'+h('Sprache')+'">'+options(personal,true)+'</select></label>'}
+ if(typeof MutationObserver!=='undefined'&&document.body){const observer=new MutationObserver(()=>apply());observer.observe(document.body,{childList:true,subtree:true})}
+ return {t,h,escape,apply,setRegion,setPersonal,lang,locale,region:()=>({...region}),personal:()=>personal,languages,countries,flag,countryName,options,selectHTML,dateTime,dateOnly,timeOnly,number,glossary}
+})();

@@ -15,7 +15,7 @@ function env(){
   throw Error('unexpected '+u)
  },matchMedia:()=>({matches:false,addEventListener(){}})};
  ctx.window=ctx;vm.createContext(ctx);
- for(const f of ['demo.js','zones.js','installer.js','response.js'])vm.runInContext(fs.readFileSync(path.join(WEB,f),'utf8'),ctx,{filename:f});
+ for(const f of ['locale.js','demo.js','zones.js','installer.js','response.js'])vm.runInContext(fs.readFileSync(path.join(WEB,f),'utf8'),ctx,{filename:f});
  const R=ctx.ManPollResponse,Z=ctx.ManPollZones,D=ctx.ManPollDemo;
  R.init({scope(){},redraw(){},toast(){}});
  async function submit(kind,fields){
@@ -84,10 +84,14 @@ function env(){
  // Test the graph renderer with real chronological incidents and untrusted text.
  const graphSrc=fs.readFileSync(path.join(WEB,'app.js'),'utf8').split('function incidentGraph(c){')[1].split('function openCase(')[0];
  const events=[{id:'one',timestamp:'2026-01-01T10:00:00Z',risk:64,source:'endpoint',asset:'PC',actor:'scanner',action:'scanner <finding>',message:'Test'},{id:'two',timestamp:'2026-01-01T10:02:00Z',risk:90,source:'network',asset:'PC',actor:'scanner',action:'network signal',message:'Test'}];
- const graphContext=vm.createContext({X:{categories:{endpoint:'Endpoint',network:'Netzwerk'}},esc:v=>String(v).replaceAll('<','&lt;').replaceAll('>','&gt;'),time:t=>new Date(t).toISOString().slice(11,16),date:t=>new Date(t).toISOString(),color:()=> '#fff',analysis:{results:events},caseSource:'all',controllerTelemetry:true,demoMode:false});
+ const graphContext=vm.createContext({X:{categories:{endpoint:'Endpoint',network:'Netzwerk'}},esc:v=>String(v).replaceAll('<','&lt;').replaceAll('>','&gt;'),time:t=>new Date(t).toISOString().slice(11,16),date:t=>new Date(t).toISOString(),color:()=> '#fff',analysis:{results:events},caseSource:'all',controllerTelemetry:true,demoMode:false,VigilynLocale:{dateOnly:t=>new Date(t).toISOString().slice(0,10)}});
  vm.runInContext('function incidentGraph(c){'+graphSrc,graphContext);
  const c={events,assets:['PC'],actors:['scanner'],sources:['endpoint','network']}; const chart=graphContext.incidentGraph(c);
  assert(chart.includes('Live · 10 s'));assert(chart.includes('polyline'));assert(chart.includes('scanner &lt;finding&gt;'));assert(!chart.includes('scanner <finding>'));
  graphContext.caseSource='network';const single=graphContext.incidentGraph(c);assert.equal((single.match(/class="incident-event"/g)||[]).length,1);
+ const L=e.ctx.VigilynLocale;assert.equal(L.region().country,'AT');assert.equal(L.region().timezone,'Europe/Vienna');assert.equal(L.lang(),'de');assert(L.selectHTML().includes('🇦🇹'));assert.equal(L.languages.length,7);
+ for(const [lang,flag,label] of L.languages){L.setPersonal(lang);assert(L.selectHTML().includes(flag));assert.equal(L.lang(),lang);assert(L.t('Einstellungen'));if(lang!=='de')assert.notEqual(L.t('Einstellungen'),'Einstellungen')}
+ L.setPersonal('');L.setRegion({language:'en',country:'GB',timezone:'UTC',date_style:'short',hour_cycle:'h23'});assert.equal(L.t('Einstellungen'),'Settings');assert.equal(L.timeOnly('2026-01-01T12:00:00Z'),'12:00');
+ L.setRegion({language:'de',country:'AT',timezone:'Europe/Vienna',date_style:'short',hour_cycle:'h23'});assert.equal(L.timeOnly('2026-01-01T12:00:00Z'),'13:00');
  console.log('Frontend logic: setup, wrong password rejection, logout, forced password change, zone scope, reload, dark login, package link and gzip fallback passed.');
 })().catch(err=>{console.error(err);process.exit(1)});
