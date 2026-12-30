@@ -190,3 +190,7 @@ Server aktualisieren; keine neuen Aktionen oder externen KI-Dienste aktiviert.
 
 [Externe Sicherheitsintegrationen und lokale Bedrohungslisten](integrations.de.md).
 Collector-Profile sind separat von Agenten und ausschließlich für Telemetrie gültig.
+
+## Neuerungen ab 0.19.0
+
+Das Sicherheitscenter, optionale KEV-Aktualisierung, Berichte und den lokalen Syslog-Receiver beschreibt [Sicherheitscenter](security-center.de.md). Bestehende Installationen behalten ihre Zonen und Daten; neue Aufgaben sind deaktiviert.

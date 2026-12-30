@@ -111,3 +111,5 @@
 #integrationsRoot .integration-hash{display:block;max-width:180px;white-space:normal;overflow-wrap:anywhere;font-size:11px}
 #integrationsRoot .integration-report{display:grid;grid-template-columns:1fr auto;gap:8px;margin:12px 0}
 #integrationSecret{margin-bottom:12px}
+
+#securityRoot .integration-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px;margin:12px 0;align-items:end}#securityRoot .integration-form .settings-field{min-width:0}#securityRoot .security-filter{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:12px 0}#securityRoot .security-filter input[type=search]{max-width:100%;width:260px}#securityRoot .table-scroll{overflow-x:auto}#securityRoot .table-scroll td{overflow-wrap:anywhere}

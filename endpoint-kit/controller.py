@@ -12,6 +12,7 @@ from behavior import BehaviorAnalytics
 from detection import DetectionEngine
 from investigation import InvestigationAnalytics
 from integrations import Integrations
+from security_automation import SecurityAutomation,SecurityRunner
 from ai_telemetry import normalize as normalize_ai
 from sensor_policy import SensorPolicies
 from agent_update import version_tuple
@@ -61,7 +62,7 @@ def sanitize_diagnostics(value,transport):
         result["inventory"]={k:str(inv.get(k,""))[:100] for k in ("os","architecture","hostname","python")}
         result["inventory"].update({"cores":int(bounded_number(inv.get("cores"),4096) or 0),"uptime_seconds":bounded_number(inv.get("uptime_seconds"),1e9),"services":services,"sampled_at":int(bounded_number(inv.get("sampled_at"),1e10) or 0)})
     return result
-class Store(ZoneAccess,Accounts,Settings,HealthSettings,UpdateManager,BehaviorAnalytics,DetectionEngine,SensorPolicies,InvestigationAnalytics,Integrations):
+class Store(ZoneAccess,Accounts,Settings,HealthSettings,UpdateManager,BehaviorAnalytics,DetectionEngine,SensorPolicies,InvestigationAnalytics,Integrations,SecurityAutomation):
     def __init__(self,path,agents,update_key="/etc/vigilyn-xdr/agent-update-public.pem"):
         self.db=sqlite3.connect(path,check_same_thread=False)
         self.db.row_factory=sqlite3.Row; self.lock=threading.RLock(); self.agents=agents; self.update_key=pathlib.Path(update_key)
@@ -77,7 +78,7 @@ CREATE TABLE IF NOT EXISTS wipe_requests(id TEXT PRIMARY KEY, agent TEXT NOT NUL
 CREATE INDEX IF NOT EXISTS wipe_zone ON wipe_requests(zone_id,created);
 CREATE TABLE IF NOT EXISTS response_policy(id INTEGER PRIMARY KEY CHECK(id=1), wipe_mode TEXT NOT NULL DEFAULT 'dual');
 INSERT OR IGNORE INTO response_policy(id) VALUES(1);""")
-            self.migrate_access();self.migrate_accounts();self.migrate_settings();self.migrate_health();self.migrate_updates();self.migrate_behavior();self.migrate_detection();self.migrate_sensors();self.migrate_integrations()
+            self.migrate_access();self.migrate_accounts();self.migrate_settings();self.migrate_health();self.migrate_updates();self.migrate_behavior();self.migrate_detection();self.migrate_sensors();self.migrate_integrations();self.migrate_security_automation()
             cols={r["name"] for r in self.db.execute("PRAGMA table_info(agents)")}
             for col,decl in (("remediation_auto","INTEGER NOT NULL DEFAULT 0"),("last_remediation_scan","INTEGER NOT NULL DEFAULT 0"),("last_remediation_result","TEXT NOT NULL DEFAULT ''")):
                 if col not in cols:self.db.execute(f"ALTER TABLE agents ADD COLUMN {col} {decl}")
@@ -364,7 +365,7 @@ INSERT OR IGNORE INTO response_policy(id) VALUES(1);""")
             except ValueError:pass
 
 class Handler(http.server.BaseHTTPRequestHandler):
-    server_version="VigilynXDR/0.18"
+    server_version="VigilynXDR/0.19"
     def log_message(self,fmt,*args): print("%s %s"%(self.client_address[0],fmt%args),flush=True)
     def send_json(self,status,payload,cookie=None):
         b=json.dumps(payload,ensure_ascii=True,allow_nan=False).encode()
@@ -431,20 +432,21 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if getattr(self.server,"agent_only",False):return self.send_json(404,{"error":"Agent endpoint"})
         if path=="/api/mode":
             with self.server.store.lock:
-                return self.send_json(200,{"live":True,"version":"0.18","region":self.server.store.region(),"zones":True,"password_auth":True,"setup_required":self.server.store.account_setup_required(),"appearance":self.server.store.appearance(),"agent_setup":getattr(self.server,"agent_setup",None)})
+                return self.send_json(200,{"live":True,"version":"0.19","region":self.server.store.region(),"zones":True,"password_auth":True,"setup_required":self.server.store.account_setup_required(),"appearance":self.server.store.appearance(),"agent_setup":getattr(self.server,"agent_setup",None)})
         if path=="/api/auth/session":
             store=self.server.store
             with store.lock,store.db:
                 p=store.session_principal(self.session_token())
                 result={"session":store.session_info(p) if p else None,"setup_required":store.account_setup_required(),"appearance":store.appearance(p),"region":store.region()}
             return self.send_json(200,result)
-        if path=="/api/admin/integrations":
+        if path in ("/api/admin/integrations","/api/admin/security"):
             store=self.server.store
             with store.lock,store.db:
                 p=store.session_principal(self.session_token())
                 if not p:return self.send_json(401,{"error":"Authentication required"})
                 if p.get("must_change") or not p.get("csrf"):return self.send_json(403,{"error":"Personal account required"})
-                result=store.integration_snapshot(p)
+                result=store.security_snapshot(p) if path.endswith("/security") else store.integration_snapshot(p)
+                if path.endswith("/security"):result["available"]=bool(getattr(self.server,"security_runner",None))
             return self.send_json(200,result)
         if path=="/api/admin/sensors":
             store=self.server.store
@@ -588,6 +590,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 elif op=="integrations/rotate":
                     result=store.integration_token(p,body,self.client_address[0],True);result["agent_setup"]=getattr(self.server,"agent_setup",None)
                 elif op=="integrations/revoke":result=store.integration_token(p,body,self.client_address[0],False)
+                elif op=="security/job":
+                    if not getattr(self.server,"security_runner",None):raise ValueError("Installed PQ controller required")
+                    result=store.security_job_set(p,body,self.client_address[0])
                 elif op=="integrations/feed":result=store.integration_feed(p,body,self.client_address[0])
                 elif op=="sensors/policy":result=store.sensor_set_policy(p,body,self.client_address[0])
                 elif op=="detection/detail":
@@ -688,10 +693,12 @@ def main():
             s.connection_diagnostics=ConnectionDiagnostics(network,m,pq,on_complete=store.record_health)
             s.health_monitor=HealthMonitor(store,s.connection_diagnostics)
             s.health_monitor.start()
+            s.security_runner=SecurityRunner(store);s.security_runner.start()
         print("PQ agent endpoint (ML-DSA-65 / hybrid X25519MLKEM768):",m["agent_origin"],flush=True)
     print("ManPoll XDR controller: %s:%d"%(a.bind,a.port),flush=True)
     try:s.serve_forever()
     finally:
+        if getattr(s,"security_runner",None):s.security_runner.stop()
         if getattr(s,"health_monitor",None):s.health_monitor.stop()
         if agent_server:agent_server.shutdown();agent_server.server_close()
         s.server_close()

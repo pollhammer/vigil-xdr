@@ -143,6 +143,7 @@ class Integrations:
         fr=self.db.execute("SELECT * FROM integration_feeds WHERE zone_id=?",(z,)).fetchone()
         feed=json.loads(fr["data"]) if fr else {"hashes":[],"kev":[],"advisories":[]}
         counts,findings=evaluate(r["kind"],b["records"],feed)
+        if r["kind"]=="debian":self.inventory_observe(sid,z,b["records"],findings,feed,at)
         seq=self.db.execute("INSERT INTO integration_batches(source_id,zone_id,batch_id,received,counts,feed_at) VALUES(?,?,?,?,?,?)",(sid,z,b["batch_id"],at,encode(counts),fr["updated"] if fr else None)).lastrowid
         for f in findings:self.db.execute("INSERT INTO integration_findings(batch_seq,source_id,zone_id,received,data) VALUES(?,?,?,?,?)",(seq,sid,z,at,encode(f)))
         self.db.execute("UPDATE integration_sources SET last_seen=? WHERE id=?",(at,sid))

@@ -28,8 +28,11 @@ def main():
                 s.poll("lab",{"platform":"Linux","sensor_support":1,"sensor_report":{**lease,"sample_id":"a"*32,"sampled":int(time.time()),"results":{"processes":{"status":"ok","visible":42,"new":2}}}},"pq-hybrid")
                 source=s.integration_create(p,{"zone_id":"root","label":"Firewall Labor","kind":"syslog","password":pw},"local")
                 s.integration_ingest(source["token"],{"batch_id":"a"*32,"records":[{"facility":1,"severity":2,"count":3}]},"pq-hybrid")
+                source=s.integration_create(p,{"zone_id":"root","label":"Debian Labor","kind":"debian","password":pw},"local")
+                s.integration_feed(p,{"zone_id":"root","password":pw,"feed":{"hashes":[],"kev":[],"advisories":[{"suite":"trixie","package":"lab","fixed":"2.0","cve":"CVE-2099-12345"}]}},"local")
+                s.integration_ingest(source["token"],{"batch_id":"b"*32,"records":[{"suite":"trixie","package":"lab","version":"1.0"}]},"pq-hybrid")
                 s.db.execute("UPDATE agents SET last_seen=?,isolation='normal',mode='dry_run'",(now,))
-            server.store=s;server.admin="test-only-fixture-token-"+"x"*48;server.web=ROOT/"dist";server.agent_setup={"origin":"http://127.0.0.1:"+str(server.server_port),"pq_required":False,"dev_http":True}
+            server.security_runner=True;server.store=s;server.admin="test-only-fixture-token-"+"x"*48;server.web=ROOT/"dist";server.agent_setup={"origin":"http://127.0.0.1:"+str(server.server_port),"pq_required":False,"dev_http":True}
             threading.Thread(target=server.serve_forever,daemon=True).start()
             tmp=pathlib.Path(name).resolve()/"browser-tmp";tmp.mkdir()
             env=dict(os.environ,TMPDIR=str(tmp),TEST_URL="http://127.0.0.1:"+str(server.server_port))

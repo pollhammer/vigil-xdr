@@ -2,6 +2,14 @@
 
 Versions below describe the source revision, not a production release or independent certification.
 
+## 0.19.0 — Security center and scheduled intelligence preview
+
+- Latest observed Debian source package inventory, bounded and scoped per source; separate current candidate counts and stale status.
+- Opt-in per-zone fixed CISA KEV refresh and local 24-hour report jobs, persisted schedules and history, password step-up and dashboard notices.
+- Loopback-only TCP syslog receiver that aggregates header metadata and forwards through an ingest-only PQ collector profile.
+- Responsive security center, seven-language labels, candidate search and report export. Expanded authorization, scheduler, real dpkg, socket and browser regression coverage.
+- No automatic patching, external notification delivery, full platform inventory or production signing. Public-feed connectivity needs customer-side validation.
+
 ## 0.18.0 — Scoped security integrations and offline intelligence preview
 
 - Separate ingest-only collector capability on strict PQ listener, hashed zone-bound tokens, expiry/rotation/revocation, bounded batches and replay handling.

@@ -85,9 +85,13 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__);sub=parser.add_subparsers(dest="op",required=True)
     p=sub.add_parser("prepare");p.add_argument("kind",choices=KINDS);p.add_argument("--minutes",type=int,default=5);p.add_argument("--packages",nargs="*",default=[])
     s=sub.add_parser("send");s.add_argument("--profile",required=True);s.add_argument("--batch",required=True)
+    r=sub.add_parser("listen");r.add_argument("--profile",required=True);r.add_argument("--port",type=int,default=5514)
     args=parser.parse_args()
     try:
         if args.op=="send":print(json.dumps(send(read_json(args.profile,True),read_json(args.batch))));return
+        if args.op=="listen":
+            from syslog_receiver import listen
+            listen(read_json(args.profile,True),args.port,send);return
         kind=args.kind
         if kind=="defender":records=defender(args.minutes)
         elif kind=="debian":records=debian(args.packages)
