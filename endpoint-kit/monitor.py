@@ -433,7 +433,7 @@ def software_linux_rows(selected,system):
     if any(not software_LINUX_NAME.fullmatch(x) for x in selected):raise ValueError("Invalid Debian/Ubuntu package name")
     env=dict(os.environ,LC_ALL="C")
     # Read installed binary versions; no apt update, and no shell.
-    proc=subprocess.run(["/usr/bin/dpkg-query","-W","-f=${db:Status-Abbrev}\t${binary:Package}\t${Version}\n",*sorted(selected)],capture_output=True,software_text=True,timeout=12,env=env)
+    proc=subprocess.run(["/usr/bin/dpkg-query","-W","-f=${db:Status-Abbrev}\t${binary:Package}\t${Version}\n",*sorted(selected)],capture_output=True,text=True,timeout=12,env=env)
     if proc.returncode not in (0,1) or len(proc.stdout)>500_000:raise ValueError("Package query failed")
     out=[]
     for line in proc.stdout.splitlines():
@@ -444,7 +444,7 @@ def software_linux_rows(selected,system):
         if not software_LINUX_NAME.fullmatch(name) or not status.startswith("ii") or (name not in selected and name.split(":")[0] not in selected):continue
         candidate=None
         try:
-            p=subprocess.run(["/usr/bin/apt-cache","policy",name],capture_output=True,software_text=True,timeout=3,env=env)
+            p=subprocess.run(["/usr/bin/apt-cache","policy",name],capture_output=True,text=True,timeout=3,env=env)
             m=re.search(r"^\s*Candidate:\s*(\S+)\s*$",p.stdout,re.M)
             if p.returncode==0 and m and m[1]!="(none)" and software_text(m[1],128) and subprocess.run(["/usr/bin/dpkg","--compare-versions",ver,"lt",m[1]],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=2).returncode==0:
                 candidate=m[1]

@@ -39,8 +39,10 @@ class SoftwareTests(unittest.TestCase):
     def test_local_linux_contract_read_only(self):
         def run(args,**kw):
             self.assertIsInstance(args,list)
-            if args[0].endswith("dpkg-query"):return SimpleNamespace(returncode=0,stdout="ii \tlab\t1.0\n")
-            if args[0].endswith("apt-cache"):return SimpleNamespace(returncode=0,stdout="lab:\n  Installed: 1.0\n  Candidate: 2.0\n")
+            if args[0].endswith("dpkg-query"):
+                self.assertIs(kw.get("text"),True);self.assertNotIn("software_text",kw);return SimpleNamespace(returncode=0,stdout="ii \tlab\t1.0\n")
+            if args[0].endswith("apt-cache"):
+                self.assertIs(kw.get("text"),True);self.assertNotIn("software_text",kw);return SimpleNamespace(returncode=0,stdout="lab:\n  Installed: 1.0\n  Candidate: 2.0\n")
             self.assertEqual(args,["/usr/bin/dpkg","--compare-versions","1.0","lt","2.0"])
             return SimpleNamespace(returncode=0)
         with patch("software_local.subprocess.run",side_effect=run):
