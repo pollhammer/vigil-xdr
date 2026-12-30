@@ -236,8 +236,10 @@ def sensor_files(path):
     with os.scandir(path) as items:
         for i,e in enumerate(items):
             if i>=SENSOR_MAX:raise SensorLimit("Directory entry limit")
-            try:st=e.stat(follow_symlinks=False)
+            # Windows DirEntry.stat() does not supply file identity or link count.
+            try:st=os.stat(e.path,follow_symlinks=False) if os.name=="nt" else e.stat(follow_symlinks=False)
             except FileNotFoundError:continue
+            if getattr(st,"st_file_attributes",0)&getattr(stat,"FILE_ATTRIBUTE_REPARSE_POINT",0):continue
             if not stat.S_ISREG(st.st_mode) or st.st_nlink!=1 or not st.st_ino:continue
             result[(st.st_dev,st.st_ino)]=(e.name,pathlib.Path(e.name).suffix.casefold(),st.st_size,st.st_mtime_ns)
     after=path.stat()
