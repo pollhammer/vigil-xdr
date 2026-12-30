@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+if [ "$1" = configure ]; then
+  CONFIG=/usr/share/manpoll-agent/bootstrap.json
+  if [ -f /var/lib/manpoll-agent/agent.json ]; then CONFIG=/var/lib/manpoll-agent/agent.json; fi
+  if [ -f "$CONFIG" ]; then
+    /usr/bin/python3 -c 'import json,ssl,sys; c=json.load(open(sys.argv[1])); sys.exit("Vigilyn PQ: Python mit OpenSSL 3.5+ erforderlich.") if c.get("pq_required") and ssl.OPENSSL_VERSION_INFO < (3,5) else None' "$CONFIG"
+  fi
+  if ! getent passwd manpoll-agent >/dev/null; then
+    adduser --system --group --home /var/lib/manpoll-agent --no-create-home --shell /usr/sbin/nologin manpoll-agent
+  fi
+  install -d -m 0700 -o manpoll-agent -g manpoll-agent /var/lib/manpoll-agent
+  if [ ! -f /var/lib/manpoll-agent/agent.json ]; then
+    install -m 0600 -o manpoll-agent -g manpoll-agent /usr/share/manpoll-agent/bootstrap.json /var/lib/manpoll-agent/agent.json
+  fi
+  # The configured installer itself also contains a one-time bootstrap token; protect/delete the file after use.
+  rm -f /usr/share/manpoll-agent/bootstrap.json
+  if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload
+    systemctl enable --now manpoll-agent.service
+  else
+    printf '%s\n' 'ManPoll: systemd is not running. Start the agent on a systemd host.'
+  fi
+fi

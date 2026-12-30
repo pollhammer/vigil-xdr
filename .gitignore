@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.db
+*.db-*
+*.pem
+*.key
+*.csr
+*.srl
+controller.json
+agent.json
+config/
+pq-config/
+.env

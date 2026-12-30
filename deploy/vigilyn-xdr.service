@@ -1,0 +1,36 @@
+[Unit]
+Description=Vigilyn XDR Controller
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=vigilyn
+Group=vigilyn
+EnvironmentFile=/etc/vigilyn-xdr/server.env
+Environment=OPENSSL_CONF=/etc/vigilyn-xdr/pki/pq-openssl.cnf
+Environment=PYTHONDONTWRITEBYTECODE=1
+WorkingDirectory=/opt/vigilyn-xdr/current
+ExecStart=/usr/bin/python3 /opt/vigilyn-xdr/current/endpoint-kit/controller.py --config /etc/vigilyn-xdr/controller.json --web /opt/vigilyn-xdr/current/dist --db /var/lib/vigilyn-xdr/controller.db --pq-dir /etc/vigilyn-xdr/pki --bind ${BIND}
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=30
+UMask=0077
+StateDirectory=vigilyn-xdr
+StateDirectoryMode=0700
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ReadWritePaths=/var/lib/vigilyn-xdr
+
+[Install]
+WantedBy=multi-user.target

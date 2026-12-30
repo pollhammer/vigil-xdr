@@ -1,0 +1,106 @@
+#!/bin/bash
+set -Eeuo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+SRC=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+source "$SRC/deploy/common.sh"
+usage(){
+  cat <<'HELP'
+sudo ./install.sh --host xdr.firma.example [--bind 0.0.0.0] [--repo <GitHub-URL>] [--yes]
+--host   DNS-Name oder IPv4-Adresse, die Clients tatsächlich erreichen
+--bind   IPv4-Adresse (Standard 127.0.0.1; LAN-Zugriff explizit freigeben)
+--repo   vertrauenswürdiges GitHub-Repository, Branch main; für Updates
+--yes    ausdrücklich ohne interaktive Bestätigung installieren
+HELP
+}
+HOST= BIND=127.0.0.1 REPO= YES=0
+while (($#)); do
+ case "$1" in
+  --host|--bind|--repo) [[ $# -ge 2 && -n $2 ]] || fail "Wert für $1 fehlt."; case "$1" in --host) HOST=$2;; --bind) BIND=$2;; --repo) REPO=$2;; esac; shift 2;;
+  --yes) YES=1; shift;;
+  -h|--help) usage; exit 0;;
+  *) fail "Unbekannte Option: $1";;
+ esac
+done
+root_only; check_debian; lock_deploy
+[[ -n $HOST ]] || { usage; fail "Servername angeben."; }
+[[ $HOST =~ ^[A-Za-z0-9.-]+$ && $BIND =~ ^[0-9.]+$ ]] || fail "DNS-Name oder IPv4-Adresse erforderlich."
+[[ ! -e $APP/current && ! -e $ETC/controller.json && ! -e $STATE/controller.db && ! -e /etc/systemd/system/"$SERVICE" && ! -e /usr/local/sbin/vigilyn-update && ! -L /usr/local/sbin/vigilyn-update ]] || fail "Installation vorhanden oder unvollständig; niemals überschreiben. Für Updates sudo vigilyn-update verwenden."
+# Only infer the remote for a real top-level Git checkout.
+REV=
+if command -v git >/dev/null && [[ -d $SRC/.git ]]; then
+  REV=$(git -c safe.directory="$SRC" -C "$SRC" rev-parse HEAD)
+  [[ -n $REPO ]] || REPO=$(git -c safe.directory="$SRC" -C "$SRC" remote get-url origin 2>/dev/null || true)
+fi
+[[ -z $REPO ]] || validate_repo "$REPO"
+log "Installation auf Debian. HTTPS 8443 (Dashboard), 8444 (Agenten), Bind: $BIND"
+[[ -n $REPO ]] || log "Archivinstallation ohne GitHub-Quelle: später explizit konfigurieren."
+if (( ! YES )); then
+  read -r -p "APT-Abhängigkeiten installieren und Dienst anlegen? [j/N] " answer
+  [[ $answer == j || $answer == J ]] || fail "Abgebrochen."
+fi
+apt-get update
+apt-get install -y --no-install-recommends python3 openssl ca-certificates git util-linux adduser openssh-client
+check_runtime
+check_release "$SRC"
+python3 - "$HOST" "$BIND" <<'PY'
+import ipaddress,re,sys
+host,bind=sys.argv[1:]
+ipaddress.IPv4Address(bind)
+try:
+    ipaddress.IPv4Address(host)
+except ValueError:
+    if len(host)>253 or not all(re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?",p) for p in host.split(".")):
+        sys.exit("Ungültiger DNS-Name oder IPv4-Adresse")
+PY
+if ! getent passwd vigilyn >/dev/null; then
+  adduser --system --group --no-create-home --home /nonexistent --shell /usr/sbin/nologin vigilyn
+else
+  fail "Dienstkonto vigilyn existiert bereits; Installation prüfen."
+fi
+install -d -m 0755 "$APP" "$APP/releases" "$APP/deploy"
+install -d -m 0750 -o root -g vigilyn "$ETC"
+install -d -m 0700 -o vigilyn -g vigilyn "$STATE"
+install -d -m 0700 "$BACKUPS"
+# Installation from the locally reviewed package; only application directories deployed.
+release="$APP/releases/${REV:-initial-0.9.0}"
+install -d -m 0755 "$release"
+if [[ -n $REV ]]; then
+  # The installed application must correspond to its recorded commit.
+  git -c safe.directory="$SRC" -C "$SRC" archive "$REV" endpoint-kit dist | tar --extract --directory="$release" --no-same-owner --no-same-permissions
+else
+  cp -R -- "$SRC/endpoint-kit" "$SRC/dist" "$release/"
+fi
+chown -R root:root "$release"
+chmod -R u=rwX,go=rX "$release"
+check_release "$release"
+# Initial private CA and bootstrap token generated locally.
+TMP=$(mktemp -d "$ETC/.provision.XXXXXX")
+trap 'rm -rf -- "$TMP"' EXIT
+python3 "$release/endpoint-kit/provision.py" --enrollment-only --controller "https://$HOST:8443" --output "$TMP/config"
+python3 "$release/endpoint-kit/pq_provision.py" --host "$HOST" --output "$TMP/pki"
+install -m 0640 -o root -g vigilyn "$TMP/config/controller.json" "$ETC/controller.json"
+mv "$TMP/pki" "$ETC/pki"
+chown root:vigilyn "$ETC/pki"; chmod 0750 "$ETC/pki"
+for f in "$ETC/pki/"*.pem "$ETC/pki/manifest.json" "$ETC/pki/pq-openssl.cnf" "$ETC/pki/"*-server.key; do
+  chown root:vigilyn "$f"; chmod 0640 "$f"
+done
+# CA signing keys accessible only to root. Move to offline storage after backup.
+chmod 0600 "$ETC/pki/"*-ca.key
+printf 'BIND=%s\n' "$BIND" > "$ETC/server.env"
+chown root:vigilyn "$ETC/server.env"; chmod 0640 "$ETC/server.env"
+if [[ -n $REPO ]]; then printf '%s\n' "$REPO" > "$ETC/repository"; chmod 0600 "$ETC/repository"; fi
+install -m 0644 "$SRC/deploy/common.sh" "$APP/deploy/common.sh"
+install -m 0644 "$SRC/deploy/healthcheck.py" "$APP/deploy/healthcheck.py"
+install -m 0755 "$SRC/update.sh" /usr/local/sbin/vigilyn-update
+if [[ ! -e /usr/local/sbin/update && ! -L /usr/local/sbin/update ]]; then
+  ln -s /usr/local/sbin/vigilyn-update /usr/local/sbin/update
+else
+  log "Bestehender Befehl update bleibt unverändert. Verwende sudo vigilyn-update."
+fi
+switch_release "$release"
+install -m 0644 "$SRC/deploy/vigilyn-xdr.service" /etc/systemd/system/"$SERVICE"
+systemctl daemon-reload
+systemctl enable --now "$SERVICE"
+if ! health; then systemctl stop "$SERVICE"; fail "HTTPS-Startprüfung fehlgeschlagen. Konfiguration erhalten; journalctl -u $SERVICE prüfen."; fi
+log "Vigilyn gestartet: https://$HOST:8443"
+printf 'Dashboard-CA: %s/pki/dashboard-ca.pem (vertrauenswürdig importieren)\nErstinstallation: sudo cat %s/controller.json (Admin-Token geheim halten).\nUpdate: sudo update bzw. sudo vigilyn-update\n' "$ETC" "$ETC"

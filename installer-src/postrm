@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+if [ "$1" = purge ]; then
+  rm -f /var/lib/manpoll-agent/agent.json /var/lib/manpoll-agent/manpoll-agent-state.json /var/lib/manpoll-agent/agent.tmp /var/lib/manpoll-agent/manpoll-agent-state.tmp
+  rmdir /var/lib/manpoll-agent 2>/dev/null || true
+fi
+if [ -d /run/systemd/system ]; then systemctl daemon-reload || true; fi
