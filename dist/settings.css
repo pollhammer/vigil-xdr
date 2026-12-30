@@ -73,3 +73,11 @@
 #detectionRoot details>summary{cursor:pointer;font-weight:600}
 #detectionRoot .behavior-graph svg{width:100%;height:auto;display:block}
 @media(max-width:600px){#detectionRoot .incident-event{grid-template-columns: minmax(0,1fr);gap:6px}#detectionRoot .incident-dot{display:none}#detectionRoot .incident-time{text-align:start}}
+
+#sensorsRoot #sensorsBody{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0;width:100%}
+#sensorsRoot .system-panel,#sensorsRoot #sensorPolicy{min-width:0;max-width:100%}
+#sensorsRoot .table-scroll{overflow-x:auto;max-width:100%}
+#sensorsRoot #sensorOptions{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:12px 0}
+#sensorsRoot #sensorOptions[hidden]{display:none}
+#sensorsRoot .tag{white-space:normal}
+#sensorsRoot #sensorPolicyForm{margin-top:12px;max-width:600px}

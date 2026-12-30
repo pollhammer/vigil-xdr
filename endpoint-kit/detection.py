@@ -6,7 +6,7 @@ import time
 from datetime import datetime,timezone
 from access import Denied
 
-ENGINE_VERSION="1.0"
+ENGINE_VERSION="1.1"
 WINDOW=1800
 DEDUP=120
 MAX_CASES=5000
@@ -71,6 +71,7 @@ def catalog():
     rows.extend([record("VIG-RW-01","Reported unusual mass file changes","endpoint",82,("T1486",),"threshold"),
                  record("VIG-ID-01","Reported repeated login failures","identity",75,("T1110",),"threshold"),
                  record("VIG-AI-06","Reported large external AI transfer","ai",75,(),"threshold")])
+    rows.extend([record("VIG-SENSOR-01","Reported process activity burst","endpoint",60,(),"threshold"),record("VIG-SENSOR-02","Reported external TCP connection burst","network",60,(),"threshold")])
     rows.extend(record(i,t,"endpoint",r,tech,"yara") for i,t,r,tech in YARA_IDS.values())
     return rows
 
@@ -89,6 +90,10 @@ def match_event(e):
         out.append(record("VIG-ID-01","Reported repeated login failures",source,75,("T1110",),"threshold","Reported count >= 8"))
     if source=="ai" and "external_destination" in ind and e.get("bytes",0)>=200000:
         out.append(record("VIG-AI-06","Reported large external AI transfer",source,75,(),"threshold","Reported external destination; bytes >= 200000"))
+    if e.get("actor")=="vigilyn_sensor" and source=="endpoint" and action=="process_burst" and "sensor_process_burst" in ind and e.get("count",0)>=50:
+        out.append(record("VIG-SENSOR-01","Reported process activity burst",source,60,(),"threshold","At least 50 newly visible processes in bounded sample"))
+    if e.get("actor")=="vigilyn_sensor" and source=="network" and action=="connection_burst" and "sensor_connection_burst" in ind and e.get("count",0)>=30:
+        out.append(record("VIG-SENSOR-02","Reported external TCP connection burst",source,60,(),"threshold","At least 30 newly observed established public-address TCP connections"))
     if source=="endpoint" and action=="yara_match":
         for name,(rid,title,risk,tech) in YARA_IDS.items():
             if name in ind:out.append(record(rid,title,source,risk,tech,"yara","Reported YARA match: "+name))

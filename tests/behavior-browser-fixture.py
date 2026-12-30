@@ -23,6 +23,9 @@ def main():
                 for t in (now-180,now-120,now-60):feed(t,95)
                 s.behavior_finalize("lab","root",now)
                 s.poll("lab",{"platform":"Linux","mode":"dry_run","isolation":"normal","events":[{"source":"ai","action":"tool_denied","actor":"lab","timestamp":"2026-01-01T10:00:00Z","indicators":["unauthorized_tool"]},{"source":"endpoint","action":"file_change_burst","count":42,"indicators":["mass_rename","unusual_extension"]}]},"pq-hybrid")
+                s.sensor_set_policy(p,{"zone_id":"root","mode":"explicit","features":["processes"],"revision":"","password":pw},"local")
+                lease=s.sensor_offer("lab",{"sensor_support":1},"pq-hybrid","Linux")
+                s.poll("lab",{"platform":"Linux","sensor_support":1,"sensor_report":{**lease,"sample_id":"a"*32,"sampled":int(time.time()),"results":{"processes":{"status":"ok","visible":42,"new":2}}}},"pq-hybrid")
                 s.db.execute("UPDATE agents SET last_seen=?,isolation='normal',mode='dry_run'",(now,))
             server.store=s;server.admin="test-only-fixture-token-"+"x"*48;server.web=ROOT/"dist";server.agent_setup={"origin":"http://127.0.0.1:"+str(server.server_port),"pq_required":False,"dev_http":True}
             threading.Thread(target=server.serve_forever,daemon=True).start()

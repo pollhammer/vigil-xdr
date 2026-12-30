@@ -2,6 +2,13 @@
 
 Versions below describe the source revision, not a production release or independent certification.
 
+## 0.16.0 — Opt-in continuous endpoint sensor preview
+
+- Six bounded metadata sensors; locally approved scope plus short authenticated strict-PQ zone policy, restrictive inheritance, stale/replay rejection, no remote paths or executable rules.
+- Read-only process, file, public TCP, authentication and local integrity sampling; limited YARA scan of changed files on supported hosts. No raw paths, addresses, user names or log contents in sensor reports; no new automatic responses.
+- Password-confirmed zone policy UI, per-agent aggregate statuses and case ingestion, two new heuristic burst rules; real native read-only and browser regression coverage.
+- Android opt-in local JobScheduler test (own app heap and time only, no PQ registration or network). Production signing, continuous Android/MDM and native service qualification remain outstanding.
+
 ## 0.15.0 — Server detection and investigation
 
 - Strict-PQ telemetry rules evaluated at ingest, fixed retention, per-device/per-zone cases with stable IDs, deduplication, server-receipt timeline, review status, concurrent revision checks and audit.

@@ -176,3 +176,7 @@ Nach Controller-Update sind [Verhaltensanalyse](behavior.de.md) und [Wartungsfen
 ## Neuerungen ab 0.15.0
 
 [Server-Vorfälle, Regeln und lokale Labortests](detection.de.md) – neue Fälle entstehen aus neu empfangener PQ-Telemetrie; die Hilfswerkzeuge werden bewusst lokal gestartet.
+
+## Neuerungen ab 0.16.0
+
+[Sensoren und zonenbezogene Sicherheitsrichtlinien](sensors.de.md): lokale Freigabe plus wirksame Zonenrichtlinie, begrenzte kontinuierliche Überwachung.

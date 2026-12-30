@@ -418,7 +418,28 @@ gespeicherte Treffer|Retained matches|Coincidencias guardadas|Correspondances co
 Gemeldete Zeit|Reported time|Hora notificada|Heure signalée|Bildirilen zaman|Время сообщения|Prijavljeno vreme
 Keine aktuellen Serverdaten.|No current server data.|No hay datos actuales del servidor.|Pas de données serveur actuelles.|Güncel sunucu verisi yok.|Нет актуальных данных сервера.|Nema aktuelnih serverskih podataka.
 Nur gemeldete Telemetrie; kein automatischer Eingriff durch diese Engine.|Reported telemetry only; no automatic response from this engine.|Solo telemetría notificada; este motor no interviene automáticamente.|Télémétrie signalée uniquement ; aucune intervention automatique de ce moteur.|Yalnızca bildirilen telemetri; bu motor otomatik müdahale etmez.|Только полученная телеметрия; этот модуль не вмешивается автоматически.|Samo prijavljena telemetrija; ovaj modul ne interveniše automatski.
-Server-Erkennungen benötigen echte PQ-Agenten. Die Browseranalyse bleibt separat verfügbar.|Server detections require real PQ agents. Browser analysis remains separate.|Las detecciones requieren agentes PQ reales. El análisis del navegador sigue separado.|Les détections serveur nécessitent de vrais agents PQ. L’analyse navigateur reste distincte.|Sunucu tespitleri gerçek PQ ajanları gerektirir. Tarayıcı analizi ayrıdır.|Для серверного обнаружения нужны PQ-агенты. Анализ в браузере доступен отдельно.|Serverska detekcija zahteva stvarne PQ agente. Analiza u pregledaču ostaje odvojena.`);
+Server-Erkennungen benötigen echte PQ-Agenten. Die Browseranalyse bleibt separat verfügbar.|Server detections require real PQ agents. Browser analysis remains separate.|Las detecciones requieren agentes PQ reales. El análisis del navegador sigue separado.|Les détections serveur nécessitent de vrais agents PQ. L’analyse navigateur reste distincte.|Sunucu tespitleri gerçek PQ ajanları gerektirir. Tarayıcı analizi ayrıdır.|Для серверного обнаружения нужны PQ-агенты. Анализ в браузере доступен отдельно.|Serverska detekcija zahteva stvarne PQ agente. Analiza u pregledaču ostaje odvojena.
+Sensoren & Richtlinien|Sensors & policies|Sensores y políticas|Capteurs et politiques|Sensörler ve politikalar|Датчики и политики|Senzori i politike
+Überwachung der Endgeräte und wirksame Zonenrichtlinien.|Endpoint monitoring and effective zone policies.|Monitorización de dispositivos y políticas de zona efectivas.|Surveillance des appareils et politiques de zone effectives.|Uç nokta izleme ve etkin bölge politikaları.|Мониторинг устройств и действующие политики зон.|Nadzor uređaja i važeće politike zona.
+Dateiaktivität|File activity|Actividad de archivos|Activité des fichiers|Dosya etkinliği|Файловая активность|Aktivnost datoteka
+Prozessaktivität|Process activity|Actividad de procesos|Activité des processus|Süreç etkinliği|Активность процессов|Aktivnost procesa
+TCP-Verbindungen|TCP connections|Conexiones TCP|Connexions TCP|TCP bağlantıları|TCP-соединения|TCP veze
+Anmeldefehler|Login failures|Fallos de inicio de sesión|Échecs de connexion|Oturum açma hataları|Ошибки входа|Neuspele prijave
+YARA-Dateiprüfung|YARA file scan|Análisis YARA|Analyse YARA|YARA dosya taraması|Проверка YARA|YARA provera
+Agent-Integrität|Agent integrity|Integridad del agente|Intégrité de l’agent|Ajan bütünlüğü|Целостность агента|Integritet agenta
+Referenz erfassen|Collecting reference|Capturando referencia|Collecte de référence|Referans toplanıyor|Сбор эталона|Prikupljanje reference
+Lokal nicht freigegeben|Not locally authorized|Sin autorización local|Non autorisé localement|Yerel izin yok|Нет локального разрешения|Nije lokalno odobreno
+Keine Sensoren freigegeben|No sensors authorized|Sin sensores autorizados|Aucun capteur autorisé|İzinli sensör yok|Нет разрешённых датчиков|Nema odobrenih senzora
+Kein aktueller Bericht|No current report|Sin informe actual|Aucun rapport actuel|Güncel rapor yok|Нет текущего отчёта|Nema aktuelnog izveštaja
+Aktueller Bericht|Current report|Informe actual|Rapport actuel|Güncel rapor|Текущий отчёт|Aktuelni izveštaj
+Wirksame Sensoren|Effective sensors|Sensores efectivos|Capteurs effectifs|Etkin sensörler|Действующие датчики|Važeći senzori
+Eigene Einschränkung|Custom restriction|Restricción propia|Restriction spécifique|Özel kısıtlama|Своё ограничение|Sopstveno ograničenje
+Übernehmen|Inherit|Heredar|Hériter|Devral|Наследовать|Nasledi
+Sicherheitsrichtlinie|Security policy|Política de seguridad|Politique de sécurité|Güvenlik politikası|Политика безопасности|Bezbednosna politika
+Zonenrichtlinie|Zone policy|Política de zona|Politique de zone|Bölge politikası|Политика зоны|Politika zone
+Sensorstatus der Geräte|Device sensor status|Estado de sensores|État des capteurs|Cihaz sensör durumu|Состояние датчиков|Status senzora uređaja
+Richtlinie speichern|Save policy|Guardar política|Enregistrer la politique|Politikayı kaydet|Сохранить политику|Sačuvaj politiku
+Sensoren benötigen einen echten PQ-Agenten.|Sensors require a real PQ agent.|Los sensores requieren un agente PQ real.|Les capteurs nécessitent un vrai agent PQ.|Sensörler gerçek bir PQ ajanı gerektirir.|Датчикам нужен реальный PQ-агент.|Senzori zahtevaju pravi PQ agent.`);
  const lang=()=>personal||region.language;
  const locale=()=>lang()==='sr'?'sr-Latn-'+region.country:lang()+'-'+region.country;
  function t(s){const i=languages.findIndex(x=>x[0]===lang());return i>0?(glossary.get(s)?.[i-1]||s):s}

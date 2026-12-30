@@ -32,7 +32,7 @@ import javax.net.ssl.TrustManagerFactory;
 public class MainActivity extends Activity {
     private static final int PICK_PROFILE=11,PICK_PQ_PROFILE=12;
     private static final String KEY_ALIAS="vigilyn.agent.credential";
-    EditText endpoint,enrollment; TextView status,caStatus; Button start,stop,importProfile,reset,probe;
+    EditText endpoint,enrollment; TextView status,caStatus,backgroundStatus; Button start,stop,importProfile,reset,probe;
     SharedPreferences prefs;
     volatile int generation=0;
     ScheduledExecutorService executor;
@@ -56,6 +56,14 @@ public class MainActivity extends Activity {
         TextView info=new TextView(this);info.setText("KOMPATIBILITÄTS-TEST · Registrierung ohne PQ-TLS\nNur autorisierte HTTPS-Testserver. Registrierung und Heartbeat im Vordergrund; keine Isolation, Virensuche oder Geräteverwaltung.");l.addView(info);
         probe=new Button(this);probe.setText(PqProbe.AVAILABLE?"PQ-TLS-Verbindung prüfen (ohne Registrierung)":"PQ-Probe in separater ARM64-Test-APK");probe.setEnabled(PqProbe.AVAILABLE);l.addView(probe);
         probe.setOnClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("application/json");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,PICK_PQ_PROFILE);});
+        TextView bgInfo=new TextView(this);bgInfo.setText("Lokaler Hintergrundtest (optional): erfasst nur App-Speicher und Zeitpunkt. Kein Netzwerk, keine Geräteüberwachung.");l.addView(bgInfo);
+        backgroundStatus=new TextView(this);l.addView(backgroundStatus);backgroundStatus.setText(BackgroundProbeJob.status(this));
+        Button bgStart=new Button(this);bgStart.setText("Lokalen Hintergrundtest planen");l.addView(bgStart);
+        Button bgStop=new Button(this);bgStop.setText("Hintergrundtest beenden");l.addView(bgStop);
+        Button bgRefresh=new Button(this);bgRefresh.setText("Hintergrundstatus aktualisieren");l.addView(bgRefresh);
+        bgStart.setOnClickListener(v->{boolean ok=BackgroundProbeJob.schedule(this);backgroundStatus.setText(ok?BackgroundProbeJob.status(this):"Android hat den Auftrag nicht angenommen.");});
+        bgStop.setOnClickListener(v->{BackgroundProbeJob.cancel(this);backgroundStatus.setText(BackgroundProbeJob.status(this));});
+        bgRefresh.setOnClickListener(v->backgroundStatus.setText(BackgroundProbeJob.status(this)));
         importProfile=new Button(this);importProfile.setText("Registrierungsprofil importieren");l.addView(importProfile);
         endpoint=new EditText(this);endpoint.setHint("https://controller.example");endpoint.setSingleLine(true);endpoint.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI);l.addView(endpoint);
         enrollment=new EditText(this);enrollment.setHint("Einmaliger Enrollment-Token");enrollment.setSingleLine(true);enrollment.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);l.addView(enrollment);
@@ -73,7 +81,7 @@ public class MainActivity extends Activity {
         updateCA();
         importProfile.setOnClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("application/json");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,PICK_PROFILE);});
         reset.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Lokale Registrierung zurücksetzen?").setMessage("Der Server-Eintrag bleibt bestehen. Für die erneute Registrierung ist ein neuer Einmal-Code notwendig.").setNegativeButton("Abbrechen",null).setPositiveButton("Zurücksetzen",(d,w)->{
-            stop();prefs.edit().clear().apply();caPem="";endpoint.setText("");enrollment.setText("");updateCA();message("Lokale Registrierung entfernt.");
+            stop();BackgroundProbeJob.cancel(this);backgroundStatus.setText(BackgroundProbeJob.status(this));prefs.edit().clear().apply();caPem="";endpoint.setText("");enrollment.setText("");updateCA();message("Lokale Registrierung entfernt.");
         }).show());
         start.setOnClickListener(v->connect());stop.setOnClickListener(v->{stop();message("Heartbeat gestoppt");});scroll.addView(l);setContentView(scroll);
     }
@@ -207,5 +215,6 @@ public class MainActivity extends Activity {
         generation++;if(executor!=null){executor.shutdownNow();executor=null;}
         start.setEnabled(true);endpoint.setEnabled(true);enrollment.setEnabled(true);importProfile.setEnabled(true);
     }
+    @Override protected void onResume(){super.onResume();if(backgroundStatus!=null)backgroundStatus.setText(BackgroundProbeJob.status(this));}
     @Override protected void onStop(){super.onStop();stop();}
 }

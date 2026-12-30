@@ -30,7 +30,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Test release and rollback logic
-        run: cd endpoint-kit && python3 -m unittest -v test_updates test_update_schedule test_behavior
+        run: cd endpoint-kit && python3 -m unittest -v test_updates test_update_schedule test_behavior test_sensors test_pq
       - name: Build unsigned candidate
         run: |
           set -eu

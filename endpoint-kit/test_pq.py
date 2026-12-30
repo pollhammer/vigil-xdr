@@ -1,6 +1,7 @@
 """Loopback integration: actual ML-DSA/hybrid TLS endpoint, no real devices."""
 import json, os, pathlib, secrets, socket, ssl, subprocess, sys, tempfile, time, unittest, urllib.request, urllib.error
 from pq_provision import make
+from controller import Store
 class PQTests(unittest.TestCase):
     @unittest.skipUnless(ssl.OPENSSL_VERSION_INFO[:2]>=(3,5),"OpenSSL 3.5+ required")
     def test_strict_separate_endpoint(self):
@@ -12,6 +13,10 @@ class PQTests(unittest.TestCase):
             while ap==dp:ap=port()
             ca=make(d/"pq","localhost",dp,ap)
             admin=secrets.token_urlsafe(48);cfg=d/"controller.json";cfg.write_text(json.dumps({"admin_token":admin,"agents":{}}))
+            # Only this temporary loopback fixture authorizes process counts.
+            seed=Store(d/"test.db",{})
+            with seed.db:seed.db.execute("INSERT INTO sensor_policies(zone_id,features,revision) VALUES(?,?,?)",("root",'["processes"]',"fixture"))
+            seed.db.close()
             env=dict(os.environ,PYTHONDONTWRITEBYTECODE="1")
             with subprocess.Popen([sys.executable,"controller.py","--config",str(cfg),"--db",str(d/"test.db"),"--pq-dir",str(ca),"--dev-http","--web","../dist"],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL) as proc:
                 try:
@@ -33,7 +38,8 @@ class PQTests(unittest.TestCase):
                     request("/api/agent/enroll",{"platform":"Linux","hostname":"test"},token,403)
                     request("/api/admin/enrollment",{"zone_id":"root","label":"test","platform":"Android","ttl":15},expect=400)
                     child=r"""
-import json,ssl,sys,urllib.request,urllib.error
+import json,ssl,sys,urllib.request,urllib.error,pathlib,tempfile
+from agent import Agent
 origin,ca,token=sys.argv[1:]
 context=ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT);context.load_verify_locations(cafile=ca);context.minimum_version=ssl.TLSVersion.TLSv1_3
 def req(p,b=None,token=token,aid=""):
@@ -41,6 +47,16 @@ def req(p,b=None,token=token,aid=""):
     with urllib.request.urlopen(r,context=context,timeout=4) as res:return json.loads(res.read())
 a=req("/api/agent/enroll",{"platform":"Linux","hostname":"test"})
 req("/api/agent/poll",{"platform":"Linux","diagnostics":{"cpu_pct":20,"service_mode":True}},a["token"],a["agent_id"])
+with tempfile.TemporaryDirectory(dir=".") as name:
+    cfg={"controller":origin,"ca_pem":pathlib.Path(ca).read_text(),"pq_required":True,"agent_id":a["agent_id"],"token":a["token"],"sensor_profile":{"processes":True}}
+    agent=Agent(cfg,pathlib.Path(name)/"agent.json")
+    try:
+        agent.poll() # receive signed policy over real PQ connection
+        assert agent.sensors.policy["lease"]["features"]==["processes"]
+        agent.poll() # schedule background sample
+        agent.sensors.future.result(timeout=15)
+        agent.poll() # send actual worker output over real PQ connection
+    finally:agent.stop_background()
 try:req("/api/mode")
 except urllib.error.HTTPError as e:assert e.code==404
 else:raise AssertionError("Dashboard exposed at agent listener")
@@ -49,7 +65,12 @@ try:req("/api/mode")
 except urllib.error.URLError as e:assert isinstance(e.reason,ssl.SSLError)
 else:raise AssertionError("Classical TLS accepted")
 """
-                    subprocess.run([sys.executable,"-c",child,mode["agent_setup"]["origin"],str(ca/"agent-ca.pem"),token],env=dict(env,OPENSSL_CONF=str(ca/"pq-openssl.cnf")),check=True,timeout=20)
+                    subprocess.run([sys.executable,"-c",child,mode["agent_setup"]["origin"],str(ca/"agent-ca.pem"),token],env=dict(env,OPENSSL_CONF=str(pathlib.Path("pq-openssl.cnf").resolve())),check=True,timeout=35)
                     state=request("/api/admin/state");self.assertEqual(state["agents"][0]["diagnostics"]["transport"],"pq-hybrid")
+                    import sqlite3
+                    with sqlite3.connect(d/"test.db") as db:
+                        result=json.loads(db.execute("SELECT results FROM sensor_reports").fetchone()[0])
+                        self.assertEqual(result["processes"]["status"],"warming_up")
+                        self.assertGreater(result["processes"]["visible"],0)
                 finally:proc.terminate();proc.wait(timeout=10)
 if __name__=="__main__":unittest.main()

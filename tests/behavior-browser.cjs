@@ -44,7 +44,17 @@ const assert=require('node:assert/strict');
   await page.setViewportSize({width:390,height:844});
   const detectWidth=await overflow();assert(detectWidth.scroll<=detectWidth.width,JSON.stringify(detectWidth));
   await page.locator('#detectionClose').click();
+  await page.setViewportSize({width:1366,height:900});
+  await page.locator('[data-page=sensors]').click();
+  await page.locator('#sensorRows').getByText('42 sichtbar · 2 neu',{exact:true}).waitFor();
+  await page.locator('#sensorMode').selectOption('explicit');
+  await page.locator('#sensorOptions input[value=files]').check();
+  await page.locator('#sensorPassword').fill('Test-only-password-456!');
+  await page.locator('#sensorPolicyForm button[type=submit]').click();
+  await page.locator('#sensorPolicy .cell-tags').getByText('Dateiaktivität',{exact:true}).waitFor();
+  await page.setViewportSize({width:390,height:844});
+  const sensorWidth=await overflow();assert(sensorWidth.scroll<=sensorWidth.width,JSON.stringify(sensorWidth));
   assert.deepEqual(errors,[]);
-  console.log('Browser: live behavior detail, chart, model form, real policy save, persisted server case, MITRE timeline, case status and responsive mobile layouts passed.');
+  console.log('Browser: live behavior detail, chart, model form, real policy save, persisted server case, MITRE timeline, case status, sensor policy, real aggregate display and responsive mobile layouts passed.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});

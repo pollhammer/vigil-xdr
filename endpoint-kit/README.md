@@ -30,7 +30,7 @@ Im eigenen Kontrollserver: *Geräte → Gerät hinzufügen*. Betriebssystem, Zon
 |---|---|---|
 | Windows x64/ARM64 | EXE | Unsignierter distlib-Python-Launcher, systemweit installierter Python 3.10+, Administratorbestätigung. Installiert sichtbaren Windows-Dienst ManPollXDR mit eigenem virtuellen Dienstkonto. |
 | macOS Intel/Apple Silicon | Installer-ZIP | Systemweit installierter Python 3.10+, ZIP entpacken, im Ordner `sh install.command` mit lokaler Administratorbestätigung. launchd-Dienst com.manpoll.xdr.agent. Kein notarisiertes .pkg. |
-| Ubuntu/Debian | DEB | Python 3.10+, systemd. `sudo apt install ./manpoll-agent-ubuntu_0.15.0_all.deb` (bzw. Debian-Paket). Dienst manpoll-agent. |
+| Ubuntu/Debian | DEB | Python 3.10+, systemd. `sudo apt install ./manpoll-agent-ubuntu_0.16.0_all.deb` (bzw. Debian-Paket). Dienst manpoll-agent. |
 | Android | Buildprojekt | Kein fertiges APK und kein Systemdienst. Android Studio/SDK/Signierschlüssel erforderlich. Nur Vordergrund-Heartbeat im kompatiblen Modus; bei PQ-Pflicht nicht verfügbar. |
 
 Alle Desktop-Plattformen benötigen für PQ eine Python-Laufzeit mit OpenSSL 3.5+ sowie die mitgelieferte TLS-Richtlinie. Ältere Standard-Python-Versionen vieler Distributionen unterstützen dies nicht; geeignete, vertrauenswürdige Laufzeit aus dem eigenen Softwaremanagement bereitstellen. Die Agenten melden keine erfolgreiche PQ-Verbindung, wenn die Voraussetzung fehlt. Die Installer enthalten keine Python-Laufzeit und sind noch nicht auf allen Zielsystemen nativ getestet. Installationsdateien signieren/notarisieren, bevor sie produktiv verteilt werden.
@@ -121,3 +121,7 @@ Die zusätzliche lokale Freigabe, der öffentliche ML-DSA-65-Signaturschlüssel 
 ## Server-Erkennungen (0.15)
 
 Die neue Detection Engine verarbeitet frische PQ-Telemetrie und speichert Fälle serverseitig. Die optionalen Werkzeuge `yara_local.py` und `file_activity_local.py` sind nur explizit lokal gestartete Testhilfen, keine automatisch installierten Sensoren. Details: [Erkennungsleitfaden](../docs/detection.de.md).
+
+## Kontinuierliche Sensoren (0.16)
+
+Standardmäßig deaktivierte Vorschau, lokale `sensor_profile`-Freigabe plus PQ-Zonenrichtlinie. Keine entfernte Pfadwahl, keine lückenlose Überwachung. [Anleitung](../docs/sensors.de.md).

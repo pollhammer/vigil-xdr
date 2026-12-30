@@ -22,7 +22,7 @@ JDK 17, Android SDK 35, build-tools 35.0.0 and Gradle 8.9 are required.
 gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
 ```
 
-The generated APK is `app/build/outputs/apk/debug/app-debug.apk`. The current Android app version is 0.15.0. A stable release signing key and validated PQ-capable Android transport are future requirements; do not reuse another project's signing key.
+The generated APK is `app/build/outputs/apk/debug/app-debug.apk`. The current Android app version is 0.16.0. A stable release signing key and validated PQ-capable Android transport are future requirements; do not reuse another project's signing key.
 
 ## Native PQ-Verbindungsprobe (separates ARM64-Testpaket ab 0.14)
 
@@ -42,3 +42,7 @@ keytool -list -v -keystore vigilyn-android.p12 -alias vigilyn-android
 ```
 
 Für den optionalen manuellen Workflow `android-signed-preview.yml` erst nach ausdrücklicher Freigabe eine geschützte Umgebung `android-preview` für main mit Freigaberegeln einrichten. Erforderlich: Environment-Secrets `VIGILYN_ANDROID_KEYSTORE_B64`, `VIGILYN_ANDROID_STORE_PASSWORD`, `VIGILYN_ANDROID_KEY_PASSWORD` und die öffentliche Variable `VIGILYN_ANDROID_CERT_SHA256` mit dem unabhängig überprüften Zertifikatsfingerabdruck. Der Workflow ist standardmäßig nicht aktiv und signiert nur eine Kompatibilitätsvorschau, keine PQ-Registrierungs-App, keine produktive Freigabe. Keystore niemals privat hochladen oder mit anderen Schlüsseln wiederverwenden.
+
+## 0.16: lokaler Hintergrundtest
+
+Der optionale JobScheduler-Test erfasst ausschließlich App-Heap und Zeitpunkt lokal. Der Nutzer plant und beendet ihn aktiv. Android entscheidet den tatsächlichen Ausführungszeitpunkt; kein Netzwerk, kein PQ-Enrollment und keine Hintergrund-Geräteüberwachung. Kein automatischer Start nach Neustart.

@@ -2,20 +2,20 @@
 
 <picture><img src="logo/logo.svg" width="900" alt="Vigilyn XDR — Extended Detection & Response"></picture>
 
-# Vigilyn XDR <br>v0.15.0
+# Vigilyn XDR <br>v0.16.0
 
 **Self-hosted endpoint visibility, detection & controlled response**<br>
 [Manuel Pollhammer](https://www.pollhammer.org)
 
 <p>
-  <picture><img src="https://img.shields.io/badge/version-0.15.0-176c65" alt="Version 0.15.0"></picture>
+  <picture><img src="https://img.shields.io/badge/version-0.16.0-176c65" alt="Version 0.16.0"></picture>
   <picture><img src="https://img.shields.io/badge/server-Debian-A81D33?logo=debian&logoColor=white" alt="Debian server"></picture>
   <picture><img src="https://img.shields.io/badge/TLS-hybrid%20PQ-176c65" alt="Hybrid post-quantum TLS"></picture>
   <picture><img src="https://img.shields.io/badge/hosting-self--hosted-35475b" alt="Self-hosted"></picture>
   <picture><img src="https://img.shields.io/badge/status-research%20preview-b7791f" alt="Research preview"></picture>
 </p>
 
-**[Quick start](#quick-start) · [Android test APK](https://github.com/pollhammer/vigilyn-xdr/actions/workflows/android-apk.yml) · [Agent updates](docs/agent-updates.de.md) · [Detection](docs/detection.de.md) · [Deutsch – Installation](docs/installation.de.md) · [Features](#features) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)**
+**[Quick start](#quick-start) · [Android test APK](https://github.com/pollhammer/vigilyn-xdr/actions/workflows/android-apk.yml) · [Agent updates](docs/agent-updates.de.md) · [Detection](docs/detection.de.md) · [Sensors](docs/sensors.de.md) · [Deutsch – Installation](docs/installation.de.md) · [Features](#features) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)**
 
 </div>
 
@@ -28,7 +28,7 @@
 Vigilyn is designed around local deployment, transparent detection logic and control over the infrastructure. It includes correlation and risk heuristics for suspicious activity, including AI-related indicators; it is **not** a trained or independently benchmarked AI threat detection engine.
 
 > [!IMPORTANT]
-> Version 0.15.0 is a **research preview**, not a production-ready antivirus or commercial XDR replacement. Use only in an isolated, authorized test environment. Agent packages, platform integration, detection efficacy, PKI lifecycle and updates still need independent security and deployment validation.
+> Version 0.16.0 is a **research preview**, not a production-ready antivirus or commercial XDR replacement. Use only in an isolated, authorized test environment. Agent packages, platform integration, detection efficacy, PKI lifecycle and updates still need independent security and deployment validation.
 
 ## Features
 
@@ -45,7 +45,16 @@ Vigilyn is designed around local deployment, transparent detection logic and con
 | **Agent updates** | Version inventory, scoped rollouts, independently provisioned ML-DSA-65 package signatures and opt-in Linux rollback; inherited maintenance windows (preview) |
 | **Self-hosting** | Debian installation script, systemd controller and guarded update workflow with backups and rollback support |
 
-## New in v0.15.0 — Server detection and investigation
+## New in v0.16.0 — Opt-in endpoint sensors and zone policies
+
+- Bounded background worker in desktop agents, approximately 30-second samples when explicitly approved locally and by the effective zone policy. Short authenticated PQ leases, restriction inheritance, revocation on policy/device-zone changes, replay rejection and explicit unavailable/limited status.
+- File metadata and process-count deltas (Linux/Windows/macOS), public-address TCP connection deltas and authentication failure counts (Linux/Windows), agent integrity comparison and optional local Linux/macOS YARA for changed files. No raw file contents, names, endpoints, credentials or log text in new sensor reports.
+- New responsive **Sensors & policies** dashboard with effective per-zone policy, password-confirmed administration and per-agent aggregate status. Derived defensive findings feed the persistent case engine; no new automatic response actions.
+- Android opt-in local JobScheduler qualification probe, no network/registration/MDM; PQ enrollment and actual continuous Android monitoring remain outstanding.
+
+[German sensor and policy deployment guide](docs/sensors.de.md).
+
+## v0.15.0 — Server detection and investigation
 
 - Server-side detection of newly received strict-PQ agent events; persistent zone-scoped cases, evidence, status, audit history, chronological visualization and links to existing authorized response actions.
 - 19 original rule definitions: limited Sigma selection evaluator, reported AI policy/integrity signals, file-change and login thresholds, reviewed behavior deviations and known YARA result identifiers. MITRE ATT&CK mappings are hypotheses, not confirmed attacks.
