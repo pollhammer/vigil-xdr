@@ -463,6 +463,32 @@ Gateway-Entscheidung|Gateway decision|Decisión de la puerta de enlace|Décision
 Markiert|Flagged|Marcado|Signalé|İşaretlendi|Отмечено|Označeno
 Erlaubt|Allowed|Permitido|Autorisé|İzin verildi|Разрешено|Dozvoljeno
 Operationen|Operations|Operaciones|Opérations|İşlemler|Операции|Operacije`);
+ add(`Integrationen|Integrations|Integraciones|Intégrations|Entegrasyonlar|Интеграции|Integracije
+Externe Sicherheitsdaten, lokale Bedrohungslisten und Zonenberichte.|External security data, local threat lists and zone reports.|Datos de seguridad externos, listas locales de amenazas e informes por zona.|Données de sécurité externes, listes locales de menaces et rapports par zone.|Harici güvenlik verileri, yerel tehdit listeleri ve bölge raporları.|Внешние данные безопасности, локальные списки угроз и отчёты по зонам.|Spoljni bezbednosni podaci, lokalne liste pretnji i izveštaji po zonama.
+Integrationen benötigen einen installierten PQ-Server.|Integrations require an installed PQ server.|Las integraciones requieren un servidor PQ instalado.|Les intégrations nécessitent un serveur PQ installé.|Entegrasyonlar kurulu bir PQ sunucusu gerektirir.|Для интеграций нужен установленный PQ-сервер.|Integracije zahtevaju instaliran PQ server.
+Collector-Profil|Collector profile|Perfil del colector|Profil du collecteur|Toplayıcı profili|Профиль коллектора|Profil sakupljača
+Der Token wird nur einmal angezeigt. Datei geschützt speichern.|The token is shown only once. Store the file securely.|El token solo se muestra una vez. Guarda el archivo de forma segura.|Le jeton ne s’affiche qu’une fois. Conservez le fichier en sécurité.|Belirteç yalnızca bir kez gösterilir. Dosyayı güvenli saklayın.|Токен показывается один раз. Храните файл в защищённом месте.|Token se prikazuje samo jednom. Čuvajte datoteku bezbedno.
+Profil herunterladen|Download profile|Descargar perfil|Télécharger le profil|Profili indir|Скачать профиль|Preuzmi profil
+Befunde (24 h)|Findings (24 h)|Hallazgos (24 h)|Constats (24 h)|Bulgular (24 s)|Результаты (24 ч)|Nalazi (24 h)
+Übertragungen (24 h)|Submissions (24 h)|Envíos (24 h)|Envois (24 h)|Gönderimler (24 s)|Отправки (24 ч)|Slanja (24 h)
+Nur Telemetrie, keine Fernsteuerung.|Telemetry only, no remote control.|Solo telemetría, sin control remoto.|Télémétrie uniquement, sans contrôle distant.|Yalnızca telemetri, uzaktan kontrol yok.|Только телеметрия, без удалённого управления.|Samo telemetrija, bez daljinskog upravljanja.
+Datenquelle hinzufügen|Add data source|Añadir fuente de datos|Ajouter une source de données|Veri kaynağı ekle|Добавить источник данных|Dodaj izvor podataka
+Token verwalten|Manage token|Gestionar token|Gérer le jeton|Belirteci yönet|Управление токеном|Upravljaj tokenom
+Token erneuern|Rotate token|Renovar token|Renouveler le jeton|Belirteci yenile|Обновить токен|Obnovi token
+Bedrohungslisten|Threat lists|Listas de amenazas|Listes de menaces|Tehdit listeleri|Списки угроз|Liste pretnji
+Manuell geprüfte Listen; je Zone, ohne externe Abfragen.|Manually reviewed lists; per zone, without external queries.|Listas revisadas manualmente por zona, sin consultas externas.|Listes vérifiées manuellement par zone, sans requêtes externes.|Elle incelenen listeler; bölge başına, dış sorgu yok.|Вручную проверенные списки по зонам, без внешних запросов.|Ručno pregledane liste po zonama, bez spoljnih upita.
+Liste ersetzen|Replace list|Reemplazar lista|Remplacer la liste|Listeyi değiştir|Заменить список|Zameni listu
+Ersetzt alle drei Listen der gewählten Zone.|Replaces all three lists in the selected zone.|Reemplaza las tres listas de la zona seleccionada.|Remplace les trois listes de la zone sélectionnée.|Seçilen bölgedeki üç listeyi değiştirir.|Заменяет все три списка выбранной зоны.|Zamenjuje sve tri liste izabrane zone.
+Externe Befunde|External findings|Hallazgos externos|Constats externes|Harici bulgular|Внешние результаты|Spoljni nalazi
+Gemeldete Hinweise, keine bestätigten Angriffe. Bis zu 300 gespeicherte Befunde.|Reported indicators, not confirmed attacks. Up to 300 retained findings.|Indicios notificados, no ataques confirmados. Hasta 300 hallazgos guardados.|Indications signalées, pas des attaques confirmées. Jusqu’à 300 constats conservés.|Bildirilen göstergeler, doğrulanmış saldırılar değil. En fazla 300 bulgu.|Сообщённые признаки, не подтверждённые атаки. До 300 сохранённых результатов.|Prijavljeni pokazatelji, ne potvrđeni napadi. Do 300 sačuvanih nalaza.
+Zonenbericht|Zone report|Informe por zona|Rapport de zone|Bölge raporu|Отчёт по зоне|Izveštaj zone
+Gespeicherte Übertragungen und Befunde der letzten 24 Stunden.|Retained submissions and findings from the last 24 hours.|Envíos y hallazgos guardados de las últimas 24 horas.|Envois et constats conservés des dernières 24 heures.|Son 24 saatte saklanan gönderimler ve bulgular.|Сохранённые отправки и результаты за последние 24 часа.|Sačuvana slanja i nalazi u poslednja 24 sata.
+JSON exportieren|Export JSON|Exportar JSON|Exporter JSON|JSON dışa aktar|Экспорт JSON|Izvezi JSON
+Übertragungen|Submissions|Envíos|Envois|Gönderimler|Отправки|Slanja
+Befunde|Findings|Hallazgos|Constats|Bulgular|Результаты|Nalazi
+Mögliche Schwachstelle|Potential vulnerability|Posible vulnerabilidad|Vulnérabilité potentielle|Olası güvenlik açığı|Возможная уязвимость|Moguća ranjivost
+Kritischer Syslog-Status|Critical syslog status|Estado crítico de syslog|État syslog critique|Kritik syslog durumu|Критическое состояние syslog|Kritično stanje syslog
+IOC-Übereinstimmung|IOC match|Coincidencia IOC|Correspondance IOC|IOC eşleşmesi|Совпадение IOC|IOC poklapanje`);
  const lang=()=>personal||region.language;
  const locale=()=>lang()==='sr'?'sr-Latn-'+region.country:lang()+'-'+region.country;
  function t(s){const i=languages.findIndex(x=>x[0]===lang());return i>0?(glossary.get(s)?.[i-1]||s):s}

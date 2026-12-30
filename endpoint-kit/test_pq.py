@@ -15,7 +15,11 @@ class PQTests(unittest.TestCase):
             admin=secrets.token_urlsafe(48);cfg=d/"controller.json";cfg.write_text(json.dumps({"admin_token":admin,"agents":{}}))
             # Only this temporary loopback fixture authorizes process counts.
             seed=Store(d/"test.db",{})
-            with seed.db:seed.db.execute("INSERT INTO sensor_policies(zone_id,features,revision) VALUES(?,?,?)",("root",'["processes"]',"fixture"))
+            with seed.db:
+                seed.db.execute("INSERT INTO sensor_policies(zone_id,features,revision) VALUES(?,?,?)",("root",'["processes"]',"fixture"))
+                password="Test-only-collector-password-123!"
+                session,_=seed.setup_owner("pq-collector-lab",password)
+                source=seed.integration_create(seed.session_principal(session),{"zone_id":"root","label":"Firewall lab","kind":"syslog","password":password},"local")
             seed.db.close()
             env=dict(os.environ,PYTHONDONTWRITEBYTECODE="1")
             with subprocess.Popen([sys.executable,"controller.py","--config",str(cfg),"--db",str(d/"test.db"),"--pq-dir",str(ca),"--dev-http","--web","../dist"],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL) as proc:
@@ -69,6 +73,11 @@ except urllib.error.URLError as e:assert isinstance(e.reason,ssl.SSLError)
 else:raise AssertionError("Classical TLS accepted")
 """
                     subprocess.run([sys.executable,"-c",child,mode["agent_setup"]["origin"],str(ca/"agent-ca.pem"),token],env=dict(env,OPENSSL_CONF=str(pathlib.Path("pq-openssl.cnf").resolve())),check=True,timeout=35)
+                    profile=d/"collector.json";profile.write_text(json.dumps({**source,"origin":mode["agent_setup"]["origin"],"ca_pem":mode["agent_setup"]["ca_pem"]}));profile.chmod(0o600)
+                    batch=d/"batch.json";batch.write_text(json.dumps({"batch_id":"b"*32,"records":[{"facility":1,"severity":2,"count":3}]}))
+                    request("/api/collector/ingest",json.loads(batch.read_text()),source["token"],403)
+                    result=subprocess.run([sys.executable,"collector.py","send","--profile",str(profile),"--batch",str(batch)],env=dict(env,OPENSSL_CONF=str(pathlib.Path("pq-openssl.cnf").resolve())),check=True,capture_output=True,text=True,timeout=20)
+                    self.assertEqual(json.loads(result.stdout)["findings"],1)
                     state=request("/api/admin/state");self.assertEqual(state["agents"][0]["diagnostics"]["transport"],"pq-hybrid")
                     import sqlite3
                     with sqlite3.connect(d/"test.db") as db:
@@ -77,6 +86,7 @@ else:raise AssertionError("Classical TLS accepted")
                         self.assertGreater(result["processes"]["visible"],0)
                         finding=json.loads(db.execute("SELECT data FROM detection_findings WHERE rule_id='VIG-AI-02'").fetchone()[0])
                         self.assertEqual(finding["gateway_decision"],"deny")
+                        self.assertEqual(json.loads(db.execute("SELECT data FROM integration_findings").fetchone()[0])["code"],"syslog_critical")
                         self.assertEqual(db.execute("SELECT count(*) FROM commands").fetchone()[0],0)
                 finally:proc.terminate();proc.wait(timeout=10)
 if __name__=="__main__":unittest.main()

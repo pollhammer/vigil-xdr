@@ -2,6 +2,13 @@
 
 Versions below describe the source revision, not a production release or independent certification.
 
+## 0.18.0 — Scoped security integrations and offline intelligence preview
+
+- Separate ingest-only collector capability on strict PQ listener, hashed zone-bound tokens, expiry/rotation/revocation, bounded batches and replay handling.
+- Native read-only Defender event IDs and Debian source-package inventory, local Audit and RFC5424 metadata processing, structured AI events, hash comparisons.
+- Explicit reviewed zone lists for SHA-256, CISA KEV and Debian fixed versions, no external fetch; potential vulnerabilities and feed timestamps, scoped JSON reports.
+- Responsive integrations dashboard and real loopback PQ/authorization tests. Manual collector setup and native production qualification still required.
+
 ## 0.17.0 — Explainable local investigation and AI gateway preview
 
 - Zone-scoped per-device risk priorities with retention, time decay, source contribution cap, no-lab/no-current-evidence status and current-zone binding.

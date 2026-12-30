@@ -185,3 +185,8 @@ Nach Controller-Update sind [Verhaltensanalyse](behavior.de.md) und [Wartungsfen
 
 [Lokale Risikoanalyse, Quellen-Grafik und KI-Gateway-Telemetrie](investigation.de.md).
 Server aktualisieren; keine neuen Aktionen oder externen KI-Dienste aktiviert.
+
+## Neuerungen ab 0.18.0
+
+[Externe Sicherheitsintegrationen und lokale Bedrohungslisten](integrations.de.md).
+Collector-Profile sind separat von Agenten und ausschließlich für Telemetrie gültig.

@@ -29,7 +29,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p output
-          (cd endpoint-kit && python -m unittest -v test_detection test_sensors test_investigation) 2>&1 | tee output/DETECTION-TESTS.txt
+          (cd endpoint-kit && python -m unittest -v test_detection test_sensors test_investigation test_integrations) 2>&1 | tee output/DETECTION-TESTS.txt
           grep -F 'OK' output/DETECTION-TESTS.txt
           ! grep -F 'skipped' output/DETECTION-TESTS.txt
       - name: Synthetic rule-contract report

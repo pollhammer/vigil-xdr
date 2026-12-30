@@ -102,3 +102,12 @@
 .investigation-advice{padding-left:20px;margin:8px 0 16px;line-height:1.55;overflow-wrap:anywhere}
 @media(max-width:680px){.investigation-panel{padding:10px}.investigation-node{padding:9px}}
 .investigation-model{display:grid;gap:4px;padding:8px 10px;margin:6px 0;border-left:2px solid var(--cyan);overflow-wrap:anywhere}
+#integrationsRoot #integrationBody{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}
+#integrationsRoot .system-panel{min-width:0;max-width:100%}
+#integrationsRoot details{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+#integrationsRoot details summary{font-weight:600;cursor:pointer}
+#integrationsRoot .integration-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px;margin:12px 0;align-items:end}
+#integrationsRoot .integration-form .settings-field{min-width:0}
+#integrationsRoot .integration-hash{display:block;max-width:180px;white-space:normal;overflow-wrap:anywhere;font-size:11px}
+#integrationsRoot .integration-report{display:grid;grid-template-columns:1fr auto;gap:8px;margin:12px 0}
+#integrationSecret{margin-bottom:12px}

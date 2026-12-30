@@ -26,6 +26,8 @@ def main():
                 s.sensor_set_policy(p,{"zone_id":"root","mode":"explicit","features":["processes"],"revision":"","password":pw},"local")
                 lease=s.sensor_offer("lab",{"sensor_support":1},"pq-hybrid","Linux")
                 s.poll("lab",{"platform":"Linux","sensor_support":1,"sensor_report":{**lease,"sample_id":"a"*32,"sampled":int(time.time()),"results":{"processes":{"status":"ok","visible":42,"new":2}}}},"pq-hybrid")
+                source=s.integration_create(p,{"zone_id":"root","label":"Firewall Labor","kind":"syslog","password":pw},"local")
+                s.integration_ingest(source["token"],{"batch_id":"a"*32,"records":[{"facility":1,"severity":2,"count":3}]},"pq-hybrid")
                 s.db.execute("UPDATE agents SET last_seen=?,isolation='normal',mode='dry_run'",(now,))
             server.store=s;server.admin="test-only-fixture-token-"+"x"*48;server.web=ROOT/"dist";server.agent_setup={"origin":"http://127.0.0.1:"+str(server.server_port),"pq_required":False,"dev_http":True}
             threading.Thread(target=server.serve_forever,daemon=True).start()
