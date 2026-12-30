@@ -90,6 +90,7 @@ class BehaviorAnalytics:
             # Do not invent missing measurements; only first fresh measurement in each minute.
             if all(v is not None for v in m.values()) and m["process_count"]>0:
                 self.db.execute("INSERT INTO behavior_samples(agent,zone_id,source,bucket,metrics,signals) VALUES(?,?,?,?,?,?) ON CONFLICT(agent,zone_id,source,bucket) DO UPDATE SET metrics=excluded.metrics WHERE behavior_samples.metrics='{}'",(aid,zone,"endpoint",b,encode(m),"[]"))
+                self.history_observe(aid,zone,b,m)
         # Flag an existing endpoint sample even when later polls report only a signal.
         if endpoint_signals:
             self.db.execute("INSERT OR IGNORE INTO behavior_samples(agent,zone_id,source,bucket,metrics,signals) VALUES(?,?,?,?,?,?)",(aid,zone,"endpoint",b,"{}","[]"))

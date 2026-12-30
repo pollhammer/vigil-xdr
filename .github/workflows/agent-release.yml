@@ -30,7 +30,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Test release and rollback logic
-        run: cd endpoint-kit && python3 -m unittest -v test_updates test_update_schedule test_behavior test_sensors test_integrations test_security_automation test_dashboard test_software_inventory test_pq
+        run: cd endpoint-kit && python3 -m unittest -v test_updates test_update_schedule test_behavior test_sensors test_integrations test_security_automation test_dashboard test_software_inventory test_agent_inventory test_pq
       - name: Read-only native Debian source-package inventory
         run: cd endpoint-kit && python3 -c 'from collector import debian; from software_local import collect; assert any(p["package"] == "dpkg" for p in debian(["dpkg"])); assert any(p["product"] == "dpkg" for p in collect(["dpkg"]))'
       - name: Build unsigned candidate

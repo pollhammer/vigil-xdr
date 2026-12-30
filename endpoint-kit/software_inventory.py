@@ -36,4 +36,6 @@ class SoftwareInventory:
             if len(items)<limit:
                 entry.update({"stale":stale,"versions":[r["version"] for r in versions],"available":sorted(set(updates)),"candidates":findings[:20],"candidate_total":len(findings)})
                 items.append(entry)
+        automatic,counts,_=self.agent_inventory_snapshot(z,at,max(0,limit-len(items)))
+        items.extend(automatic);summary.update(counts)
         return items,dict(summary)

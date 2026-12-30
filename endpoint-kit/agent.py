@@ -3,7 +3,7 @@
 import argparse, threading, ctypes, http.client, hashlib, hmac, ipaddress, json, os, pathlib, platform, secrets, signal, socket, ssl, subprocess, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor
-from monitor import Monitor,platform_name,quick_scan,remediation_scope,scanner,VERSION,SensorSampler,SENSOR_FEATURES,SENSOR_INTERVAL,SENSOR_LEASE_SECONDS
+from monitor import Monitor,platform_name,quick_scan,remediation_scope,scanner,VERSION,SensorSampler,SENSOR_FEATURES,SENSOR_INTERVAL,SENSOR_LEASE_SECONDS,software_allowlist,software_collect
 from agent_update import local_policy,read_root_status,verify_bundle,release_id,version_tuple,valid_id,atomic_bytes,MAX_BUNDLE,KEY
 from pq_tls import check_runtime,client_context
 ACTIONS={"isolate","release","health","scan_quick","diagnostics","inventory","scan_cancel","quarantine"}
@@ -174,6 +174,55 @@ class SensorRuntime:
     def close(self):
         self.configure(None);self.pool.shutdown(wait=True,cancel_futures=True)
 
+class SoftwareRuntime:
+    """Optional read-only local allowlist, authenticated per-zone lease, one worker."""
+    LEASE=900
+    INTERVAL=21600
+    def __init__(self,config,aid,token):
+        self.aid=aid;self.token=token
+        selected=config.get("software_allowlist")
+        try:self.selected=sorted(software_allowlist(selected)) if config.get("pq_required") is True else []
+        except ValueError:self.selected=[]
+        self.enabled=bool(self.selected);self.pool=ThreadPoolExecutor(max_workers=1)
+        self.offer=None;self.key=None;self.epoch=0;self.deadline=0;self.next=0;self.future=None;self.pending=None
+    def configure(self,offer):
+        valid=False
+        try:
+            if self.enabled and isinstance(offer,dict) and set(offer)=={"lease","signature"}:
+                l=offer["lease"];now=int(time.time())
+                valid=(isinstance(l,dict) and set(l)=={"agent","zone","revision","issued","expires"} and l["agent"]==self.aid and isinstance(l["zone"],str) and 0<len(l["zone"])<=100 and valid_id(l["revision"]) and type(l["issued"]) is int and type(l["expires"]) is int and l["expires"]-l["issued"]==self.LEASE and now-30<=l["issued"]<=now+30 and l["expires"]>now and isinstance(offer["signature"],str) and hmac.compare_digest(signature(self.token,l),offer["signature"]))
+        except (ValueError,TypeError,KeyError):pass
+        key=(l["zone"],l["revision"]) if valid else None
+        if key!=self.key:self.key=key;self.epoch+=1;self.pending=None;self.next=0
+        self.offer=offer if valid else None
+        self.deadline=time.monotonic()+max(0,min(self.LEASE,l["expires"]-now)) if valid else 0
+    def prepare(self):
+        if not self.enabled:return None
+        if not self.offer or time.monotonic()>=self.deadline:
+            self.configure(None);return None
+        if self.future is not None and self.future.done():
+            try:
+                epoch,offer,stamp,records,status=self.future.result()
+                if epoch==self.epoch and time.time()<=offer["lease"]["expires"]:
+                    self.pending={**offer,"sample_id":secrets.token_hex(16),"sampled":stamp,"records":records,"status":status}
+            except Exception:pass
+            self.future=None
+        if self.pending and time.time()>self.pending["lease"]["expires"]:self.pending=None
+        if not self.pending and self.future is None and time.monotonic()>=self.next and time.monotonic()+300<self.deadline:
+            epoch,offer,stamp=self.epoch,self.offer,int(time.time())
+            def work():
+                try:
+                    records=software_collect(self.selected)
+                    if len(canonical(records))>100000:raise ValueError("Software report limit")
+                    return epoch,offer,stamp,records,"ok"
+                except Exception:return epoch,offer,stamp,[],"error"
+            self.future=self.pool.submit(work);self.next=time.monotonic()+self.INTERVAL
+        return self.pending
+    def acknowledged(self,report):
+        if report is not None and self.pending is report:self.pending=None
+    def close(self):
+        self.configure(None);self.pool.shutdown(wait=True,cancel_futures=True)
+
 class Agent:
     def __init__(self,config,path):
         self.cfg=config; self.path=path; self.statepath=path.parent/"manpoll-agent-state.json"
@@ -186,7 +235,7 @@ class Agent:
         port=url.port or (443 if url.scheme=="https" else 80)
         self.firewall=Firewall(self.mode,ip,port)
         self.interval=max(5,min(60,int(config.get("heartbeat",10))))
-        self.monitor=Monitor(config,path.parent);self.sensors=SensorRuntime(config,self.id,self.token);self.scan_pool=ThreadPoolExecutor(max_workers=1);self.scan_cancel=threading.Event();self.scan_future=None;self.scan_id=None
+        self.monitor=Monitor(config,path.parent);self.sensors=SensorRuntime(config,self.id,self.token);self.software=SoftwareRuntime(config,self.id,self.token);self.scan_pool=ThreadPoolExecutor(max_workers=1);self.scan_cancel=threading.Event();self.scan_future=None;self.scan_id=None
         self.state={"isolation":"normal","deadline":0,"seen":{},"offset":0,"pending":None};self.running=True
         if self.statepath.exists(): self.state.update(json.loads(self.statepath.read_text(encoding="utf-8")))
         if self.mode!="enforce" and self.state.get("isolation") in ("isolated","unknown"):
@@ -308,19 +357,20 @@ class Agent:
             "expires":offer["expires"],"authorized_until":min(int(time.time())+75,offer["expires"])}))
     def poll(self):
         events,offset=self.read_events()
-        sensor_report=self.sensors.prepare()
+        sensor_report=self.sensors.prepare();software_report=self.software.prepare()
         if self.scan_future is not None and self.scan_future.done() and self.state.get("pending") is None:
             try:final={"id":self.scan_id,**self.scan_future.result()}
             except Exception:final={"id":self.scan_id,"status":"scan_failed","detail":"Scan fehlgeschlagen"}
             final["final_at"]=int(time.time());self.state["pending"]=final;self.state["seen"][self.scan_id]=final;self.state["last_scan"]=final;self.scan_future=None;self.scan_id=None;self.save()
         body={"update":self.update_report_body(),"platform":platform_name(),"diagnostics":{**self.monitor.snapshot(),"last_scan":self.state.get("last_scan")},"mode":self.mode,"auto_local":self.local_auto,"isolation":self.state["isolation"],"result":self.state["pending"],"events":events}
         if self.sensors.enabled:body.update(sensor_support=1,sensor_report=sensor_report)
+        if self.software.enabled:body.update(software_support=1,software_report=software_report)
         request=urllib.request.Request(self.url+"/api/agent/poll",data=canonical(body),method="POST",headers={"Authorization":"Bearer "+self.token,"X-Agent-ID":self.id,"Content-Type":"application/json"})
         with self.opener.open(request,timeout=10) as r:
             raw=r.read(100001)
             if len(raw)>100000:raise ValueError("Response too large")
             reply=json.loads(raw)
-        self.sensors.acknowledged(sensor_report);self.sensors.configure(reply.get("sensor_policy"))
+        self.sensors.acknowledged(sensor_report);self.sensors.configure(reply.get("sensor_policy"));self.software.acknowledged(software_report);self.software.configure(reply.get("software_policy"))
         self.state["pending"]=None;self.state["offset"]=offset;self.save()
         if platform_name()=="Linux" and local_policy():
             atomic_bytes(self.path.parent/"update-heartbeat.json",canonical({"version":VERSION,"at":int(time.time()),"safe":self.state.get("isolation")=="normal" and self.scan_future is None and not reply.get("command")}))
@@ -339,7 +389,7 @@ class Agent:
                 if not self.running:break
                 time.sleep(1);self.expiry()
     def stop_background(self):
-        self.scan_cancel.set();self.scan_pool.shutdown(wait=True,cancel_futures=True);self.sensors.close()
+        self.scan_cancel.set();self.scan_pool.shutdown(wait=True,cancel_futures=True);self.sensors.close();self.software.close()
     def local_release(self):
         self.firewall.release();self.state["isolation"]="normal";self.state["deadline"]=0;self.save();print("ManPoll isolation cleared locally.",flush=True)
 def main():

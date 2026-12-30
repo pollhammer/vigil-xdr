@@ -2,6 +2,14 @@
 
 Versions below describe the source revision, not a production release or independent certification.
 
+## 0.21.0 — Fleet monitoring and opt-in inventory
+
+- Scoped 30-minute/24-hour/7-day/30-day resource graphs, per-device filter, bounded hourly rollups and visible missing data.
+- Personal patch, agent-version and logical zone hierarchy widgets; responsive controls and seven-language labels.
+- Dual opt-in desktop software reports through authenticated PQ leases, read-only local allowlist, six-hour collection and exact zone permissions. Existing manual collectors remain supported.
+- Exact-zone mail thresholds with aggregate open and critical server cases, prior recipient approval and no automated device action.
+- No historical backfill, network discovery, complete vulnerability catalog, automatic patching or production signing.
+
 ## 0.20.0 — Personal dashboard and multi-platform software preview
 
 - Modern, grouped navigation and a responsive, personally configurable dashboard; module visibility and order persist per authenticated account.

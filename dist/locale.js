@@ -592,6 +592,27 @@ IOC-Übereinstimmung|IOC match|Coincidencia IOC|Correspondance IOC|IOC eşleşme
   for(const el of root.querySelectorAll('[data-i18n-aria]'))el.setAttribute('aria-label',t(el.dataset.i18nAria));
   if(document.documentElement)document.documentElement.lang=locale();
  }
+ add(`Patch-Übersicht|Patch overview|Resumen de parches|Vue des correctifs|Yama özeti|Обзор исправлений|Pregled zakrpa
+Agent-Versionen|Agent versions|Versiones de agentes|Versions des agents|Ajan sürümleri|Версии агентов|Verzije agenata
+Standorte & Zonen|Sites & zones|Sedes y zonas|Sites et zones|Konumlar ve bölgeler|Объекты и зоны|Lokacije i zone
+30 Minuten|30 minutes|30 minutos|30 minutes|30 dakika|30 минут|30 minuta
+24 Stunden|24 hours|24 horas|24 heures|24 saat|24 часа|24 sata
+7 Tage|7 days|7 días|7 jours|7 gün|7 дней|7 dana
+30 Tage|30 days|30 días|30 jours|30 gün|30 дней|30 dana
+Zeitraum|Time range|Período|Période|Zaman aralığı|Период|Period
+Alle Geräte|All devices|Todos los dispositivos|Tous les appareils|Tüm cihazlar|Все устройства|Svi uređaji
+CPU-, RAM- und Speicherplatzauslastung|CPU, RAM and disk usage|Uso de CPU, RAM y disco|Utilisation CPU, RAM et disque|CPU, RAM ve disk kullanımı|Загрузка ЦП, ОЗУ и диска|Upotreba CPU-a, RAM-a i diska
+Letztes Messintervall|Latest sample interval|Último intervalo de medición|Dernier intervalle de mesure|Son ölçüm aralığı|Последний интервал измерения|Poslednji interval merenja
+Durchschnitt gemeldeter Messwerte|Average of reported samples|Promedio de las muestras informadas|Moyenne des mesures reçues|Bildirilen ölçümlerin ortalaması|Среднее полученных измерений|Prosek prijavljenih merenja
+Nur erfasste Software; keine automatische Patch-Installation.|Observed software only; no automatic patch installation.|Solo software observado; sin instalación automática de parches.|Logiciels observés uniquement ; pas de correctifs automatiques.|Yalnızca gözlenen yazılım; otomatik yama kurulumu yok.|Только наблюдаемое ПО; без автоустановки исправлений.|Samo evidentirani softver; bez automatske instalacije zakrpa.
+Logische Zonenstruktur, keine Netzwerkverbindungen.|Logical zone structure, not network connections.|Estructura lógica de zonas, no conexiones de red.|Structure logique des zones, pas les connexions réseau.|Mantıksal bölge yapısı, ağ bağlantıları değil.|Логическая структура зон, не сетевые соединения.|Logička struktura zona, ne mrežne veze.
+Automatische Softwareinventur|Automatic software inventory|Inventario automático de software|Inventaire logiciel automatique|Otomatik yazılım envanteri|Автоматическая инвентаризация ПО|Automatski inventar softvera
+Nur für freigegebene Zonen und lokal freigegebene Software. Meldung alle 6 Stunden, ohne Installation.|Approved zones and locally approved software only. Reports every 6 hours, no installation.|Solo zonas y software autorizados localmente. Informes cada 6 horas, sin instalación.|Zones et logiciels autorisés localement uniquement. Rapports toutes les 6 heures, sans installation.|Yalnızca onaylı bölgeler ve yerel onaylı yazılım. Her 6 saatte rapor, kurulum yok.|Только разрешённые зоны и локально разрешённое ПО. Отчёт каждые 6 часов, без установки.|Samo odobrene zone i lokalno odobren softver. Izveštaj na 6 sati, bez instalacije.
+Inventur konfigurieren|Configure inventory|Configurar inventario|Configurer l’inventaire|Envanteri yapılandır|Настроить инвентаризацию|Podesi inventar
+Meldeschwelle|Notification threshold|Umbral de notificación|Seuil de notification|Bildirim eşiği|Порог уведомлений|Prag obaveštavanja
+Alle Hinweise|All indicators|Todos los avisos|Tous les signaux|Tüm uyarılar|Все сигналы|Sva upozorenja
+KEV oder kritische Vorfälle|KEV or critical incidents|KEV o incidentes críticos|KEV ou incidents critiques|KEV veya kritik olaylar|KEV или критические инциденты|KEV ili kritični incidenti
+Nur kritische Vorfälle|Critical incidents only|Solo incidentes críticos|Incidents critiques uniquement|Yalnızca kritik olaylar|Только критические инциденты|Samo kritični incidenti`);
  function setRegion(r){if(r&&languages.some(x=>x[0]===r.language)&&countries.includes(r.country)){region={...defaults,...r};apply()}}
  function setPersonal(v){personal=languages.some(x=>x[0]===v)?v:'';try{localStorage.setItem('vigilyn-language',personal)}catch{}apply()}
  function options(value,includeDefault=false){return (includeDefault?'<option value="" '+(!value?'selected':'')+'>'+h('Systemsprache verwenden')+'</option>':'')+languages.map(([id,f,label])=>'<option value="'+id+'" '+(value===id?'selected':'')+'>'+f+' '+escape(label)+'</option>').join('')}

@@ -14,6 +14,7 @@ from investigation import InvestigationAnalytics
 from integrations import Integrations
 from security_automation import SecurityAutomation,SecurityRunner
 from dashboard import Dashboard
+from agent_inventory import AgentInventory
 from software_inventory import SoftwareInventory
 from ai_telemetry import normalize as normalize_ai
 from sensor_policy import SensorPolicies
@@ -64,7 +65,7 @@ def sanitize_diagnostics(value,transport):
         result["inventory"]={k:str(inv.get(k,""))[:100] for k in ("os","architecture","hostname","python")}
         result["inventory"].update({"cores":int(bounded_number(inv.get("cores"),4096) or 0),"uptime_seconds":bounded_number(inv.get("uptime_seconds"),1e9),"services":services,"sampled_at":int(bounded_number(inv.get("sampled_at"),1e10) or 0)})
     return result
-class Store(ZoneAccess,Accounts,Settings,HealthSettings,UpdateManager,BehaviorAnalytics,DetectionEngine,SensorPolicies,InvestigationAnalytics,Integrations,SecurityAutomation,Dashboard,SoftwareInventory):
+class Store(ZoneAccess,Accounts,Settings,HealthSettings,UpdateManager,BehaviorAnalytics,DetectionEngine,SensorPolicies,InvestigationAnalytics,Integrations,SecurityAutomation,Dashboard,SoftwareInventory,AgentInventory):
     def __init__(self,path,agents,update_key="/etc/vigilyn-xdr/agent-update-public.pem"):
         self.db=sqlite3.connect(path,check_same_thread=False)
         self.db.row_factory=sqlite3.Row; self.lock=threading.RLock(); self.agents=agents; self.update_key=pathlib.Path(update_key)
@@ -80,7 +81,7 @@ CREATE TABLE IF NOT EXISTS wipe_requests(id TEXT PRIMARY KEY, agent TEXT NOT NUL
 CREATE INDEX IF NOT EXISTS wipe_zone ON wipe_requests(zone_id,created);
 CREATE TABLE IF NOT EXISTS response_policy(id INTEGER PRIMARY KEY CHECK(id=1), wipe_mode TEXT NOT NULL DEFAULT 'dual');
 INSERT OR IGNORE INTO response_policy(id) VALUES(1);""")
-            self.migrate_access();self.migrate_accounts();self.migrate_settings();self.migrate_health();self.migrate_updates();self.migrate_behavior();self.migrate_detection();self.migrate_sensors();self.migrate_integrations();self.migrate_security_automation();self.migrate_dashboard();self.migrate_software_inventory()
+            self.migrate_access();self.migrate_accounts();self.migrate_settings();self.migrate_health();self.migrate_updates();self.migrate_behavior();self.migrate_detection();self.migrate_sensors();self.migrate_integrations();self.migrate_security_automation();self.migrate_dashboard();self.migrate_software_inventory();self.migrate_agent_inventory()
             cols={r["name"] for r in self.db.execute("PRAGMA table_info(agents)")}
             for col,decl in (("remediation_auto","INTEGER NOT NULL DEFAULT 0"),("last_remediation_scan","INTEGER NOT NULL DEFAULT 0"),("last_remediation_result","TEXT NOT NULL DEFAULT ''")):
                 if col not in cols:self.db.execute(f"ALTER TABLE agents ADD COLUMN {col} {decl}")
@@ -339,6 +340,8 @@ INSERT OR IGNORE INTO response_policy(id) VALUES(1);""")
                 observed.append(e)
                 self.db.execute("INSERT INTO events(agent,received,data,zone_id) VALUES(?,?,?,?)",(aid,now(),json.dumps(e,ensure_ascii=True,allow_nan=False),zone))
             lease=self.sensor_offer(aid,body,transport,report,at=now())
+            self.agent_inventory_accept(aid,body.get("software_report"),transport,report,now())
+            sw_lease=self.agent_inventory_offer(aid,body,transport,report,now())
             if report!="Android":self.behavior_observe(aid,zone,diag,observed,transport)
             self.detection_observe(aid,event_cursor,transport)
             self.db.execute("DELETE FROM events WHERE seq NOT IN (SELECT seq FROM events ORDER BY seq DESC LIMIT 10000)")
@@ -346,10 +349,10 @@ INSERT OR IGNORE INTO response_policy(id) VALUES(1);""")
             self.remediation_check(aid)
             self.expire()
             row=self.db.execute("SELECT * FROM commands WHERE agent=? AND status IN ('queued','dispatched') ORDER BY (action='release') DESC,issued ASC LIMIT 1",(aid,)).fetchone()
-            if not row:return {"command":None,"update_offer":self.offer_update(aid,transport),**({"sensor_policy":lease} if lease is not None else {})}
+            if not row:return {"command":None,"update_offer":self.offer_update(aid,transport),**({"sensor_policy":lease} if lease is not None else {}),**({"software_policy":sw_lease} if sw_lease is not None else {})}
             cmd={k:row[k] for k in ("id","agent","action","issued","expires","duration","origin")}
             self.db.execute("UPDATE commands SET status='dispatched' WHERE id=?",(row["id"],))
-            return {"command":cmd,"signature":signature(self.agents[aid]["token"],cmd),**({"sensor_policy":lease} if lease is not None else {})}
+            return {"command":cmd,"signature":signature(self.agents[aid]["token"],cmd),**({"sensor_policy":lease} if lease is not None else {}),**({"software_policy":sw_lease} if sw_lease is not None else {})}
     def auto_check(self,aid):
         row=self.db.execute("SELECT * FROM agents WHERE id=?",(aid,)).fetchone()
         if not (row["auto"] and row["auto_local"] and self.agents[aid].get("auto_allowed",False) and row["isolation"]=="normal" and now()-row["last_auto"]>3600):return
@@ -367,7 +370,7 @@ INSERT OR IGNORE INTO response_policy(id) VALUES(1);""")
             except ValueError:pass
 
 class Handler(http.server.BaseHTTPRequestHandler):
-    server_version="VigilynXDR/0.20"
+    server_version="VigilynXDR/0.21"
     def log_message(self,fmt,*args): print("%s %s"%(self.client_address[0],fmt%args),flush=True)
     def send_json(self,status,payload,cookie=None):
         b=json.dumps(payload,ensure_ascii=True,allow_nan=False).encode()
@@ -434,7 +437,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if getattr(self.server,"agent_only",False):return self.send_json(404,{"error":"Agent endpoint"})
         if path=="/api/mode":
             with self.server.store.lock:
-                return self.send_json(200,{"live":True,"version":"0.20","region":self.server.store.region(),"zones":True,"password_auth":True,"setup_required":self.server.store.account_setup_required(),"appearance":self.server.store.appearance(),"agent_setup":getattr(self.server,"agent_setup",None)})
+                return self.send_json(200,{"live":True,"version":"0.21","region":self.server.store.region(),"zones":True,"password_auth":True,"setup_required":self.server.store.account_setup_required(),"appearance":self.server.store.appearance(),"agent_setup":getattr(self.server,"agent_setup",None)})
         if path=="/api/auth/session":
             store=self.server.store
             with store.lock,store.db:
@@ -449,8 +452,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if p.get("must_change") or not p.get("csrf"):return self.send_json(403,{"error":"Personal account required"})
                 try:
                     query=urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query,keep_blank_values=True,max_num_fields=4)
-                    if set(query)-{"zone","subtree"} or any(len(v)!=1 for v in query.values()) or query.get("subtree",["0"])[0] not in ("0","1"):raise ValueError("Invalid dashboard scope")
-                    result=store.dashboard_snapshot(p,query.get("zone",["all"])[0],query.get("subtree",["0"])[0]=="1")
+                    if set(query)-{"zone","subtree","period","agent"} or any(len(v)!=1 for v in query.values()) or query.get("subtree",["0"])[0] not in ("0","1"):raise ValueError("Invalid dashboard scope")
+                    result=store.dashboard_snapshot(p,query.get("zone",["all"])[0],query.get("subtree",["0"])[0]=="1",period=query.get("period",["30m"])[0],agent=query.get("agent",["all"])[0])
                 except Denied:return self.send_json(403,{"error":"Zone unavailable"})
                 except ValueError:return self.send_json(400,{"error":"Invalid dashboard scope"})
             return self.send_json(200,result)
@@ -608,6 +611,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 elif op=="security/job":
                     if not getattr(self.server,"security_runner",None):raise ValueError("Installed PQ controller required")
                     result=store.security_job_set(p,body,self.client_address[0])
+                elif op=="security/agent-inventory":result=store.agent_inventory_set(p,body,self.client_address[0])
                 elif op=="integrations/feed":result=store.integration_feed(p,body,self.client_address[0])
                 elif op=="sensors/policy":result=store.sensor_set_policy(p,body,self.client_address[0])
                 elif op=="detection/detail":

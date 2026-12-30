@@ -5,6 +5,7 @@ from security_mail import configured as mail_configured,send_notice
 
 JOBS=("kev","report","mail")
 INTERVALS=(6,24,168)
+MAIL_LEVELS=("any","priority","critical")
 EMPTY={"hashes":[],"kev":[],"advisories":[]}
 MAX_INVENTORY=1000
 MAX_REPORTS=1000
@@ -28,6 +29,8 @@ class SecurityAutomation:
         CREATE TABLE IF NOT EXISTS security_history(seq INTEGER PRIMARY KEY AUTOINCREMENT,zone_id TEXT NOT NULL,kind TEXT NOT NULL,at INTEGER NOT NULL,status TEXT NOT NULL,data TEXT NOT NULL);
         CREATE INDEX IF NOT EXISTS security_history_scope ON security_history(zone_id,seq);
         """)
+        if "severity" not in {r["name"] for r in self.db.execute("PRAGMA table_info(security_jobs)")}:
+            self.db.execute("ALTER TABLE security_jobs ADD COLUMN severity TEXT NOT NULL DEFAULT 'any'")
     def inventory_observe(self,sid,z,records,findings,feed,at):
         grouped=collections.defaultdict(set)
         for rec in records:grouped[(rec["suite"],rec["package"])].add(rec["version"])
@@ -60,25 +63,29 @@ class SecurityAutomation:
             if len(items)<limit:items.append(item)
         return items,dict(summary)
     def security_job_set(self,p,b,ip,at=None):
-        if not exact(b,("zone_id","kind","enabled","interval_hours","password")) or b["kind"] not in JOBS or type(b["enabled"]) is not bool or type(b["interval_hours"]) is not int or b["interval_hours"] not in INTERVALS:raise ValueError("Invalid security job")
+        if not isinstance(b,dict) or set(b) not in ({"zone_id","kind","enabled","interval_hours","password"},{"zone_id","kind","enabled","interval_hours","password","severity"}) or b["kind"] not in JOBS or type(b["enabled"]) is not bool or type(b["interval_hours"]) is not int or b["interval_hours"] not in INTERVALS:raise ValueError("Invalid security job")
+        severity=b.get("severity","any")
+        if severity not in MAIL_LEVELS or (b["kind"]!="mail" and severity!="any"):raise ValueError("Invalid notification threshold")
         z=b["zone_id"];self.integration_manage(p,z,b["password"],ip);at=stamp() if at is None else at
         if b["kind"]=="mail" and b["enabled"] and not mail_configured(z):raise ValueError("Approved local mail relay configuration required")
-        self.db.execute("""INSERT INTO security_jobs(zone_id,kind,enabled,interval_hours,due,rev) VALUES(?,?,?,?,?,1)
-        ON CONFLICT(zone_id,kind) DO UPDATE SET enabled=excluded.enabled,interval_hours=excluded.interval_hours,due=excluded.due,rev=security_jobs.rev+1,status='pending'""",(z,b["kind"],int(b["enabled"]),b["interval_hours"],at if b["enabled"] else 0))
+        self.db.execute("""INSERT INTO security_jobs(zone_id,kind,enabled,interval_hours,due,rev,severity) VALUES(?,?,?,?,?,1,?)
+        ON CONFLICT(zone_id,kind) DO UPDATE SET enabled=excluded.enabled,interval_hours=excluded.interval_hours,due=excluded.due,rev=security_jobs.rev+1,status='pending',severity=excluded.severity""",(z,b["kind"],int(b["enabled"]),b["interval_hours"],at if b["enabled"] else 0,severity))
         self.audit(p["id"],"","security_job_set",b["kind"]+" "+("enabled" if b["enabled"] else "disabled"),zone=z)
         return {"ok":True}
     def security_snapshot(self,p,at=None):
         self.integration_personal(p);at=stamp() if at is None else at
-        zones=self.zone_tree(p);out={"now":at,"jobs":[],"inventory":[],"software":[],"summaries":[],"history":[],"inventory_limit":300,"inventory_policy_days":7}
+        zones=self.zone_tree(p);out={"now":at,"jobs":[],"inventory":[],"software":[],"summaries":[],"history":[],"inventory_limit":300,"inventory_policy_days":7,"agent_inventory_policies":[],"agent_inventory_reports":[]}
         for z in zones:
             zid=z["id"]
             items,summary=self.security_inventory(zid,at,max(0,300-len(out["inventory"])))
             out["inventory"].extend(items)
             software,software_summary=self.software_snapshot_zone(zid,at,max(0,300-len(out["software"])))
             out["software"].extend(software);out["summaries"].append({"zone_id":zid,**summary,**software_summary})
+            policy=self.agent_inventory_policy(zid);out["agent_inventory_policies"].append({"zone_id":zid,"enabled":policy["enabled"],"can_manage":"manage" in z["perms"]})
+            _,_,reports=self.agent_inventory_snapshot(zid,at,0);out["agent_inventory_reports"].extend(reports[:max(0,300-len(out["agent_inventory_reports"]))])
             for kind in JOBS:
                 row=self.db.execute("SELECT * FROM security_jobs WHERE zone_id=? AND kind=?",(zid,kind)).fetchone()
-                job=dict(row) if row else {"zone_id":zid,"kind":kind,"enabled":0,"interval_hours":24,"due":0,"last_run":0,"status":"pending","catalog_date":""}
+                job=dict(row) if row else {"zone_id":zid,"kind":kind,"enabled":0,"interval_hours":24,"due":0,"last_run":0,"status":"pending","catalog_date":"","severity":"any"}
                 job.pop("rev",None);job["can_manage"]="manage" in z["perms"];
                 if kind=="mail":job["configured"]=mail_configured(zid)
                 out["jobs"].append(job)
@@ -92,6 +99,8 @@ class SecurityAutomation:
             counts["batches"]+=1
             counts.update(json.loads(row["counts"]))
         counts["findings"]=self.db.execute("SELECT count(*) FROM integration_findings WHERE zone_id=? AND received>? AND received<=?",(z,at-WINDOW,at)).fetchone()[0]
+        row=self.db.execute("SELECT count(*) AS n,sum(CASE WHEN risk>=90 THEN 1 ELSE 0 END) AS critical FROM detection_cases WHERE zone_id=? AND risk>=50 AND status!='closed'",(z,)).fetchone()
+        counts["open_cases"]=row["n"];counts["critical_cases"]=row["critical"] or 0
         return {"window_seconds":WINDOW,"inventory":summary,"counts":dict(counts)}
     def security_tick(self,fetch=fetch_kev,at=None,mail=send_notice):
         at=stamp() if at is None else at
@@ -114,8 +123,13 @@ class SecurityAutomation:
                 current=self.db.execute("SELECT * FROM security_jobs WHERE zone_id=? AND kind=?",(z,kind)).fetchone()
                 if not current or not current["enabled"] or current["rev"]!=job["rev"] or current["due"]!=job["due"]:return False
                 report=self.security_report(z,at)
-            try:result=mail(z,report)
-            except Exception:status="error";result={"reason":"mail_unavailable"}
+            critical=report["counts"].get("critical_cases",0)
+            kev=report["inventory"].get("kev",0)+report["inventory"].get("software_kev",0)
+            if job["severity"]=="critical" and not critical or job["severity"]=="priority" and not (critical or kev):
+                result={"sent":False,"reason":"threshold_not_met"}
+            else:
+                try:result=mail(z,report)
+                except Exception:status="error";result={"reason":"mail_unavailable"}
         with self.lock,self.db:
             current=self.db.execute("SELECT * FROM security_jobs WHERE zone_id=? AND kind=?",(z,kind)).fetchone()
             if not current or not current["enabled"] or current["rev"]!=job["rev"] or current["due"]!=job["due"]:return False

@@ -2,13 +2,13 @@
 
 <picture><img src="logo/logo.svg" width="900" alt="Vigilyn XDR — Extended Detection & Response"></picture>
 
-# Vigilyn XDR <br>v0.20.0
+# Vigilyn XDR <br>v0.21.0
 
 **Self-hosted endpoint visibility, detection & controlled response**<br>
 [Manuel Pollhammer](https://www.pollhammer.org)
 
 <p>
-  <picture><img src="https://img.shields.io/badge/version-0.20.0-176c65" alt="Version 0.20.0"></picture>
+  <picture><img src="https://img.shields.io/badge/version-0.21.0-176c65" alt="Version 0.21.0"></picture>
   <picture><img src="https://img.shields.io/badge/server-Debian-A81D33?logo=debian&logoColor=white" alt="Debian server"></picture>
   <picture><img src="https://img.shields.io/badge/TLS-hybrid%20PQ-176c65" alt="Hybrid post-quantum TLS"></picture>
   <picture><img src="https://img.shields.io/badge/hosting-self--hosted-35475b" alt="Self-hosted"></picture>
@@ -28,7 +28,7 @@
 Vigilyn is designed around local deployment, transparent detection logic and control over the infrastructure. It includes correlation and risk heuristics for suspicious activity, including AI-related indicators; it is **not** a trained or independently benchmarked AI threat detection engine.
 
 > [!IMPORTANT]
-> Version 0.20.0 is a **research preview**, not a production-ready antivirus or commercial XDR replacement. Use only in an isolated, authorized test environment. Agent packages, platform integration, detection efficacy, PKI lifecycle and updates still need independent security and deployment validation.
+> Version 0.21.0 is a **research preview**, not a production-ready antivirus or commercial XDR replacement. Use only in an isolated, authorized test environment. Agent packages, platform integration, detection efficacy, PKI lifecycle and updates still need independent security and deployment validation.
 
 ## Features
 
@@ -45,7 +45,17 @@ Vigilyn is designed around local deployment, transparent detection logic and con
 | **Agent updates** | Version inventory, scoped rollouts, independently provisioned ML-DSA-65 package signatures and opt-in Linux rollback; inherited maintenance windows (preview) |
 | **Self-hosting** | Debian installation script, systemd controller and guarded update workflow with backups and rollback support |
 
-## New in v0.20.0 — Personal dashboards & software visibility
+## New in v0.21.0 — Fleet visibility & longer monitoring
+
+- Live scoped CPU, RAM and disk charts for 30 minutes, 24 hours, 7 days or 30 days, with optional single-device filtering. Retained minute measurements and hourly rollups only; no fabricated data or historical backfill.
+- Optional personal dashboard modules for patch candidates, observed agent versions and the logical zone hierarchy. Counts distinguish online, registered and isolated devices; this is not physical network discovery.
+- Automatic desktop inventory only when both the exact zone policy and the local allowlist are enabled. Six-hour read-only observations, signed short-lived strict-PQ leases and current-zone binding. No remote package names or installation.
+- Per-zone mail thresholds for all indicators, KEV/critical server cases, or critical server cases only, still using the root-approved local relay and recipients.
+- Agent inventory is not full vulnerability coverage. APT candidates are cached local data, not verified security patches. Production native integration and signing remain to be independently qualified.
+
+[German 0.21 monitoring and inventory guide](docs/monitoring.de.md).
+
+## v0.20.0 — Personal dashboards & software visibility
 
 - Redesigned responsive workspace: recognizable navigation icons, grouped menus, restrained dark/light surfaces and modular dashboards.
 - Personal server-persisted module selection and order for each authenticated account, including read-only zone users. Layout changes have no effect on access rights.
