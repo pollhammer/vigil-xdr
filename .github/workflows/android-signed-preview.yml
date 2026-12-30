@@ -1,0 +1,69 @@
+name: Vigilyn Android approved signed compatibility preview
+on:
+  workflow_dispatch:
+    inputs:
+      approve_preview:
+        description: 'Build signed compatibility preview using separately approved Android keystore (not PQ enrollment)'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  sign:
+    if: github.ref == 'refs/heads/main' && inputs.approve_preview == true
+    runs-on: ubuntu-latest
+    environment: android-preview
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-read-only: true
+      - name: Build unsigned compatibility APK
+        working-directory: installer-src/android
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+          test ! -e app/src/main/assets/bootstrap.json
+          test ! -e app/src/main/assets/agent.json
+          gradle --no-daemon :app:testDebugUnitTest :app:assembleRelease
+      - name: Sign with dedicated Android identity and check expected fingerprint
+        working-directory: installer-src/android
+        env:
+          KS_B64: ${{ secrets.VIGILYN_ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.VIGILYN_ANDROID_STORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.VIGILYN_ANDROID_KEY_PASSWORD }}
+          EXPECTED_FP: ${{ vars.VIGILYN_ANDROID_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          DIR=$(mktemp -d)
+          trap 'rm -rf "$DIR"' EXIT
+          test -n "$KS_B64" && test -n "$KS_PASS" && test -n "$KEY_PASS"
+          FP=$(printf '%s' "$EXPECTED_FP" | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          [[ "$FP" =~ ^[0-9a-f]{64}$ ]]
+          printf '%s' "$KS_B64" | base64 -d > "$DIR/preview.p12"
+          TOOL="$ANDROID_HOME/build-tools/35.0.0"
+          "$TOOL/zipalign" -f -P 16 4 app/build/outputs/apk/release/app-release-unsigned.apk "$DIR/aligned.apk"
+          mkdir -p output
+          APK="output/Vigilyn-Agent-v$(cat ../../VERSION)-SIGNED-COMPATIBILITY-PREVIEW.apk"
+          "$TOOL/apksigner" sign --ks "$DIR/preview.p12" --ks-type PKCS12 --ks-key-alias vigilyn-android --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out "$APK" "$DIR/aligned.apk"
+          "$TOOL/apksigner" verify --verbose --print-certs "$APK" > output/signature.txt
+          ACTUAL=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' output/signature.txt | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          test "$ACTUAL" = "$FP"
+          "$TOOL/zipalign" -c -P 16 4 "$APK"
+          (cd output && sha256sum *.apk > SHA256SUMS)
+          printf '%s\n' 'Authorized signed compatibility preview only. No PQ enrollment or production approval.' > output/README.txt
+          chmod 755 output; chmod 644 output/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Vigilyn-Android-SIGNED-COMPATIBILITY-PREVIEW
+          path: installer-src/android/output/
+          if-no-files-found: error

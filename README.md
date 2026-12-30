@@ -2,13 +2,13 @@
 
 <picture><img src="logo/logo.svg" width="900" alt="Vigilyn XDR — Extended Detection & Response"></picture>
 
-# Vigilyn XDR <br>v0.13.0
+# Vigilyn XDR <br>v0.14.0
 
 **Self-hosted endpoint visibility, detection & controlled response**<br>
 [Manuel Pollhammer](https://www.pollhammer.org)
 
 <p>
-  <picture><img src="https://img.shields.io/badge/version-0.13.0-176c65" alt="Version 0.13.0"></picture>
+  <picture><img src="https://img.shields.io/badge/version-0.14.0-176c65" alt="Version 0.14.0"></picture>
   <picture><img src="https://img.shields.io/badge/server-Debian-A81D33?logo=debian&logoColor=white" alt="Debian server"></picture>
   <picture><img src="https://img.shields.io/badge/TLS-hybrid%20PQ-176c65" alt="Hybrid post-quantum TLS"></picture>
   <picture><img src="https://img.shields.io/badge/hosting-self--hosted-35475b" alt="Self-hosted"></picture>
@@ -28,13 +28,13 @@
 Vigilyn is designed around local deployment, transparent detection logic and control over the infrastructure. It includes correlation and risk heuristics for suspicious activity, including AI-related indicators; it is **not** a trained or independently benchmarked AI threat detection engine.
 
 > [!IMPORTANT]
-> Version 0.13.0 is a **research preview**, not a production-ready antivirus or commercial XDR replacement. Use only in an isolated, authorized test environment. Agent packages, platform integration, detection efficacy, PKI lifecycle and updates still need independent security and deployment validation.
+> Version 0.14.0 is a **research preview**, not a production-ready antivirus or commercial XDR replacement. Use only in an isolated, authorized test environment. Agent packages, platform integration, detection efficacy, PKI lifecycle and updates still need independent security and deployment validation.
 
 ## Features
 
 | Area | Capability |
 | :--- | :--- |
-| **Detection & investigation** | Rule and pattern-based correlation, risk scores, incident graph and chronological event timeline |
+| **Detection & investigation** | Rule and pattern-based correlation, device-specific reviewed behavior baselines, risk scores, incident graph and chronological event timeline |
 | **Endpoint visibility** | Filterable device list, contact status, CPU, RAM, disk, process inventory and scanner availability |
 | **Controlled response** | Allowlisted, authenticated commands; limited isolation, diagnostics, antivirus scan and opt-in laboratory quarantine |
 | **Zones & access** | Hierarchical sites, scoped user permissions, enrollment tokens, personal accounts and audit logs |
@@ -42,10 +42,19 @@ Vigilyn is designed around local deployment, transparent detection logic and con
 | **Connection diagnostics** | Read-only checks for DNS, TCP listeners, TLS trust, certificate expiry, proxy routing and recent agent contact |
 | **Server monitoring** | Automatic checks every 5 minutes by default, persistent warnings, recovery tracking and global-admin alert badge |
 | **Administration** | Dark-first responsive dashboard, regional date and time settings and seven interface languages |
-| **Agent updates** | Version inventory, scoped rollouts, independently provisioned ML-DSA-65 package signatures and opt-in Linux rollback (preview) |
+| **Agent updates** | Version inventory, scoped rollouts, independently provisioned ML-DSA-65 package signatures and opt-in Linux rollback; inherited maintenance windows (preview) |
 | **Self-hosting** | Debian installation script, systemd controller and guarded update workflow with backups and rollback support |
 
-## New in v0.13.0 — Controlled Linux agent updates
+## New in v0.14.0 — Behavior analytics and planned updates
+
+- **Behavior analytics:** controller-side, per-device and per-source robust reference (median/MAD), learned only from an explicitly reviewed quiet period. PQ-authenticated resource measurements and reported AI/LLM activity, minute-level history, explanations and deduplicated deviation findings. No autonomous response based on the score.
+- **Maintenance windows:** zone-specific weekly UTC windows, restrictive inheritance, explicitly scheduled test groups and fresh permission/key checks before offering updates. [German setup guide](docs/agent-updates.de.md).
+- **Android research:** native ARM64 TLS-only qualification probe based on OpenSSL 3.5.10; the ordinary compatibility APK remains separate. The probe verifies the configured hybrid group and ML-DSA trust/hostname without any enrollment token or HTTP payload. Android PQ enrollment and background service are still outstanding.
+- **CI:** [Android PQ probe](https://github.com/pollhammer/vigilyn-xdr/actions/workflows/android-pq-probe.yml), standard Android APK, Windows/macOS read-only platform smoke checks and unsigned Linux candidate with synthetic behavior regression report. A separate Android signed-compatibility-preview workflow is opt-in and requires its own future approved keystore.
+
+[Behavior analytics and synthetic benchmark (German)](docs/behavior.de.md). The benchmark uses constructed holdout numbers, not actual attacks or independent detection tests. Native platform installation, mobile runtime, Windows/macOS native updates and strong tamper resistance remain unqualified.
+
+## v0.13.0 — Controlled Linux agent updates
 
 - Zone-scoped version inventory, dedicated update permission, explicit groups of up to 20 authorized endpoints and rollout history.
 - Linux agent update packages use ML-DSA-65 signatures and SHA-256 file hashes, verified against an independently provisioned public key on the server and endpoint. Separate from transport certificates.

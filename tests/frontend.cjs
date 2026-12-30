@@ -73,7 +73,7 @@ function env(){
  for(const fn of restarted.listeners.click)fn({target:{closest:()=>({dataset:{installer:'download'},hasAttribute:()=>false})}});
  for(let i=0;i<100&&!restarted.el('installResult').innerHTML.includes('Jetzt herunterladen');i++)await new Promise(r=>setTimeout(r,20));
  const html=restarted.el('installResult').innerHTML;
- assert(html.includes('Jetzt herunterladen'),html);assert(html.includes('manpoll-agent-ubuntu_0.13.0_all.deb'));
+ assert(html.includes('Jetzt herunterladen'),html);assert(html.includes('manpoll-agent-ubuntu_0.14.0_all.deb'));
  const url=html.match(/href="(blob:[^"]+)"/)[1],b=Buffer.from(await (await fetch(url)).arrayBuffer());assert.equal(b.subarray(0,8).toString(),'!<arch>\n');URL.revokeObjectURL(url);
  // The macOS preview is an actual ZIP with launchd installer and monitoring modules, no live credential.
  const mac=Buffer.from(I.buildMac({controller:'https://manpoll.invalid',preview_only:true,enrollment_token:''},assets));

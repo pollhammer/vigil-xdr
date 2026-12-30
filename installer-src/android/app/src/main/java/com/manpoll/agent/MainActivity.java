@@ -30,9 +30,9 @@ import javax.net.ssl.TrustManagerFactory;
 
 /** Compatibility test client: foreground enrollment and heartbeat only, no PQ or response actions. */
 public class MainActivity extends Activity {
-    private static final int PICK_PROFILE=11;
+    private static final int PICK_PROFILE=11,PICK_PQ_PROFILE=12;
     private static final String KEY_ALIAS="vigilyn.agent.credential";
-    EditText endpoint,enrollment; TextView status,caStatus; Button start,stop,importProfile,reset;
+    EditText endpoint,enrollment; TextView status,caStatus; Button start,stop,importProfile,reset,probe;
     SharedPreferences prefs;
     volatile int generation=0;
     ScheduledExecutorService executor;
@@ -53,7 +53,9 @@ public class MainActivity extends Activity {
         LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);
         int p=(int)(18*getResources().getDisplayMetrics().density);l.setPadding(p,p,p,p);
         TextView title=new TextView(this);title.setText("Vigilyn Agent");title.setTextSize(25);l.addView(title);
-        TextView info=new TextView(this);info.setText("KOMPATIBILITÄTS-TEST · Kein PQ-TLS\nNur autorisierte HTTPS-Testserver. Registrierung und Heartbeat im Vordergrund; keine Isolation, Virensuche oder Geräteverwaltung.");l.addView(info);
+        TextView info=new TextView(this);info.setText("KOMPATIBILITÄTS-TEST · Registrierung ohne PQ-TLS\nNur autorisierte HTTPS-Testserver. Registrierung und Heartbeat im Vordergrund; keine Isolation, Virensuche oder Geräteverwaltung.");l.addView(info);
+        probe=new Button(this);probe.setText(PqProbe.AVAILABLE?"PQ-TLS-Verbindung prüfen (ohne Registrierung)":"PQ-Probe in separater ARM64-Test-APK");probe.setEnabled(PqProbe.AVAILABLE);l.addView(probe);
+        probe.setOnClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("application/json");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,PICK_PQ_PROFILE);});
         importProfile=new Button(this);importProfile.setText("Registrierungsprofil importieren");l.addView(importProfile);
         endpoint=new EditText(this);endpoint.setHint("https://controller.example");endpoint.setSingleLine(true);endpoint.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI);l.addView(endpoint);
         enrollment=new EditText(this);enrollment.setHint("Einmaliger Enrollment-Token");enrollment.setSingleLine(true);enrollment.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);l.addView(enrollment);
@@ -91,6 +93,26 @@ public class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==PICK_PQ_PROFILE&&result==RESULT_OK&&data!=null&&data.getData()!=null){
+            try(InputStream in=getContentResolver().openInputStream(data.getData())){
+                if(in==null)throw new IOException("Datei nicht lesbar");
+                // The profile is used only for the public CA and authorized origin; no enrollment token is read, retained or sent.
+                JSONObject j=new JSONObject(read(in));String origin=EndpointPolicy.origin(j.getString("controller"));String ca=j.getString("ca_pem");
+                if(!j.optBoolean("pq_required")||j.optBoolean("preview_only")||j.optBoolean("dev_http"))throw new IOException("Echtes PQ-Testprofil erforderlich");
+                String fp=PqProbe.fingerprint(ca);
+                new AlertDialog.Builder(this).setTitle("PQ-TLS prüfen?").setMessage(origin+"\nCA SHA-256: "+fp+"\nNur autorisierten Server prüfen. Keine Registrierung oder Datenübertragung.")
+                    .setNegativeButton("Abbrechen",null).setPositiveButton("Prüfen",(d,w)->{
+                        probe.setEnabled(false);message("PQ-TLS-Prüfung läuft …");
+                        new Thread(()->{
+                            String msg;
+                            try{msg=PqProbe.status(PqProbe.run(origin,ca));}
+                            catch(Exception|LinkageError e){msg="PQ-Verbindung fehlgeschlagen. Netzwerk und native Bibliothek prüfen.";}
+                            final String text=msg;runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()){status.setText(text);probe.setEnabled(true);}});
+                        },"vigilyn-pq-probe").start();
+                    }).show();
+            }catch(Exception e){message("PQ-Testprofil ungültig: "+e.getMessage());}
+            return;
+        }
         if(request==PICK_PROFILE&&result==RESULT_OK&&data!=null&&data.getData()!=null){
             try(InputStream in=getContentResolver().openInputStream(data.getData())){if(in==null)throw new IOException("Datei nicht lesbar");applyProfile(new JSONObject(read(in)));}
             catch(Exception e){message("Profil nicht angenommen: "+e.getMessage());}
@@ -137,7 +159,7 @@ public class MainActivity extends Activity {
         return new String(c.doFinal(Base64.decode(parts[1],Base64.NO_WRAP)),StandardCharsets.UTF_8);
     }
     void message(String s){runOnUiThread(()->status.setText(s));}
-    JSONObject post(String base,String path,String token,String id,JSONObject body,SSLContext ssl)throws Exception {
+    static JSONObject post(String base,String path,String token,String id,JSONObject body,SSLContext ssl)throws Exception {
         if(!"/api/agent/enroll".equals(path)&&!"/api/agent/poll".equals(path))throw new IllegalArgumentException("Unzulässige Route");
         HttpsURLConnection c=(HttpsURLConnection)new URL(EndpointPolicy.origin(base)+path).openConnection();
         if(ssl!=null)c.setSSLSocketFactory(ssl.getSocketFactory()); // default hostname verification retained
@@ -176,7 +198,7 @@ public class MainActivity extends Activity {
             if(generation!=run)return;
             worker.scheduleWithFixedDelay(()->{
                 if(generation!=run)return;
-                try{post(url,"/api/agent/poll",secret,aid,new JSONObject().put("platform","Android").put("mode","dry_run").put("auto_local",false).put("isolation","normal"),ssl);if(generation==run)message("Verbunden · "+aid);}
+                try{post(url,"/api/agent/poll",secret,aid,new JSONObject().put("platform","Android").put("mode","dry_run").put("auto_local",false).put("isolation","normal").put("agent_version",getPackageManager().getPackageInfo(getPackageName(),0).versionName),ssl);if(generation==run)message("Verbunden · "+aid);}
                 catch(Exception e){if(generation==run)message("Heartbeat fehlgeschlagen; erneuter Versuch");}
             },0,15,TimeUnit.SECONDS);
         }catch(Exception e){if(generation==run)runOnUiThread(()->{if(generation==run){stop();message("Verbindung fehlgeschlagen. Serveradresse, HTTPS-Vertrauen und Einmal-Code prüfen; PQ-Server sind nicht kompatibel.");}});}});

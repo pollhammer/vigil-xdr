@@ -170,5 +170,6 @@ CREATE TABLE IF NOT EXISTS grants(id TEXT PRIMARY KEY, user_id TEXT NOT NULL, zo
         if self.db.execute("SELECT 1 FROM agent_rollouts WHERE agent=? AND status IN ('downloaded','staged')",(aid,)).fetchone():raise ValueError("Pending agent update must finish before moving device")
         self.db.execute("UPDATE agent_rollouts SET status='cancelled',updated=? WHERE agent=? AND status='queued'",(now(),aid))
         self.db.execute("DELETE FROM agent_update_reports WHERE agent=?",(aid,))
+        self.db.execute("DELETE FROM behavior_samples WHERE agent=?",(aid,));self.db.execute("DELETE FROM behavior_models WHERE agent=?",(aid,))
         self.db.execute("UPDATE wipe_requests SET status='invalidated',updated=? WHERE agent=? AND status IN ('pending','approved')",(now(),aid));self.db.execute("UPDATE agents SET zone_id=?,auto=0,remediation_auto=0,last_remediation_scan=0,last_remediation_result='' WHERE id=?",(dest,aid));self.db.execute("DELETE FROM agent_diagnostics WHERE agent=?",(aid,))
         self.audit(p["id"],aid,"agent_moved_out","Interner Zonenwechsel",zone=src);self.audit(p["id"],aid,"agent_moved_in","Interner Zonenwechsel; Automatik deaktiviert",zone=dest)

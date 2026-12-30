@@ -30,7 +30,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Test release and rollback logic
-        run: cd endpoint-kit && python3 -m unittest -v test_updates
+        run: cd endpoint-kit && python3 -m unittest -v test_updates test_update_schedule test_behavior
       - name: Build unsigned candidate
         run: |
           set -eu
@@ -38,6 +38,8 @@ jobs:
           python3 scripts/agent-release.py build --version "$(cat VERSION)" --commit "$GITHUB_SHA" --output output/Vigilyn-Linux-Agent-UNSIGNED.json
           chmod 644 output/*.json
           (cd output && sha256sum *.json > SHA256SUMS)
+      - name: Synthetic behavior regression report
+        run: python3 scripts/behavior-lab.py > output/BENCHMARK-SYNTHETIC.json
       - uses: actions/upload-artifact@v4
         with:
           name: Vigilyn-Linux-Agent-Candidate

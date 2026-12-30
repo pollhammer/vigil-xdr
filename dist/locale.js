@@ -372,6 +372,42 @@ Storniert|Cancelled|Cancelado|Annulé|İptal edildi|Отменено|Otkazano
 Abgelaufen|Expired|Caducado|Expiré|Süresi doldu|Истекло|Isteklo
 Stornieren|Cancel|Cancelar|Annuler|İptal et|Отменить|Otkaži
 Versionen, signierte Pakete und kontrollierte Testgruppen|Versions, signed packages and controlled test groups|Versiones, paquetes firmados y grupos de prueba controlados|Versions, paquets signés et groupes de test contrôlés|Sürümler, imzalı paketler ve kontrollü test grupları|Версии, подписанные пакеты и тестовые группы|Verzije, potpisani paketi i kontrolisane test grupe`);
+ add(`Verhaltensanalyse|Behavior analytics|Análisis de comportamiento|Analyse comportementale|Davranış analizi|Анализ поведения|Analiza ponašanja
+Endpunkt|Endpoint|Punto de conexión|Terminal|Uç nokta|Конечная точка|Krajnji uređaj
+Sichtbare Geräte|Visible devices|Dispositivos visibles|Appareils visibles|Görünen cihazlar|Видимые устройства|Vidljivi uređaji
+Geräte mit Referenz|Devices with baseline|Dispositivos con referencia|Appareils avec référence|Referanslı cihazlar|Устройства с эталоном|Uređaji sa referencom
+Abweichungen|Deviations|Desviaciones|Écarts|Sapmalar|Отклонения|Odstupanja
+Abweichung|Deviation|Desviación|Écart|Sapma|Отклонение|Odstupanje
+Keine Telemetrie|No telemetry|Sin telemetría|Aucune télémétrie|Telemetri yok|Нет телеметрии|Nema telemetrije
+Referenz fehlt|No baseline|Sin referencia|Pas de référence|Referans yok|Нет эталона|Nema reference
+Keine aktuellen Daten|No recent data|Sin datos recientes|Aucune donnée récente|Güncel veri yok|Нет свежих данных|Nema novih podataka
+Normalprofil|Behavior baseline|Perfil normal|Profil de référence|Normal davranış profili|Эталон поведения|Profil normalnog ponašanja
+Normalprofil erstellen|Create baseline|Crear referencia|Créer la référence|Referans oluştur|Создать эталон|Kreiraj referencu
+Normalprofil neu erstellen|Rebuild baseline|Reconstruir referencia|Recréer la référence|Referansı yeniden oluştur|Пересоздать эталон|Ponovo kreiraj referencu
+Geprüfter Referenzzeitraum|Reviewed reference period|Período de referencia revisado|Période de référence vérifiée|İncelenen referans dönemi|Проверенный эталонный период|Provereni referentni period
+Merkmal|Feature|Característica|Caractéristique|Özellik|Признак|Osobina
+Beobachtet|Observed|Observado|Observé|Gözlenen|Наблюдаемое|Uočeno
+Normalwert|Baseline value|Valor de referencia|Valeur de référence|Referans değer|Эталонное значение|Referentna vrednost
+Messungen|Measurements|Mediciones|Mesures|Ölçümler|Измерения|Merenja
+Trainiert|Trained|Entrenado|Entraîné|Eğitildi|Обучено|Obučeno
+Wartungsfenster|Maintenance windows|Ventanas de mantenimiento|Fenêtres de maintenance|Bakım pencereleri|Окна обслуживания|Termini održavanja
+Eigenes Zeitfenster|Own window|Ventana propia|Fenêtre propre|Kendi penceresi|Собственное окно|Sopstveni termin
+Kein eigenes Zeitfenster|No own window|Sin ventana propia|Pas de fenêtre propre|Kendi penceresi yok|Нет собственного окна|Nema sopstvenog termina
+Wirksame Einschränkungen|Effective restrictions|Restricciones efectivas|Restrictions effectives|Geçerli kısıtlamalar|Действующие ограничения|Važeća ograničenja
+Wochentage (UTC)|Weekdays (UTC)|Días de la semana (UTC)|Jours de la semaine (UTC)|Haftanın günleri (UTC)|Дни недели (UTC)|Dani u nedelji (UTC)
+Beginn (UTC)|Start (UTC)|Inicio (UTC)|Début (UTC)|Başlangıç (UTC)|Начало (UTC)|Početak (UTC)
+Dauer (Minuten)|Duration (minutes)|Duración (minutos)|Durée (minutes)|Süre (dakika)|Длительность (минуты)|Trajanje (minuti)
+Wartungsfenster speichern|Save maintenance window|Guardar ventana|Enregistrer la fenêtre|Bakım penceresini kaydet|Сохранить окно|Sačuvaj termin
+Geplanter Beginn (UTC, optional)|Scheduled start (UTC, optional)|Inicio programado (UTC, opcional)|Début planifié (UTC, facultatif)|Planlanan başlangıç (UTC, isteğe bağlı)|Запланированное начало (UTC, необязательно)|Planirani početak (UTC, opciono)
+Frühester Start|Earliest start|Inicio más temprano|Début au plus tôt|En erken başlangıç|Самое раннее начало|Najraniji početak
+Ablauf|Expiry|Vencimiento|Expiration|Sona erme|Истечение|Istek
+Mo|Mon|Lun|Lun|Pzt|Пн|Pon
+Di|Tue|Mar|Mar|Sal|Вт|Uto
+Mi|Wed|Mié|Mer|Çar|Ср|Sre
+Do|Thu|Jue|Jeu|Per|Чт|Čet
+Fr|Fri|Vie|Ven|Cum|Пт|Pet
+Sa|Sat|Sáb|Sam|Cmt|Сб|Sub
+So|Sun|Dom|Dim|Paz|Вс|Ned`);
  const lang=()=>personal||region.language;
  const locale=()=>lang()==='sr'?'sr-Latn-'+region.country:lang()+'-'+region.country;
  function t(s){const i=languages.findIndex(x=>x[0]===lang());return i>0?(glossary.get(s)?.[i-1]||s):s}

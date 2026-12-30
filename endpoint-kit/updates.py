@@ -1,11 +1,12 @@
 """Authenticated, zone-scoped update catalog and explicitly selected Linux test groups."""
 import json,pathlib,re,secrets,time
 from access import Denied,ROOT_ZONE
+from update_schedule import ScheduleManager,MAX_DELAY,earliest_allowed,window_deadline
 from agent_update import MAX_BUNDLE,verify_bundle,release_id,version_tuple,valid_id,validate_public,canonical,decode
 ACTIVE=("queued","downloaded","staged")
 TERMINAL=("applied","rolled_back","failed","cancelled","expired")
 
-class UpdateManager:
+class UpdateManager(ScheduleManager):
     def migrate_updates(self):
         self.db.executescript("""
         CREATE TABLE IF NOT EXISTS agent_releases(
@@ -19,6 +20,7 @@ class UpdateManager:
           status TEXT NOT NULL, updated INTEGER NOT NULL);
         CREATE INDEX IF NOT EXISTS rollout_agent ON agent_rollouts(agent,status);
         """)
+        self.migrate_schedule()
     def update_personal(self,p):
         if not p.get("csrf") or p.get("must_change"):raise Denied("Personal account required")
     def update_key_status(self):
@@ -70,17 +72,20 @@ class UpdateManager:
         if zone_ids:
             ph=",".join("?" for _ in zone_ids)
             rolls=[dict(x) for x in self.db.execute("SELECT r.*,v.version FROM agent_rollouts r JOIN agent_releases v ON v.id=r.release_id WHERE r.zone_id IN ("+ph+") ORDER BY r.created DESC LIMIT 100",zone_ids)]
-        return {"releases":releases,"agents":items,"rollouts":rolls,"key_fingerprint":fp,"owner":bool(p.get("owner"))}
+        return {"releases":releases,"agents":items,"rollouts":rolls,"key_fingerprint":fp,"owner":bool(p.get("owner")),"windows":self.schedule_snapshot(p,zones)}
     def create_rollout(self,p,body,ip):
         self.update_personal(p);self.expire_updates()
-        if set(body)!={"release_id","agents","password"} or not valid_id(body["release_id"],64):raise ValueError("Release required")
+        if set(body) not in ({"release_id","agents","password"},{"release_id","agents","password","not_before"}) or not valid_id(body["release_id"],64):raise ValueError("Release required")
         ids=body["agents"]
         if not isinstance(ids,list) or not 1<=len(ids)<=20 or any(not isinstance(x,str) or len(x)>100 for x in ids) or len(set(ids))!=len(ids):raise ValueError("Select 1–20 different devices")
         rel=self.db.execute("SELECT * FROM agent_releases WHERE id=?",(body["release_id"],)).fetchone()
         if not rel or rel["key_fingerprint"]!=self.update_key_status():raise ValueError("Release is not signed by the active trusted key")
         self.wipe_stepup(p,body["password"],ip)
         now=int(time.time())
-        plans=[]
+        not_before=body.get("not_before",0)
+        if type(not_before) is not int or not_before<0 or (not_before and not now-60<=not_before<=now+MAX_DELAY):raise ValueError("Schedule must be within the next seven days")
+        start=max(now,not_before);expires=start+86400
+        plans=[];checked={}
         for aid in ids:
             zone=self.agent_zone(aid);self.require(p,zone,"update")
             row=self.db.execute("SELECT a.*,u.mode AS update_mode,u.version AS update_version,u.reported FROM agents a LEFT JOIN agent_update_reports u ON u.agent=a.id WHERE a.id=?",(aid,)).fetchone()
@@ -89,11 +94,13 @@ class UpdateManager:
             if version_tuple(row["update_version"])>=version_tuple(rel["version"]):raise ValueError("No downgrade or same-version reinstall")
             if self.db.execute("SELECT 1 FROM agent_rollouts WHERE agent=? AND status IN ('queued','downloaded','staged')",(aid,)).fetchone():raise ValueError("Device already has an active rollout")
             if self.db.execute("SELECT 1 FROM commands WHERE agent=? AND status IN ('queued','dispatched','running')",(aid,)).fetchone():raise ValueError("Response action in progress")
+            if zone not in checked:checked[zone]=earliest_allowed(self.current_windows(zone),start,expires)
+            if checked[zone] is None:raise ValueError("No matching maintenance window in the 24-hour rollout interval")
             plans.append((secrets.token_hex(16),aid,zone))
         for rid,aid,zone in plans:
-            self.db.execute("INSERT INTO agent_rollouts VALUES(?,?,?,?,?,?,?,'queued',?)",(rid,rel["id"],aid,zone,p["id"],now,now+86400,now))
-            self.audit(p["id"],aid,"agent_update_queued",rel["version"]+" "+rid,zone=zone)
-        return {"queued":len(plans)}
+            self.db.execute("INSERT INTO agent_rollouts(id,release_id,agent,zone_id,actor,created,expires,status,updated,not_before) VALUES(?,?,?,?,?,?,?,'queued',?,?)",(rid,rel["id"],aid,zone,p["id"],now,expires,now,start))
+            self.audit(p["id"],aid,"agent_update_queued",rel["version"]+" "+rid+" start="+str(start),zone=zone)
+        return {"queued":len(plans),"not_before":start,"expires":expires}
     def cancel_rollout(self,p,body):
         self.update_personal(p);self.expire_updates()
         if set(body)!={"id"} or not valid_id(body["id"]):raise ValueError("Invalid rollout")
@@ -124,11 +131,20 @@ class UpdateManager:
     def offer_update(self,aid,transport):
         if transport!="pq-hybrid":return None
         self.expire_updates()
-        r=self.db.execute("""SELECT r.*,v.version,u.mode,u.version AS installed,u.reported,a.isolation FROM agent_rollouts r
+        r=self.db.execute("""SELECT r.*,v.version,v.key_fingerprint,u.mode,u.version AS installed,u.reported,a.isolation FROM agent_rollouts r
           JOIN agent_releases v ON v.id=r.release_id JOIN agent_update_reports u ON u.agent=r.agent JOIN agents a ON a.id=r.agent
           WHERE r.agent=? AND r.status IN ('queued','downloaded','staged') AND r.zone_id=a.zone_id ORDER BY r.created LIMIT 1""",(aid,)).fetchone()
         if not r or not 0<=int(time.time())-r["reported"]<=90 or r["mode"] not in ("manual","automatic") or r["isolation"]!="normal" or version_tuple(r["installed"])>=version_tuple(r["version"]):return None
+        at=int(time.time())
+        actor={"id":r["actor"],"owner":r["actor"]=="owner"}
+        if "update" not in self.rights(actor,r["zone_id"]):
+            if r["status"]=="queued":
+                self.db.execute("UPDATE agent_rollouts SET status='cancelled',updated=? WHERE id=?",(at,r["id"]))
+                self.audit("system",aid,"agent_update_permission_revoked",r["id"],zone=r["zone_id"])
+            return None
+        if at<r["not_before"] or not window_deadline(self.current_windows(r["zone_id"]),at,r["expires"]):return None
         if self.db.execute("SELECT 1 FROM commands WHERE agent=? AND status IN ('queued','dispatched','running')",(aid,)).fetchone():return None
+        if r["key_fingerprint"]!=self.update_key_status():return None
         return {"assignment":r["id"],"release_id":r["release_id"],"version":r["version"],"expires":r["expires"]}
     def download_update(self,aid,body,transport):
         if transport!="pq-hybrid" or set(body)!={"assignment"} or not valid_id(body["assignment"]):raise Denied("Strict PQ update required")

@@ -8,6 +8,7 @@ from settings import Settings,active_network,endpoint_origin
 from connection_diagnostics import ConnectionDiagnostics,agent_summary,unavailable
 from health_monitor import HealthSettings,HealthMonitor
 from updates import UpdateManager
+from behavior import BehaviorAnalytics
 from agent_update import version_tuple
 from monitor import integrity_digest,VERSION as AGENT_VERSION
 from http.cookies import SimpleCookie,CookieError
@@ -54,7 +55,7 @@ def sanitize_diagnostics(value,transport):
         result["inventory"]={k:str(inv.get(k,""))[:100] for k in ("os","architecture","hostname","python")}
         result["inventory"].update({"cores":int(bounded_number(inv.get("cores"),4096) or 0),"uptime_seconds":bounded_number(inv.get("uptime_seconds"),1e9),"services":services,"sampled_at":int(bounded_number(inv.get("sampled_at"),1e10) or 0)})
     return result
-class Store(ZoneAccess,Accounts,Settings,HealthSettings,UpdateManager):
+class Store(ZoneAccess,Accounts,Settings,HealthSettings,UpdateManager,BehaviorAnalytics):
     def __init__(self,path,agents,update_key="/etc/vigilyn-xdr/agent-update-public.pem"):
         self.db=sqlite3.connect(path,check_same_thread=False)
         self.db.row_factory=sqlite3.Row; self.lock=threading.RLock(); self.agents=agents; self.update_key=pathlib.Path(update_key)
@@ -70,7 +71,7 @@ CREATE TABLE IF NOT EXISTS wipe_requests(id TEXT PRIMARY KEY, agent TEXT NOT NUL
 CREATE INDEX IF NOT EXISTS wipe_zone ON wipe_requests(zone_id,created);
 CREATE TABLE IF NOT EXISTS response_policy(id INTEGER PRIMARY KEY CHECK(id=1), wipe_mode TEXT NOT NULL DEFAULT 'dual');
 INSERT OR IGNORE INTO response_policy(id) VALUES(1);""")
-            self.migrate_access();self.migrate_accounts();self.migrate_settings();self.migrate_health();self.migrate_updates()
+            self.migrate_access();self.migrate_accounts();self.migrate_settings();self.migrate_health();self.migrate_updates();self.migrate_behavior()
             cols={r["name"] for r in self.db.execute("PRAGMA table_info(agents)")}
             for col,decl in (("remediation_auto","INTEGER NOT NULL DEFAULT 0"),("last_remediation_scan","INTEGER NOT NULL DEFAULT 0"),("last_remediation_result","TEXT NOT NULL DEFAULT ''")):
                 if col not in cols:self.db.execute(f"ALTER TABLE agents ADD COLUMN {col} {decl}")
@@ -286,9 +287,18 @@ INSERT OR IGNORE INTO response_policy(id) VALUES(1);""")
             if registered in ("Windows","Linux","macOS","Android") and report!=registered:raise ValueError("Agent-Plattform stimmt nicht mit Registrierung überein")
             self.agents[aid]["platform"]=report
             self.db.execute("UPDATE agents SET platform=?, last_seen=?, mode=?, isolation=?, auto_local=? WHERE id=?",(report,now(),mode,iso,int(body.get("auto_local") is True),aid))
+            diag=None
             if report!="Android":
                 diag=sanitize_diagnostics(body.get("diagnostics"),transport)
                 if diag:self.db.execute("INSERT INTO agent_diagnostics(agent,data) VALUES(?,?) ON CONFLICT(agent) DO UPDATE SET data=excluded.data",(aid,json.dumps(diag,ensure_ascii=True,allow_nan=False)))
+            elif transport!="pq-hybrid":
+                # Android compatibility preview reports only the application version; never inferred device capabilities.
+                version=body.get("agent_version")
+                try:version_tuple(version)
+                except ValueError:version=None
+                if version:
+                    d={"version":version,"transport":transport,"sampled_at":now(),"service_mode":False,"integrity":"unknown"}
+                    self.db.execute("INSERT INTO agent_diagnostics(agent,data) VALUES(?,?) ON CONFLICT(agent) DO UPDATE SET data=excluded.data",(aid,json.dumps(d)))
             self.update_report(aid,body.get("update"),transport,report)
             if isinstance(body.get("result"),dict):
                 a=body["result"]; cid=str(a.get("id",""))[:64]
@@ -304,12 +314,17 @@ INSERT OR IGNORE INTO response_policy(id) VALUES(1);""")
                         if status in ("scan_detected","quarantine_reported"):
                             evt={"timestamp":ts(),"source":"endpoint","asset":aid,"actor":"local_scanner","action":status,"message":str(a.get("detail",""))[:400],"bytes":0,"count":1,"indicators":["malware_detected"] if status=="scan_detected" else ["quarantine_reported"],"baseline":False,"id":secrets.token_hex(8)}
                             self.db.execute("INSERT INTO events(agent,received,data,zone_id) VALUES(?,?,?,?)",(aid,now(),json.dumps(evt),cmdrow["zone_id"]))
+            observed=[]
             for x in body.get("events",[])[:100] if isinstance(body.get("events"),list) else []:
                 e=valid_event(x)
                 if e:
                     # Agent association is server-assigned. Never trust a log to name a response target.
-                    e["asset"]=aid; e["id"]=secrets.token_hex(8)
+                    e["asset"]=aid; e["id"]=secrets.token_hex(8);e["baseline"]=False
+                    if e["actor"]=="vigilyn_behavior":e["actor"]="local"
+                    e["indicators"]=[i for i in e["indicators"] if i!="behavior_deviation"]
+                    observed.append(e)
                     self.db.execute("INSERT INTO events(agent,received,data,zone_id) VALUES(?,?,?,?)",(aid,now(),json.dumps(e,ensure_ascii=True,allow_nan=False),zone))
+            if report!="Android":self.behavior_observe(aid,zone,diag,observed,transport)
             self.db.execute("DELETE FROM events WHERE seq NOT IN (SELECT seq FROM events ORDER BY seq DESC LIMIT 10000)")
             self.auto_check(aid)
             self.remediation_check(aid)
@@ -336,7 +351,7 @@ INSERT OR IGNORE INTO response_policy(id) VALUES(1);""")
             except ValueError:pass
 
 class Handler(http.server.BaseHTTPRequestHandler):
-    server_version="VigilynXDR/0.13"
+    server_version="VigilynXDR/0.14"
     def log_message(self,fmt,*args): print("%s %s"%(self.client_address[0],fmt%args),flush=True)
     def send_json(self,status,payload,cookie=None):
         b=json.dumps(payload,ensure_ascii=True,allow_nan=False).encode()
@@ -403,12 +418,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if getattr(self.server,"agent_only",False):return self.send_json(404,{"error":"Agent endpoint"})
         if path=="/api/mode":
             with self.server.store.lock:
-                return self.send_json(200,{"live":True,"version":"0.13","region":self.server.store.region(),"zones":True,"password_auth":True,"setup_required":self.server.store.account_setup_required(),"appearance":self.server.store.appearance(),"agent_setup":getattr(self.server,"agent_setup",None)})
+                return self.send_json(200,{"live":True,"version":"0.14","region":self.server.store.region(),"zones":True,"password_auth":True,"setup_required":self.server.store.account_setup_required(),"appearance":self.server.store.appearance(),"agent_setup":getattr(self.server,"agent_setup",None)})
         if path=="/api/auth/session":
             store=self.server.store
             with store.lock,store.db:
                 p=store.session_principal(self.session_token())
                 result={"session":store.session_info(p) if p else None,"setup_required":store.account_setup_required(),"appearance":store.appearance(p),"region":store.region()}
+            return self.send_json(200,result)
+        if path=="/api/admin/behavior":
+            store=self.server.store
+            with store.lock,store.db:
+                p=store.session_principal(self.session_token())
+                if not p:return self.send_json(401,{"error":"Authentication required"})
+                if p.get("must_change") or not p.get("csrf"):return self.send_json(403,{"error":"Personal account required"})
+                result=store.behavior_snapshot(p)
             return self.send_json(200,result)
         if path=="/api/admin/updates":
             store=self.server.store
@@ -455,7 +478,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if path.endswith("state") and p.get("owner") and p.get("csrf") and getattr(self.server,"health_monitor",None):
                     result["health_badge"]=store.health_badge()
             return self.send_json(200,result)
-        allowed={"/":"index.html","/index.html":"index.html","/style.css":"style.css","/engine.js":"engine.js","/app.js":"app.js","/response.js":"response.js","/manpoll-agent-kit.zip":"manpoll-agent-kit.zip","/installer.js":"installer.js","/zones.js":"zones.js","/clean.css":"clean.css","/appearance.css":"appearance.css","/design.css":"design.css","/locale.js":"locale.js","/settings.js":"settings.js","/updates.js":"updates.js","/settings.css":"settings.css","/demo.js":"demo.js","/installer-assets.json":"installer-assets.json","/launcher64.exe":"launcher64.exe","/launcherarm64.exe":"launcherarm64.exe"}
+        allowed={"/":"index.html","/index.html":"index.html","/style.css":"style.css","/engine.js":"engine.js","/app.js":"app.js","/response.js":"response.js","/manpoll-agent-kit.zip":"manpoll-agent-kit.zip","/installer.js":"installer.js","/zones.js":"zones.js","/clean.css":"clean.css","/appearance.css":"appearance.css","/design.css":"design.css","/locale.js":"locale.js","/settings.js":"settings.js","/updates.js":"updates.js","/behavior.js":"behavior.js","/settings.css":"settings.css","/demo.js":"demo.js","/installer-assets.json":"installer-assets.json","/launcher64.exe":"launcher64.exe","/launcherarm64.exe":"launcherarm64.exe"}
         if path not in allowed:return self.send_json(404,{"error":"Not found"})
         p=self.server.web/allowed[path]
         if not p.is_file():return self.send_json(404,{"error":"Not found"})
@@ -518,6 +541,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 elif op=="zone/rename":store.zone_rename(p,z,body.get("name"));result={"ok":True}
                 elif op=="zone/token":result=store.zone_rotate(p,z)
                 elif op=="zone/token/revoke":store.zone_disable(p,z);result={"ok":True}
+                elif op=="behavior/train":result=store.behavior_train(p,body,self.client_address[0])
+                elif op=="behavior/detail":
+                    if set(body)!={"agent"} or not isinstance(body["agent"],str):raise ValueError("Agent required")
+                    result=store.behavior_detail(p,body["agent"])
+                elif op=="updates/window":result=store.set_update_window(p,body,self.client_address[0])
                 elif op=="updates/import":result=store.import_release(p,body,self.client_address[0])
                 elif op=="updates/rollout":result=store.create_rollout(p,body,self.client_address[0])
                 elif op=="updates/cancel":result=store.cancel_rollout(p,body)

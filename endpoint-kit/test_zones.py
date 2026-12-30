@@ -55,6 +55,17 @@ class ZoneTests(unittest.TestCase):
         a=self.req("/api/agent/enroll",{"platform":"Linux","hostname":"test","zone_id":self.b["zone_id"]},e["token"])
         self.req("/api/agent/poll",{"platform":"Linux","mode":"dry_run","isolation":"normal","events":[{"source":"endpoint","action":"heartbeat"}]},a["token"],agent=a["agent_id"]);return a
     def state(self,t):return self.req("/api/admin/state",token=t)
+    def test_behavior_scope_and_schedule_personal_routes(self):
+        a,b=self.a["zone_id"],self.b["zone_id"]
+        aid=self.agent(a)["agent_id"];other=self.agent(b)["agent_id"]
+        viewer=self.user(a,["view"])["session"]
+        self.req("/api/admin/behavior",expect=401)
+        self.assertEqual([x["id"] for x in self.req("/api/admin/behavior",token=viewer)["devices"]],[aid])
+        self.assertEqual(self.post("behavior/detail",{"agent":aid},viewer)["agent"],aid)
+        self.post("behavior/detail",{"agent":other},viewer,403)
+        self.post("behavior/train",{"agent":aid,"source":"endpoint","minutes":30,"reviewed":True,"password":"x"},viewer,403)
+        self.post("updates/window",{"zone_id":a,"enabled":True,"weekdays":[0],"start":"09:00","duration":60,"password":"x"},viewer,403)
+        self.post("behavior/detail",{"agent":aid},dict(viewer,csrf="invalid"),403)
     def test_wipe_permission_and_doubly_authorized_handoff(self):
         a,b=self.a["zone_id"],self.b["zone_id"]
         agent=self.agent(a);aid=agent["agent_id"]

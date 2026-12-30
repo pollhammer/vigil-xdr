@@ -168,3 +168,7 @@ Die native Debian-Installation, APT-Paketupdates, echte Rollback-Unterbrechungen
 ## Agent-Updates ab 0.13.0
 
 Der Controller-Updatebefehl aktualisiert nicht automatisch die Endgeräte. Versionsverwaltung, separates Signaturvertrauen, lokale Linux-Freigabe und Testgruppen sind in [Agent-Updates](agent-updates.de.md) beschrieben.
+
+## Neuerungen ab 0.14.0
+
+Nach Controller-Update sind [Verhaltensanalyse](behavior.de.md) und [Wartungsfenster](agent-updates.de.md) verfügbar. Das Android-PQ-Testprofil dient ausschließlich der TLS-Prüfung; es ermöglicht noch keine Android-Registrierung am PQ-Endpunkt.

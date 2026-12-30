@@ -41,7 +41,7 @@ function zip(entries){
  let end=new Uint8Array(22),v=new DataView(end.buffer);v.setUint32(0,0x06054b50,true);v.setUint16(8,entries.length,true);v.setUint16(10,entries.length,true);v.setUint32(12,cdSize,true);v.setUint32(16,offset,true);return concat([...parts,...central,end])
 }
 async function buildDeb(config,assets){
- const control='Package: manpoll-agent\nVersion: 0.13.0\nSection: admin\nPriority: optional\nArchitecture: all\nDepends: python3 (>= 3.10), ca-certificates, adduser, systemd\nMaintainer: Vigilyn XDR <local@invalid>\nDescription: Vigilyn XDR authorized dry-run endpoint agent\n Automatic one-time enrollment and heartbeat; no active firewall changes.\n';
+ const control='Package: manpoll-agent\nVersion: 0.14.0\nSection: admin\nPriority: optional\nArchitecture: all\nDepends: python3 (>= 3.10), ca-certificates, adduser, systemd\nMaintainer: Vigilyn XDR <local@invalid>\nDescription: Vigilyn XDR authorized dry-run endpoint agent\n Automatic one-time enrollment and heartbeat; no active firewall changes.\n';
  let post=assets.postinst;
  if(!config.enrollment_token||!config.autostart)post=post.replace('systemctl enable --now manpoll-agent.service',"printf '%s\\n' 'Vigilyn: automatic start disabled; review endpoint configuration and run systemctl enable --now manpoll-agent.service when ready.'");
  const ct=tar([['./control',control],['./postinst',post,0o755],['./prerm',assets.prerm,0o755],['./postrm',assets.postrm,0o755]]);
@@ -78,7 +78,8 @@ const html=()=>`<div class="dialog-head"><div><h2 data-i18n="Gerät hinzufügen"
  <div>
  <div class="install-step"><h3 data-i18n="Betriebssystem">Betriebssystem</h3><div class="install-os-grid">
  ${[['windows','▦','Windows x64','.exe'],['windowsarm','▦','Windows ARM64','.exe'],['macos','◈','macOS','Installer .zip'],['ubuntu','◎','Ubuntu','.deb'],['debian','◈','Debian','.deb'],['android','▤','Android','Test-APK']].map(([id,ic,title,ext])=>`<button class="install-os ${os===id?'selected':''}" data-install-os="${id}" type="button" ${id==='android'&&ctx.connection?.pq_required?'disabled title="Android unterstützt PQ-TLS noch nicht"':''}><span class="install-os-icon">${ic}</span><strong>${title}</strong><small>${ext}</small></button>`).join('')}
- </div><div id="installOsHint" class="install-hint"></div><p class="install-muted"><a href="https://github.com/pollhammer/vigilyn-xdr/actions/workflows/android-apk.yml" target="_blank" rel="noopener noreferrer">Android Test-APK · GitHub Actions</a> · Kein PQ-TLS, nur Kompatibilitätstest.</p></div>
+ </div><div id="installOsHint" class="install-hint"></div><p class="install-muted"><a href="https://github.com/pollhammer/vigilyn-xdr/actions/workflows/android-apk.yml" target="_blank" rel="noopener noreferrer">Android Test-APK · GitHub Actions</a> · Nur Kompatibilitätsregistrierung.</p>
+ ${ctx.live&&ctx.connection?.pq_required&&ctx.connected?'<p class="install-muted"><a href="https://github.com/pollhammer/vigilyn-xdr/actions/workflows/android-pq-probe.yml" target="_blank" rel="noopener noreferrer">Android ARM64 PQ-Test-APK · GitHub Actions</a> · Nur TLS-Prüfung, keine Registrierung.</p><button class="button secondary" type="button" data-installer="pq-probe-profile">PQ-Testprofil ohne Token erstellen</button>':''}</div>
  <div class="install-step"><h3>Gerät zuordnen</h3><label class="field-label" for="installZone" data-i18n="Zone">Zone</label><select class="resp-field" id="installZone">${ctx.zoneTokenMode?'<option value="">Durch Zonentoken festgelegt</option>':(ctx.zones||[]).map(z=>`<option value="${esc(z.id)}" ${ctx.zone===z.id?'selected':''}>${esc(z.name)}</option>`).join('')}</select>
  <label class="field-label" for="installLabel" data-i18n="Gerätename">Gerätename</label><input id="installLabel" class="resp-field" maxlength="80" placeholder="z. B. MacBook-Buchhaltung" required autocomplete="off">
  ${ctx.zoneTokenMode?'<label class="field-label" for="installZoneCredential">Zonentoken zur einmaligen Registrierung</label><input id="installZoneCredential" class="resp-field" type="password" autocomplete="off" placeholder="mp_zone_…">':''}
@@ -113,7 +114,7 @@ async function generate(){
   if(targetPlatform==='Windows'){b=buildExe(c,a,launcher);name='manpoll-agent-windows-'+architecture+'.exe';format='application/octet-stream'}
   else if(target==='android'){b=enc.encode(JSON.stringify({controller:c.controller,ca_pem:c.ca_pem,enrollment_token:c.enrollment_token,pq_required:c.pq_required,dev_http:c.dev_http,preview_only:c.preview_only},null,2));name='vigilyn-android-profil.json';format='application/json'}
   else if(target==='macos'){b=buildMac(c,a);name='manpoll-agent-macos.zip';format='application/zip'}
-  else{b=await buildDeb(c,a);name='manpoll-agent-'+target+'_0.13.0_all.deb';format='application/vnd.debian.binary-package'}
+  else{b=await buildDeb(c,a);name='manpoll-agent-'+target+'_0.14.0_all.deb';format='application/vnd.debian.binary-package'}
   let hash='Nicht verfügbar';try{if(globalThis.crypto?.subtle)hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('')}catch{}
   if(!result.isConnected)throw Error('Fenster wurde geschlossen');
   downloadURL=URL.createObjectURL(new Blob([b],{type:format}));
@@ -135,6 +136,11 @@ function init(){
  document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
   if(b.dataset.installOs&&!generating){clearDownload();document.getElementById('installResult').textContent='';os=b.dataset.installOs;update();return}
   if(b.dataset.installer==='close'&&!generating){document.getElementById('installerDialog').close();return}
+  if(b.dataset.installer==='pq-probe-profile'&&!generating&&ctx.live&&ctx.connected&&ctx.connection?.pq_required&&ctx.connection.ca_pem){
+   clearDownload();const content=JSON.stringify({controller:controllerURL(ctx.connection.origin).origin,ca_pem:ctx.connection.ca_pem,pq_required:true},null,2);
+   downloadURL=URL.createObjectURL(new Blob([content],{type:'application/json'}));
+   document.getElementById('installResult').innerHTML='<div class="install-success"><strong>PQ-Testprofil bereit</strong><p>Nur Serveradresse und öffentliche CA. Kein Registrierungscode.</p><a class="button primary install-result-link" href="'+esc(downloadURL)+'" download="vigilyn-android-pq-testprofil.json">Jetzt herunterladen</a></div>';return
+  }
   if(b.dataset.installer==='download'){generate();return}
   if(b.dataset.enrollRevoke){if(confirm('Unbenutzten Enrollment-Token widerrufen?'))ctx.request('/api/admin/enrollment/revoke',{id:b.dataset.enrollRevoke}).then(()=>manage(ctx)).catch(e=>ctx.toast(e.message))}
  });

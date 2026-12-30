@@ -78,3 +78,11 @@ Für Android ist ein **eigener**, langfristig geschützter APK-Signaturschlüsse
 ## Grenzen
 
 Linux-Updater ist eine Laborvorschau. Die automatisierten Tests prüfen echte PQ-Signaturen, Autorisierung, falsche Pakete, atomaren Wechsel und simulierten Rückfall. Die native Installation und der tatsächliche systemd-Dienstwechsel auf frischen Debian-/Ubuntu-VMs, Stromausfall, Integrität unter lokalem Administratorangriff sowie Windows-/macOS-/Android-Updates müssen separat qualifiziert werden. Keine Produktivfreigabe. Agent-Dateien, die DB und die Konfiguration müssen gesichert werden.
+
+## 0.14: geplante Rollouts und Wartungsfenster
+
+Unter **Agent-Updates → Wartungsfenster** können Zonen-Administratoren mit vererbten Verwaltungs- und Update-Berechtigungen eine wöchentlich wiederkehrende Einschränkung je Zone einstellen. Alle übergeordneten Einschränkungen gelten zusätzlich, können also nicht von einer untergeordneten Zone aufgehoben werden. Ohne eigenes Fenster gilt die übergeordnete Beschränkung; ohne irgendeine Beschränkung ist ein ausdrücklich autorisierter Rollout jederzeit möglich.
+
+Wochentage, Beginn und Dauer sind in **UTC**, nicht in der Anzeigezeitzone. Fenster dauern 30 bis 720 Minuten und enden spätestens um UTC-Mitternacht. So sind Sommerzeitwechsel eindeutig. Im Rollout kann ein einmaliger frühester Start (UTC, höchstens sieben Tage im Voraus) gesetzt werden; der Auftrag gilt ab diesem Zeitpunkt 24 Stunden. Falls keine Überschneidung aller Fenster in dieser Zeit vorhanden ist, wird der Auftrag abgelehnt. Die Verlaufstabelle zeigt Zeitpunkte in der eingestellten Anzeigezeitzone.
+
+Vor dem Angebot werden das aktuelle Fenster, die lokale Freigabe, die Berechtigungen des ursprünglichen Auftraggebers, der aktuelle Signaturschlüssel, der Geräte- und Maßnahmenstatus erneut geprüft. Mindestens drei Minuten Restzeit müssen verfügbar sein. Keine neuen Angebote außerhalb der Fenster. Bereits erteilte, kurzlebige Freigaben können noch bis zu 75 Sekunden nach einer Änderung wirksam sein; bereits gestartete Installationen oder Rückfälle werden nicht mitten im Wechsel abgebrochen. Die Planung ist keine harte Echtzeitgarantie. Automatische globale Verteilung bleibt deaktiviert; jede Gruppe muss ausdrücklich ausgewählt und bestätigt werden.

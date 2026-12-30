@@ -1,0 +1,33 @@
+name: Vigilyn Windows and macOS agent checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'endpoint-kit/**'
+      - 'installer-src/windows*'
+      - 'installer-src/macos/**'
+      - '.github/workflows/desktop-agent-check.yml'
+      - 'VERSION'
+permissions:
+  contents: read
+jobs:
+  checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Compile desktop agent and installer source
+        run: python -m compileall -q endpoint-kit installer-src
+      - name: Read-only desktop smoke test (no service install or response)
+        working-directory: endpoint-kit
+        run: python test_desktop_smoke.py

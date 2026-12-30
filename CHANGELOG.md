@@ -2,6 +2,15 @@
 
 Versions below describe the source revision, not a production release or independent certification.
 
+## 0.14.0 — Reviewed behavior analytics and maintenance windows
+
+- Bounded per-device/per-zone minute-level resource and AI activity metadata, robust frozen median/MAD profiles trained only after a personal, authorized review; structured indicator minutes excluded.
+- Explanatory trends, independent source status and deduplicated findings in incident stream; no automatic response from deviation score, no self-asserted live baseline training.
+- One-time planned rollouts up to seven days ahead, weekly UTC maintenance restrictions inherited from ancestors, fresh grant and signing-key checks.
+- Native Android ARM64 TLS-only probe, pinned OpenSSL 3.5.10, strict hybrid and certificate/hostname checks; separate debug APK workflow and token-free profile. Android enrollment/background monitoring still outstanding.
+- Dedicated gated Android compatibility signing workflow and Windows/macOS read-only smoke CI. No native desktop remote update execution or production signing.
+- Synthetic numeric benchmark report (not real-world attack detection), expanded authorization, policy and regression tests.
+
 ## 0.13.0 — Controlled agent updates (preview)
 
 - Zone-scoped endpoint version inventory and distinct update permission, password-confirmed rollout to up to 20 explicitly chosen devices.

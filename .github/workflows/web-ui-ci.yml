@@ -1,0 +1,40 @@
+name: Vigilyn dashboard browser checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'dist/**'
+      - 'endpoint-kit/**'
+      - 'tests/**'
+      - '.github/workflows/web-ui-ci.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Existing dashboard logic tests
+        run: node tests/frontend.cjs
+      - name: Install browser test dependency
+        run: npm install --no-save --ignore-scripts playwright@1.57.0
+      - name: Real browser against authorized loopback fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          if command -v google-chrome >/dev/null; then
+            export CHROMIUM="$(command -v google-chrome)"
+          else
+            npx playwright install --with-deps chromium
+          fi
+          python tests/behavior-browser-fixture.py

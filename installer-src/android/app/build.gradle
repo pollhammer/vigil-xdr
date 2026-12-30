@@ -6,9 +6,17 @@ android {
         applicationId 'com.manpoll.agent'
         minSdk 26
         targetSdk 35
-        versionCode 1300
-        versionName '0.13.0'
+        versionCode 1400
+        versionName '0.14.0'
     }
 }
 
 dependencies { testImplementation 'junit:junit:4.13.2' }
+
+// The separate PQ probe workflow supplies the reviewed ARM64 library and its license.
+// Never fall back to a classical handshake for the PQ probe itself.
+if (project.hasProperty('pqProbeLibs')) {
+    android.sourceSets.main.jniLibs.srcDir(project.property('pqProbeLibs'))
+    android.defaultConfig.ndk.abiFilters 'arm64-v8a'
+    android.buildTypes.debug.applicationIdSuffix '.pqprobe'
+}

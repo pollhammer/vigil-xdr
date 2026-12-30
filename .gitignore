@@ -17,3 +17,5 @@ installer-src/android/output/
 *.apk
 *.jks
 *.keystore
+
+node_modules/
