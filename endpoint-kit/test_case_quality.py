@@ -8,7 +8,7 @@ from access import OWNER,Denied
 from investigation import explain_case
 from agent_readiness import readiness
 from monitor import VERSION,integrity_digest
-from controller import sanitize_diagnostics
+from controller import Handler,sanitize_diagnostics
 
 class CaseQualityTests(unittest.TestCase):
     setUp=fixtures.DetectionTests.setUp
@@ -46,6 +46,56 @@ class CaseQualityTests(unittest.TestCase):
             with self.assertRaises(Denied):self.details(c["id"],self.viewer)
         self.assertEqual(self.s.db.execute("SELECT count(*) FROM commands").fetchone()[0],0)
         self.assertEqual(self.s.db.execute("SELECT count(*) FROM audit WHERE action='detection_case_review'").fetchone()[0],1)
+    def test_triage_scope_before_pagination_and_literal_search(self):
+        t=int(time.time())
+        branch=self.s.zone_create(OWNER,"root","Branch")["zone_id"]
+        child=self.s.zone_create(OWNER,branch,"Child")["zone_id"]
+        self.s.move_agent(OWNER,"b",branch)
+        with self.s.db:
+            # Enough newer root cases to hide the branch on the old globally limited list.
+            for i in range(310):
+                self.s.db.execute("INSERT INTO detection_cases(id,agent,zone_id,first_at,last_at,risk,total) VALUES(?,?,?,?,?,?,?)",(f"{i:024x}","a","root",t+i,t+i,80,1))
+            for i in range(55):
+                self.s.db.execute("INSERT INTO detection_cases(id,agent,zone_id,first_at,last_at,risk,total,status) VALUES(?,?,?,?,?,?,?,?)",(f"{1000+i:024x}","b",branch,t-1000+i,t-1000+i,90 if i==0 else 60,2,"closed" if i==1 else "open"))
+            self.s.db.execute("INSERT INTO detection_reviews VALUES(?,?,?,?,?)",(f"{1002:024x}","benign",2,t,"owner"))
+            self.s.db.execute("INSERT INTO detection_reviews VALUES(?,?,?,?,?)",(f"{1003:024x}","benign",1,t,"owner"))
+            self.s.db.execute("INSERT INTO detection_cases(id,agent,zone_id,first_at,last_at,risk,total) VALUES(?,?,?,?,?,?,?)",(f"{2000:024x}","b",child,t-500,t-500,30,1))
+        result=self.s.detection_snapshot(self.owner,zone=branch)
+        self.assertEqual((result["total"],result["page"],result["pages"],len(result["cases"])),(55,1,2,50))
+        self.assertEqual(result["summary"],{"retained":55,"active":54,"priority":1,"pending":53,"unreviewed":52,"outdated":1,"lab":0})
+        second=self.s.detection_snapshot(self.owner,zone=branch,page=2)
+        self.assertEqual(len(second["cases"]),5)
+        self.assertFalse({x["id"] for x in result["cases"]}&{x["id"] for x in second["cases"]})
+        self.assertEqual(self.s.detection_snapshot(self.owner,zone=branch,page=99)["page"],2)
+        self.assertEqual(self.s.detection_snapshot(self.owner,zone=branch,subtree=True)["total"],56)
+        self.assertEqual(self.s.detection_snapshot(self.owner,zone=branch,status="active",review="pending")["total"],53)
+        self.assertEqual(self.s.detection_snapshot(self.owner,zone=branch,review="outdated")["total"],1)
+        self.assertEqual(self.s.detection_snapshot(self.owner,zone=branch,status="priority")["total"],1)
+        self.assertEqual(self.s.detection_snapshot(self.owner,zone=branch,sort="priority")["cases"][0]["id"],f"{1000:024x}")
+        self.assertEqual(self.s.detection_snapshot(self.owner,zone=branch,sort="oldest")["cases"][0]["id"],f"{1000:024x}")
+        self.assertEqual(self.s.detection_snapshot(self.owner,zone=branch,query="B")["total"],55)
+        self.assertEqual(self.s.detection_snapshot(self.owner,zone=branch,query="%_")["total"],0)
+        with self.s.db:
+            self.s.move_agent(OWNER,"b",child)
+            self.s.db.execute("UPDATE agents SET label='New-Confidential-Label' WHERE id='b'")
+        with patch.object(self.s,"rights",side_effect=lambda p,zone,*a,**kw:{"view"} if zone==branch else set()):
+            scoped=self.s.detection_snapshot(self.viewer,zone=branch,subtree=True)
+            self.assertEqual(scoped["total"],55)
+            self.assertTrue(all(c["label"]=="b" and not c["can_respond"] for c in scoped["cases"]))
+            self.assertEqual(self.s.detection_snapshot(self.viewer,query="New-Confidential-Label")["total"],0)
+            self.assertEqual(scoped["device_risks"],[])
+            with self.assertRaises(Denied):self.s.detection_snapshot(self.viewer,zone=child)
+        for bad in ({"status":"bad"},{"review":"bad"},{"sort":"bad"},{"query":"a"*121},{"query":"a\n"},{"page":0},{"page":101},{"page":True},{"subtree":"1"}):
+            with self.subTest(bad=bad),self.assertRaises(ValueError):self.s.detection_snapshot(self.owner,**bad)
+        self.assertEqual(self.s.db.execute("SELECT count(*) FROM commands").fetchone()[0],0)
+    def test_triage_search_not_logged(self):
+        handler=object.__new__(Handler)
+        handler.path="/api/admin/detection?query=Confidential-Device-Label"
+        handler.command="GET";handler.request_version="HTTP/1.1"
+        with patch.object(handler,"log_message") as logged:
+            handler.log_request(200,100)
+            self.assertNotIn("Confidential-Device-Label",str(logged.call_args))
+            self.assertIn("/api/admin/detection",str(logged.call_args))
     def test_case_local_correlations_and_decisions(self):
         t=int(time.time())
         # Blocked attempt and separate endpoint/network signals do not imply an actual transfer.

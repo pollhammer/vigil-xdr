@@ -6,7 +6,7 @@
 
 **Self-hosted endpoint visibility, detection and controlled response**
 
-[![Version](https://img.shields.io/badge/version-0.22.0-176c65)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.23.0-176c65)](CHANGELOG.md)
 ![Debian](https://img.shields.io/badge/server-Debian-A81D33?logo=debian&logoColor=white)
 ![Hybrid TLS](https://img.shields.io/badge/agent-hybrid%20PQ%20TLS-176c65)
 ![Preview](https://img.shields.io/badge/status-research%20preview-b7791f)
@@ -32,7 +32,7 @@ Vigilyn XDR brings endpoint telemetry, security investigations, hierarchical zon
 | Secure transport | Separate local CAs; agent TLS 1.3 with hybrid X25519MLKEM768 and ML-DSA-65 server certificates |
 | Maintenance | Debian systemd installation, guarded updates and Linux signed-candidate verification with opt-in rollouts |
 
-**0.22 highlights:** searchable rules and scoped case-review metrics, nearest evidence relationships, explicit gateway decision summaries, agent diagnostic freshness and exact-source checks for unsigned release candidates.
+**0.23 highlights:** scoped case triage before pagination, review-priority queue, literal device/case search, bounded sorting and retained-case counters; existing evidence, response permissions and review semantics remain unchanged.
 
 [Detection & quality guide (DE)](docs/quality.de.md) · [Monitoring & inventory (DE)](docs/monitoring.de.md) · [Agent updates (DE)](docs/agent-updates.de.md)
 

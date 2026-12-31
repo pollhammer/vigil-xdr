@@ -375,8 +375,13 @@ INSERT OR IGNORE INTO response_policy(id) VALUES(1);""")
             except ValueError:pass
 
 class Handler(http.server.BaseHTTPRequestHandler):
-    server_version="VigilynXDR/0.22"
+    server_version="VigilynXDR/0.23"
     def log_message(self,fmt,*args): print("%s %s"%(self.client_address[0],fmt%args),flush=True)
+    def log_request(self,code="-",size="-"):
+        # A triage search may contain device labels; keep search text out of access logs.
+        if self.path.partition("?")[0]=="/api/admin/detection":
+            self.log_message('"%s /api/admin/detection %s" %s %s',self.command,self.request_version,str(code),str(size))
+        else:super().log_request(code,size)
     def send_json(self,status,payload,cookie=None):
         b=json.dumps(payload,ensure_ascii=True,allow_nan=False).encode()
         self.send_response(status);self.send_header("Content-Type","application/json");self.send_header("Content-Length",str(len(b)));self.send_header("Cache-Control","no-store");self.send_header("X-Content-Type-Options","nosniff");
@@ -442,7 +447,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if getattr(self.server,"agent_only",False):return self.send_json(404,{"error":"Agent endpoint"})
         if path=="/api/mode":
             with self.server.store.lock:
-                return self.send_json(200,{"live":True,"version":"0.22","region":self.server.store.region(),"zones":True,"password_auth":True,"setup_required":self.server.store.account_setup_required(),"appearance":self.server.store.appearance(),"agent_setup":getattr(self.server,"agent_setup",None)})
+                return self.send_json(200,{"live":True,"version":"0.23","region":self.server.store.region(),"zones":True,"password_auth":True,"setup_required":self.server.store.account_setup_required(),"appearance":self.server.store.appearance(),"agent_setup":getattr(self.server,"agent_setup",None)})
         if path=="/api/auth/session":
             store=self.server.store
             with store.lock,store.db:
@@ -485,7 +490,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 p=store.session_principal(self.session_token())
                 if not p:return self.send_json(401,{"error":"Authentication required"})
                 if p.get("must_change") or not p.get("csrf"):return self.send_json(403,{"error":"Personal account required"})
-                result=store.detection_snapshot(p)
+                try:
+                    q=urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query,keep_blank_values=True,max_num_fields=7)
+                    if set(q)-{"zone","subtree","status","review","query","sort","page"} or any(len(v)!=1 for v in q.values()):raise ValueError("Invalid case filter")
+                    if q.get("subtree",["0"])[0] not in ("0","1") or not q.get("page",["1"])[0].isascii() or not q.get("page",["1"])[0].isdigit() or len(q.get("page",["1"])[0])>3:raise ValueError("Invalid case filter")
+                    result=store.detection_snapshot(p,zone=q.get("zone",["all"])[0],subtree=q.get("subtree",["0"])[0]=="1",status=q.get("status",["all"])[0],review=q.get("review",["all"])[0],query=q.get("query",[""])[0],sort=q.get("sort",["recent"])[0],page=int(q.get("page",["1"])[0]))
+                except Denied:return self.send_json(403,{"error":"Zone unavailable"})
+                except ValueError:return self.send_json(400,{"error":"Invalid case filter"})
             return self.send_json(200,result)
         if path=="/api/admin/behavior":
             store=self.server.store

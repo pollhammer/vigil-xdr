@@ -7,7 +7,11 @@ from datetime import datetime,timezone
 from access import Denied
 from investigation import analyze,explain_case
 
-ENGINE_VERSION="1.3"
+ENGINE_VERSION="1.4"
+CASE_PAGE_SIZE=50
+CASE_STATUSES=("all","active","priority","open","investigating","closed","lab")
+CASE_REVIEWS=("all","pending","unreviewed","outdated","current")
+CASE_SORTS=("recent","priority","oldest")
 WINDOW=1800
 DEDUP=120
 MAX_CASES=5000
@@ -193,23 +197,54 @@ class DetectionEngine:
             LEFT JOIN detection_reviews r ON r.case_id=c.id
             WHERE c.zone_id IN ("""+ph+") GROUP BY c.zone_id,f.rule_id"
         return [dict(r) for r in self.db.execute(sql,list(zones))]
-    def detection_snapshot(self,p):
+    def detection_snapshot(self,p,zone="all",subtree=False,status="all",review="all",query="",sort="recent",page=1):
+        """Triage over retained cases only. Apply authorization and zone scope before filtering/pages."""
         self.detection_personal(p)
-        zones={z["id"]:z for z in self.zone_tree(p)}
+        if (status not in CASE_STATUSES or review not in CASE_REVIEWS or sort not in CASE_SORTS
+                or not isinstance(query,str) or len(query)>120 or any(ord(c)<32 for c in query)
+                or type(page) is not int or not 1<=page<=(MAX_CASES+CASE_PAGE_SIZE-1)//CASE_PAGE_SIZE
+                or type(subtree) is not bool):
+            raise ValueError("Invalid case filter")
+        selected=set(self.dashboard_scope(p,zone,subtree))
+        zones={z["id"]:z for z in self.zone_tree(p) if z["id"] in selected}
         cases=[]
+        summary={"retained":0,"active":0,"priority":0,"pending":0,"unreviewed":0,"outdated":0,"lab":0}
+        term=query.strip().casefold()
         if zones:
-            query="SELECT c.*,a.label, a.zone_id AS current_zone FROM detection_cases c LEFT JOIN agents a ON a.id=c.agent WHERE c.zone_id IN ("+",".join("?" for _ in zones)+") ORDER BY c.last_at DESC,c.id LIMIT 300"
-            for c in self.db.execute(query,list(zones)):
-                v=dict(c);current=v.pop("current_zone")
-                v["can_respond"]=current==v["zone_id"] and "respond" in zones[v["zone_id"]]["perms"]
-                v["can_review"]="respond" in zones[v["zone_id"]]["perms"]
-                # Device labels can change after a move; do not leak the new label from another zone.
-                if current!=v["zone_id"]:v["label"]=v["agent"]
-                v.pop("status_actor",None)
-                v["review"]=self.detection_review_summary(c)
-                cases.append(v)
+            # Include the latest review in the same read. Retention already limits this to MAX_CASES.
+            q="""SELECT c.*,a.label,a.zone_id AS current_zone,r.verdict AS review_verdict,
+                r.observed_total AS review_total,r.reviewed_at FROM detection_cases c
+                LEFT JOIN agents a ON a.id=c.agent LEFT JOIN detection_reviews r ON r.case_id=c.id
+                WHERE c.zone_id IN ("""+",".join("?" for _ in zones)+") ORDER BY c.last_at DESC,c.id"
+            for row in self.db.execute(q,list(zones)):
+                c=dict(row);current=c.pop("current_zone");verdict=c.pop("review_verdict");observed=c.pop("review_total");reviewed_at=c.pop("reviewed_at")
+                c.pop("status_actor",None)
+                c["can_review"]="respond" in zones[c["zone_id"]]["perms"]
+                c["can_respond"]=current==c["zone_id"] and c["can_review"]
+                # Historical cases must never expose or MATCH a label from the agent's new zone.
+                if current!=c["zone_id"]:c["label"]=c["agent"]
+                state="unreviewed" if verdict is None else "current" if observed==c["total"] else "outdated"
+                c["review"]={"verdict":verdict,"state":state,"reviewed_at":reviewed_at}
+                lab=c["risk"]<50;active=not lab and c["status"]!="closed"
+                summary["retained"]+=1
+                if lab:summary["lab"]+=1
+                if active:
+                    summary["active"]+=1
+                    if c["risk"]>=75:summary["priority"]+=1
+                    if state in ("unreviewed","outdated"):
+                        summary["pending"]+=1;summary[state]+=1
+                if status!="all" and not (lab if status=="lab" else active if status=="active" else active and c["risk"]>=75 if status=="priority" else not lab and c["status"]==status):continue
+                if review!="all" and (lab or not (state in ("unreviewed","outdated") if review=="pending" else review==state)):continue
+                if term and not any(term in str(value or "").casefold() for value in (c["id"],c["agent"],c["label"])):continue
+                cases.append(c)
+        if sort=="priority":cases.sort(key=lambda c:(-c["risk"],-c["last_at"],c["id"]))
+        elif sort=="oldest":cases.sort(key=lambda c:(c["last_at"],c["id"]))
+        total=len(cases);pages=max(1,(total+CASE_PAGE_SIZE-1)//CASE_PAGE_SIZE);page=min(page,pages)
         at=int(time.time())
-        return {"version":ENGINE_VERSION,"cases":cases,"device_risks":self.risk_inventory(p,at),"rules":catalog(),"rule_stats":self.detection_rule_stats(zones),"limit":300,"transport":"pq-hybrid","now":at}
+        return {"version":ENGINE_VERSION,"cases":cases[(page-1)*CASE_PAGE_SIZE:page*CASE_PAGE_SIZE],
+                "device_risks":[d for d in self.risk_inventory(p,at) if d["zone_id"] in zones],
+                "rules":catalog(),"rule_stats":self.detection_rule_stats(zones),"limit":CASE_PAGE_SIZE,
+                "summary":summary,"total":total,"page":page,"pages":pages,"scope":list(zones),"transport":"pq-hybrid","now":at}
     def detection_case(self,p,cid):
         self.detection_personal(p)
         if not isinstance(cid,str) or len(cid)!=24:raise ValueError("Case ID required")

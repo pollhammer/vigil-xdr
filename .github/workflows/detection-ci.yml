@@ -7,6 +7,12 @@ on:
       - 'endpoint-kit/**'
       - 'scripts/detection-lab.py'
       - '.github/workflows/detection-ci.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'endpoint-kit/**'
+      - 'scripts/detection-lab.py'
+      - '.github/workflows/detection-ci.yml'
 permissions:
   contents: read
 jobs:

@@ -8,6 +8,13 @@ on:
       - 'endpoint-kit/**'
       - 'tests/**'
       - '.github/workflows/web-ui-ci.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'dist/**'
+      - 'endpoint-kit/**'
+      - 'tests/**'
+      - '.github/workflows/web-ui-ci.yml'
 permissions:
   contents: read
 jobs:

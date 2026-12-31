@@ -195,6 +195,10 @@ Collector-Profile sind separat von Agenten und ausschließlich für Telemetrie g
 
 Das Sicherheitscenter, optionale KEV-Aktualisierung, Berichte und den lokalen Syslog-Receiver beschreibt [Sicherheitscenter](security-center.de.md). Bestehende Installationen behalten ihre Zonen und Daten; neue Aufgaben sind deaktiviert.
 
+## Neuerungen ab 0.23.0
+
+Die Vorfall-Triage bietet serverseitig zonenbegrenzte Suche, Status-/Review-Filter, Sortierung, Seiten und Kennzahlen über gespeicherte Fälle. Bestehende Daten und Berechtigungen bleiben unverändert; keine zusätzlichen automatischen Aktionen. Siehe [Vorfall-Triage](quality.de.md#vorfall-triage-023).
+
 ## Neuerungen ab 0.22.0
 
 - Regelkatalog, nachvollziehbare zeitliche Bezüge von Befunden und dokumentierte Fallbewertungen.

@@ -18,7 +18,7 @@ def parse_catalog(raw):
 def fetch():
     ctx=ssl.create_default_context();ctx.minimum_version=ssl.TLSVersion.TLSv1_2
     opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect(),urllib.request.HTTPSHandler(context=ctx))
-    with opener.open(urllib.request.Request(URL,headers={"Accept":"application/json","User-Agent":"Vigilyn-XDR/0.22"}),timeout=15) as response:
+    with opener.open(urllib.request.Request(URL,headers={"Accept":"application/json","User-Agent":"Vigilyn-XDR/0.23"}),timeout=15) as response:
         raw=response.read(MAX_BYTES+1)
     if len(raw)>MAX_BYTES:raise ValueError("Catalog size")
     return parse_catalog(raw)

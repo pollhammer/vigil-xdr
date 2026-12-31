@@ -657,6 +657,23 @@ Auslastung & Prozesse|Resources & processes|Recursos y procesos|Ressources et pr
 Lokaler Scanner|Local scanner|Escáner local|Scanner local|Yerel tarayıcı|Локальный сканер|Lokalni skener
 Nicht gemeldet|Not reported|No informado|Non signalé|Bildirilmedi|Не сообщено|Nije prijavljeno
 Prüfen|Check|Revisar|Vérifier|Kontrol et|Проверить|Proveri`);
+
+ add(`Vorfall-Triage|Case triage|Triaje de casos|Tri des incidents|Vaka triyajı|Сортировка инцидентов|Trijaža slučajeva
+Gespeicherte Fälle in der ausgewählten Zone; Labortests sind separat gezählt.|Retained cases in the selected zone; lab tests are counted separately.|Casos guardados en la zona seleccionada; las pruebas de laboratorio se cuentan por separado.|Incidents conservés dans la zone sélectionnée ; les tests de laboratoire sont comptés séparément.|Seçili bölgedeki saklanan vakalar; laboratuvar testleri ayrı sayılır.|Сохранённые случаи в выбранной зоне; лабораторные тесты считаются отдельно.|Sačuvani slučajevi u izabranoj zoni; laboratorijski testovi se broje odvojeno.
+Hohe Priorität|High priority|Prioridad alta|Priorité élevée|Yüksek öncelik|Высокий приоритет|Visok prioritet
+Prüfung ausstehend|Review pending|Revisión pendiente|Examen en attente|İnceleme bekliyor|Ожидает проверки|Čeka proveru
+Fall suchen|Search cases|Buscar casos|Rechercher des incidents|Vaka ara|Поиск случаев|Pretraži slučajeve
+Gerät oder Fall-ID|Device or case ID|Dispositivo o ID de caso|Appareil ou ID d’incident|Cihaz veya vaka kimliği|Устройство или ID случая|Uređaj ili ID slučaja
+Alle Bewertungen|All reviews|Todas las revisiones|Toutes les évaluations|Tüm incelemeler|Все оценки|Sve procene
+Aktuell bewertet|Current review|Revisión actual|Évaluation à jour|Güncel inceleme|Актуальная оценка|Aktuelna procena
+Sortierung|Sort order|Orden|Ordre de tri|Sıralama|Сортировка|Redosled
+Neueste zuerst|Newest first|Más recientes primero|Les plus récents d’abord|En yeni önce|Сначала новые|Najnovije prvo
+Höchstes Risiko zuerst|Highest risk first|Mayor riesgo primero|Risque le plus élevé d’abord|En yüksek risk önce|Сначала наибольший риск|Najviši rizik prvo
+Älteste zuerst|Oldest first|Más antiguos primero|Les plus anciens d’abord|En eski önce|Сначала старые|Najstarije prvo
+Passende Fälle|Matching cases|Casos coincidentes|Incidents correspondants|Eşleşen vakalar|Подходящие случаи|Odgovarajući slučajevi
+Suchen|Search|Buscar|Rechercher|Ara|Поиск|Pretraži
+Zurücksetzen|Reset|Restablecer|Réinitialiser|Sıfırla|Сбросить|Poništi
+Seite|Page|Página|Page|Sayfa|Страница|Stranica`);
  function setRegion(r){if(r&&languages.some(x=>x[0]===r.language)&&countries.includes(r.country)){region={...defaults,...r};apply()}}
  function setPersonal(v){personal=languages.some(x=>x[0]===v)?v:'';try{localStorage.setItem('vigilyn-language',personal)}catch{}apply()}
  function options(value,includeDefault=false){return (includeDefault?'<option value="" '+(!value?'selected':'')+'>'+h('Systemsprache verwenden')+'</option>':'')+languages.map(([id,f,label])=>'<option value="'+id+'" '+(value===id?'selected':'')+'>'+f+' '+escape(label)+'</option>').join('')}
