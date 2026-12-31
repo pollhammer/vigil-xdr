@@ -20,11 +20,11 @@ class SettingsTests(unittest.TestCase):
     def tearDown(self):
         self.server.shutdown();self.server.server_close();self.server.store.db.close();self.temp.cleanup()
     def request(self,path,body=None,session=None,admin=False,expect=200,csrf=True):
-        h={"Content-Type":"application/json","X-Vigilyn-Request":"1","Origin":self.url}
+        h={"Content-Type":"application/json","X-Vigil-Request":"1","Origin":self.url}
         if admin:h["Authorization"]="Bearer "+self.admin
         if session:
             h["Cookie"]=session["cookie"]
-            if csrf:h["X-Vigilyn-CSRF"]=session["csrf"]
+            if csrf:h["X-Vigil-CSRF"]=session["csrf"]
         r=urllib.request.Request(self.url+path,data=None if body is None else json.dumps(body).encode(),headers=h)
         try:
             with urllib.request.urlopen(r,timeout=10) as res:

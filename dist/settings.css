@@ -1,4 +1,4 @@
-/* Locale and system settings use the existing Vigilyn color tokens. */
+/* Locale and system settings use the existing Vigil color tokens. */
 .locale-selector{display:flex;align-items:center;gap:6px;min-width:0;padding:4px 8px;border:1px solid var(--border);border-radius:8px;background:var(--panel)}
 .locale-flag{font-size:19px;line-height:1}.locale-selector select{max-width:145px;background:transparent;color:var(--text);border:0;font:inherit;font-size:12px;padding:4px 0}
 .locale-selector select option{background:var(--panel);color:var(--text)}

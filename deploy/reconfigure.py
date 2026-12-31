@@ -3,10 +3,10 @@
 import argparse,fcntl,ipaddress,json,os,pathlib,re,secrets,shutil,stat,subprocess,tempfile,time
 from datetime import datetime,timezone
 
-ETC=pathlib.Path("/etc/vigilyn-xdr")
-APP=pathlib.Path("/opt/vigilyn-xdr")
-BACKUPS=pathlib.Path("/var/backups/vigilyn-xdr")
-SERVICE="vigilyn-xdr.service"
+ETC=pathlib.Path("/etc/vigil-xdr")
+APP=pathlib.Path("/opt/vigil-xdr")
+BACKUPS=pathlib.Path("/var/backups/vigil-xdr")
+SERVICE="vigil-xdr.service"
 
 def run(*args,**kw):return subprocess.run(list(map(str,args)),check=True,timeout=60,**kw)
 
@@ -58,14 +58,14 @@ def health():
     for _ in range(20):
         try:
             run("systemctl","is-active","--quiet",SERVICE,capture_output=True)
-            run("runuser","-u","vigilyn","--","env","OPENSSL_CONF="+str(ETC/"pki/pq-openssl.cnf"),"/usr/bin/python3",APP/"deploy/healthcheck.py",ETC,capture_output=True)
+            run("runuser","-u","vigil","--","env","OPENSSL_CONF="+str(ETC/"pki/pq-openssl.cnf"),"/usr/bin/python3",APP/"deploy/healthcheck.py",ETC,capture_output=True)
             return True
         except (subprocess.SubprocessError,OSError):time.sleep(1)
     return False
 
 def secure_permissions(directory):
     import grp
-    gid=grp.getgrnam("vigilyn").gr_gid
+    gid=grp.getgrnam("vigil").gr_gid
     directory.chmod(0o750);os.chown(directory,0,gid)
     for f in directory.iterdir():
         if not f.is_file() or f.is_symlink():raise ValueError("Unexpected PKI file")
@@ -73,13 +73,13 @@ def secure_permissions(directory):
         os.chown(f,0,gid if shared else 0);f.chmod(0o640 if shared else 0o600)
 
 def main():
-    p=argparse.ArgumentParser(description="Apply reviewed Vigilyn endpoint settings; keeps prior certificate names and trust anchors.")
+    p=argparse.ArgumentParser(description="Apply reviewed Vigil endpoint settings; keeps prior certificate names and trust anchors.")
     p.add_argument("--host");p.add_argument("--bind");p.add_argument("--public-dashboard-port",type=int)
     p.add_argument("--public-agent-port",type=int);p.add_argument("--renew",action="store_true");p.add_argument("--yes",action="store_true")
     a=p.parse_args()
     if os.geteuid()!=0:raise SystemExit("Run as administrator using sudo.")
     os.environ["PATH"]="/usr/sbin:/usr/bin:/sbin:/bin";os.umask(0o077)
-    with open("/run/lock/vigilyn-xdr.lock","a") as lock:
+    with open("/run/lock/vigil-xdr.lock","a") as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         current=ETC/"pki";env=ETC/"server.env"
         m=json.loads((current/"manifest.json").read_text());old_env=env.read_text()

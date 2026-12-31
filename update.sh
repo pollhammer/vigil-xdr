@@ -2,9 +2,9 @@
 set -Eeuo pipefail
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 # The installed updater and its helpers are root-owned and deliberately not replaced by fetched app code.
-LIB=/opt/vigilyn-xdr/deploy/common.sh
+LIB=/opt/vigil-xdr/deploy/common.sh
 if [[ ${1:-} == --help || ${1:-} == -h ]]; then
-  printf '%s\n' 'sudo update [--yes] [--autoremove] [--host-only]' 'APT-Paketupdates, Vigilyn-Update mit Backup und TLS-Startprüfung, apt autoclean.' '--autoremove: zusätzlich nicht mehr benötigte Debian-Pakete entfernen (vorher Liste prüfen).' '--host-only: nur Debian aktualisieren; keine Vigilyn-Release-Abfrage.'
+  printf '%s\n' 'sudo update [--yes] [--autoremove] [--host-only]' 'APT-Paketupdates, Vigil-Update mit Backup und TLS-Startprüfung, apt autoclean.' '--autoremove: zusätzlich nicht mehr benötigte Debian-Pakete entfernen (vorher Liste prüfen).' '--host-only: nur Debian aktualisieren; keine Vigil-Release-Abfrage.'
   exit 0
 fi
 [[ -r $LIB ]] || { echo "Bitte install.sh zuerst ausführen."; exit 1; }
@@ -12,7 +12,7 @@ source "$LIB"
 root_only; check_debian; lock_deploy
 YES=0 AUTO=0 HOST_ONLY=0
 for arg in "$@"; do case "$arg" in --yes) YES=1;; --autoremove) AUTO=1;; --host-only) HOST_ONLY=1;; *) fail "Unbekannte Option: $arg";; esac; done
-[[ -L $APP/current && -f $ETC/controller.json ]] || fail "Vigilyn ist nicht vollständig installiert."
+[[ -L $APP/current && -f $ETC/controller.json ]] || fail "Vigil ist nicht vollständig installiert."
 old=$(readlink -f "$APP/current")
 [[ $old == "$APP/releases/"* ]] || fail "Unerwarteter Release-Pfad."
 new=$old
@@ -29,7 +29,7 @@ if (( ! HOST_ONLY )); then
   new="$APP/releases/$rev"
   [[ $new == "$old" ]] || stage_git "$rev"
 fi
-log "Debian-Paketupdate und ggf. Vigilyn-Wechsel auf ${new##*/}. Kein Distributionswechsel; kein automatischer Neustart."
+log "Debian-Paketupdate und ggf. Vigil-Wechsel auf ${new##*/}. Kein Distributionswechsel; kein automatischer Neustart."
 if (( ! YES )); then read -r -p "Wartungsfenster bereit? [j/N] " answer; [[ $answer == j || $answer == J ]] || fail "Abgebrochen."; fi
 # Stop only for the application change; Debian's package scripts may independently restart services.
 apt-get update
@@ -41,7 +41,7 @@ if [[ $new != "$old" ]]; then
   chmod 0700 "$backup"
   # Always record the previous release, including a failed update's backup.
   printf '%s\n' "$old" > "$backup/previous-release"
-  tar -C /etc -czf "$backup/config.tar.gz" vigilyn-xdr
+  tar -C /etc -czf "$backup/config.tar.gz" vigil-xdr
   stopped=1
   switched=0
   db="$STATE/controller.db"
@@ -56,7 +56,7 @@ if [[ $new != "$old" ]]; then
         rm -f -- "$db" "$db-wal" "$db-shm" "$db-journal"
         for f in "$backup"/controller.db*; do
           [[ -f $f ]] || continue
-          install -m 0600 -o vigilyn -g vigilyn "$f" "$STATE/${f##*/}"
+          install -m 0600 -o vigil -g vigil "$f" "$STATE/${f##*/}"
         done
         switch_release "$old"
       fi
@@ -84,12 +84,12 @@ if [[ $new != "$old" ]]; then
   health || fail "HTTPS-Startprüfung fehlgeschlagen."
   stopped=0
   trap - EXIT INT TERM
-  log "Vigilyn aktualisiert; Backup: $backup"
+  log "Vigil aktualisiert; Backup: $backup"
 else
   # Restart after host library upgrades, including OpenSSL.
   systemctl restart "$SERVICE"
   health || fail "Dienst nach Host-Update nicht erreichbar. journalctl -u $SERVICE prüfen."
-  log "Vigilyn unverändert; Dienst mit aktueller Laufzeit neu gestartet."
+  log "Vigil unverändert; Dienst mit aktueller Laufzeit neu gestartet."
 fi
 log "APT-Cache bereinigen."
 apt-get autoclean

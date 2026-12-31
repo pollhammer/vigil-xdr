@@ -1,4 +1,4 @@
 #!/bin/bash
 set -Eeuo pipefail
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
-exec /usr/bin/python3 /opt/vigilyn-xdr/deploy/reconfigure.py "$@"
+exec /usr/bin/python3 /opt/vigil-xdr/deploy/reconfigure.py "$@"

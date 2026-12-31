@@ -243,7 +243,7 @@ class ConnectionDiagnostics:
                 completed=json.loads(json.dumps(self.report))
             if self.on_complete:
                 try:self.on_complete(completed)
-                except Exception:print("Vigilyn health result persistence failed",flush=True)
+                except Exception:print("Vigil health result persistence failed",flush=True)
 
 
 

@@ -1,4 +1,4 @@
-# Vigilyn 0.19 – Sicherheitscenter
+# Vigil 0.19 – Sicherheitscenter
 
 Forschungsvorschau für berechtigte Testumgebungen. Das Sicherheitscenter ergänzt die Integrationen aus [0.18](integrations.de.md); es erteilt keine Gerätebefehle.
 
@@ -8,7 +8,7 @@ Forschungsvorschau für berechtigte Testumgebungen. Das Sicherheitscenter ergän
 2. Geprüfte Debian-Advisories für genau die Debian-Suite als JSON importieren (siehe Integrationsanleitung). Nur explizit freigegebene Quellpakete vom Collector melden, zum Beispiel `collector.py prepare debian --packages openssl`.
 3. Die vorbereitete Übertragung mit dem bestehenden strikten PQ-Profil senden. Im **Sicherheitscenter** nach Paket oder CVE suchen.
 
-Vigilyn speichert zuletzt gemeldete Versionen je Quelle, Suite und Quellpaket. Mehrere im selben Batch beobachtete Versionen bleiben sichtbar. Eine neue Meldung ersetzt den vorherigen Stand dieses Pakets; Abwesenheit in einem Teilbatch bedeutet nicht Deinstallation. Ein veralteter Stand (7 Tage, abgelaufener/widerrufener Quelltoken oder geänderte Advisory-Liste) wird nicht als aktueller Kandidat gezählt. Nach Änderungen muss das Paket erneut gemeldet werden. Ein KEV-Treffer priorisiert einen vorhandenen Versionshinweis, ersetzt aber keine Debian-Advisory. Keine Übereinstimmung bedeutet nicht, dass die Software sicher ist. Maximal 1.000 Paketgruppen je Quelle; die Ansicht zeigt insgesamt bis zu 300 Paketgruppen und 20 Kandidaten je Paketgruppe, mit vollständigen Anzahlen in den Kennzahlen. Historische Befunde bleiben unter Integrationen sichtbar.
+Vigil speichert zuletzt gemeldete Versionen je Quelle, Suite und Quellpaket. Mehrere im selben Batch beobachtete Versionen bleiben sichtbar. Eine neue Meldung ersetzt den vorherigen Stand dieses Pakets; Abwesenheit in einem Teilbatch bedeutet nicht Deinstallation. Ein veralteter Stand (7 Tage, abgelaufener/widerrufener Quelltoken oder geänderte Advisory-Liste) wird nicht als aktueller Kandidat gezählt. Nach Änderungen muss das Paket erneut gemeldet werden. Ein KEV-Treffer priorisiert einen vorhandenen Versionshinweis, ersetzt aber keine Debian-Advisory. Keine Übereinstimmung bedeutet nicht, dass die Software sicher ist. Maximal 1.000 Paketgruppen je Quelle; die Ansicht zeigt insgesamt bis zu 300 Paketgruppen und 20 Kandidaten je Paketgruppe, mit vollständigen Anzahlen in den Kennzahlen. Historische Befunde bleiben unter Integrationen sichtbar.
 
 ## Automatisierung
 
@@ -28,7 +28,7 @@ OPENSSL_CONF="$PWD/pq-openssl.cnf" python3 collector.py listen \
   --profile collector-profile.json --port 5514
 ```
 
-Der lokale Dienst/Relay kann so an 127.0.0.1:5514 übergeben. Für entfernte Geräte ist ein separat abgesicherter, authentifizierter TLS-Relay nötig; den Listener nicht öffentlich exponieren. Er ist nicht als vollständiger Logserver gedacht: kurze Verbindungen, begrenzte Eingabe, keine Rohlogs, keine dauerhafte Warteschlange, begrenzte Zähler bei Überlast oder Ausfall. Die Übertragung an Vigilyn verwendet das reguläre strikte PQ-Profil. Der Receiver wird nicht automatisch installiert oder aktiviert.
+Der lokale Dienst/Relay kann so an 127.0.0.1:5514 übergeben. Für entfernte Geräte ist ein separat abgesicherter, authentifizierter TLS-Relay nötig; den Listener nicht öffentlich exponieren. Er ist nicht als vollständiger Logserver gedacht: kurze Verbindungen, begrenzte Eingabe, keine Rohlogs, keine dauerhafte Warteschlange, begrenzte Zähler bei Überlast oder Ausfall. Die Übertragung an Vigil verwendet das reguläre strikte PQ-Profil. Der Receiver wird nicht automatisch installiert oder aktiviert.
 
 ## Grenzen
 

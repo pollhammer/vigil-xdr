@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ManPoll agent: explicitly provisioned, outbound-only, fixed response actions."""
+"""Vigil agent: explicitly provisioned, outbound-only, fixed response actions."""
 import argparse, threading, ctypes, http.client, hashlib, hmac, ipaddress, json, os, pathlib, platform, secrets, signal, socket, ssl, subprocess, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor
@@ -7,7 +7,7 @@ from monitor import Monitor,platform_name,quick_scan,remediation_scope,scanner,V
 from agent_update import local_policy,read_root_status,verify_bundle,release_id,version_tuple,valid_id,atomic_bytes,MAX_BUNDLE,KEY
 from pq_tls import check_runtime,client_context
 ACTIONS={"isolate","release","health","scan_quick","diagnostics","inventory","scan_cancel","quarantine"}
-RULE="ManPollXDR-Isolation-v1"
+RULE="VigilXDR-Isolation-v1"
 def canonical(v):return json.dumps(v,sort_keys=True,separators=(",",":"),ensure_ascii=True).encode()
 def signature(token,cmd):return hmac.new(token.encode(),canonical(cmd),hashlib.sha256).hexdigest()
 def write_atomic(path,data):
@@ -21,8 +21,8 @@ def run(args,stdin=None,check=True):
     return r
 def ps(code):return run(["powershell.exe","-NoProfile","-NonInteractive","-Command","$ErrorActionPreference='Stop'; "+code])
 def linux_release():
-    r=run(["nft","list","table","inet","manpoll_xdr"],check=False)
-    if r.returncode==0:run(["nft","delete","table","inet","manpoll_xdr"])
+    r=run(["nft","list","table","inet","vigil_xdr"],check=False)
+    if r.returncode==0:run(["nft","delete","table","inet","vigil_xdr"])
     elif "No such file" not in r.stderr:raise RuntimeError("Cannot verify firewall table: "+r.stderr[:200])
 def windows_release():
     ps("Get-NetFirewallRule -Name '"+RULE+"' -PolicyStore PersistentStore -ErrorAction SilentlyContinue | Remove-NetFirewallRule")
@@ -47,20 +47,20 @@ class Firewall:
         if self.mode!="enforce":return "simulated"
         if self.os=="Linux":
             if os.geteuid()!=0:raise RuntimeError("Linux enforcement requires root")
-            # Refuse to overwrite any existing ManPoll table; only our dedicated table is managed.
-            r=run(["nft","list","table","inet","manpoll_xdr"],check=False)
-            if r.returncode==0:raise RuntimeError("ManPoll firewall table already exists; release locally first")
+            # Refuse to overwrite any existing Vigil table; only our dedicated table is managed.
+            r=run(["nft","list","table","inet","vigil_xdr"],check=False)
+            if r.returncode==0:raise RuntimeError("Vigil firewall table already exists; release locally first")
             if "No such file" not in r.stderr:raise RuntimeError("nftables table check failed")
-            script=("table inet manpoll_xdr {\n chain out {\n type filter hook output priority -50; policy accept;\n"
+            script=("table inet vigil_xdr {\n chain out {\n type filter hook output priority -50; policy accept;\n"
                     " oifname \"lo\" accept\n ip daddr "+str(self.ip)+" tcp dport "+str(self.port)+" accept\n counter drop\n }\n}\n")
             run(["nft","-c","-f","-"],script);run(["nft","-f","-"],script)
-            run(["nft","list","table","inet","manpoll_xdr"])
+            run(["nft","list","table","inet","vigil_xdr"])
         elif self.os=="Windows":
             if not ctypes.windll.shell32.IsUserAnAdmin():raise RuntimeError("Windows enforcement requires Administrator")
-            ps("if (Get-NetFirewallProfile -PolicyStore ActiveStore | Where-Object { -not $_.Enabled -or $_.AllowLocalFirewallRules -eq 'False' }) { throw 'Firewall disabled or local rules disallowed' }; if (Get-NetFirewallRule -Name '"+RULE+"' -ErrorAction SilentlyContinue) { throw 'ManPoll rule already exists' }")
+            ps("if (Get-NetFirewallProfile -PolicyStore ActiveStore | Where-Object { -not $_.Enabled -or $_.AllowLocalFirewallRules -eq 'False' }) { throw 'Firewall disabled or local rules disallowed' }; if (Get-NetFirewallRule -Name '"+RULE+"' -ErrorAction SilentlyContinue) { throw 'Vigil rule already exists' }")
             addr=",".join("'"+a+"'" for a in ipv4_blocks(self.ip))
             try:
-                ps("New-NetFirewallRule -Name '"+RULE+"' -DisplayName 'ManPoll XDR temporary outbound isolation' -Direction Outbound -Action Block -Profile Any -Enabled True -RemoteAddress @("+addr+") -PolicyStore PersistentStore | Out-Null; if (-not (Get-NetFirewallRule -Name '"+RULE+"' -PolicyStore ActiveStore -ErrorAction SilentlyContinue)) { throw 'Rule not in effective policy' }")
+                ps("New-NetFirewallRule -Name '"+RULE+"' -DisplayName 'Vigil XDR temporary outbound isolation' -Direction Outbound -Action Block -Profile Any -Enabled True -RemoteAddress @("+addr+") -PolicyStore PersistentStore | Out-Null; if (-not (Get-NetFirewallRule -Name '"+RULE+"' -PolicyStore ActiveStore -ErrorAction SilentlyContinue)) { throw 'Rule not in effective policy' }")
             except Exception:
                 try:windows_release()
                 except Exception:pass
@@ -95,7 +95,7 @@ def connection(config):
     elif url.scheme!="https":raise ValueError("HTTPS required")
     pq=config.get("pq_required") is True
     if pq:
-        if url.scheme!="https" or not config.get("ca_pem"):raise ValueError("PQ agent requires HTTPS and the ManPoll PQ CA")
+        if url.scheme!="https" or not config.get("ca_pem"):raise ValueError("PQ agent requires HTTPS and the Vigil PQ CA")
         check_runtime(pathlib.Path(__file__).resolve().with_name("pq-openssl.cnf"));ctx=client_context(config["ca_pem"])
     else:ctx=ssl.create_default_context(cafile=config.get("ca_file") or None);ctx.minimum_version=ssl.TLSVersion.TLSv1_2
     if config.get("ca_pem") and not pq:
@@ -225,7 +225,7 @@ class SoftwareRuntime:
 
 class Agent:
     def __init__(self,config,path):
-        self.cfg=config; self.path=path; self.statepath=path.parent/"manpoll-agent-state.json"
+        self.cfg=config; self.path=path; self.statepath=path.parent/"vigil-agent-state.json"
         self.id=config.get("agent_id");self.token=config.get("token")
         if not isinstance(self.id,str) or not self.id or not isinstance(self.token,str) or len(self.token)<32:raise ValueError("agent_id and unique token required")
         self.mode="enforce" if config.get("enforce") is True else "dry_run"
@@ -275,7 +275,7 @@ class Agent:
             elif c["action"]=="health":
                 result.update(status="healthy",detail=platform.system()+" "+platform.release()+"; "+self.state["isolation"])
             elif c["action"]=="release":
-                self.firewall.release();self.state["isolation"]="normal";self.state["deadline"]=0;self.save();result.update(status="released",detail="ManPoll isolation removed or simulated state cleared")
+                self.firewall.release();self.state["isolation"]="normal";self.state["deadline"]=0;self.save();result.update(status="released",detail="Vigil isolation removed or simulated state cleared")
             elif c["action"]=="isolate":
                 if self.state["isolation"]!="normal":raise ValueError("Already isolated or requires local recovery")
                 # Persist recovery deadline before applying; abnormal state forces later rollback.
@@ -391,7 +391,7 @@ class Agent:
     def stop_background(self):
         self.scan_cancel.set();self.scan_pool.shutdown(wait=True,cancel_futures=True);self.sensors.close();self.software.close()
     def local_release(self):
-        self.firewall.release();self.state["isolation"]="normal";self.state["deadline"]=0;self.save();print("ManPoll isolation cleared locally.",flush=True)
+        self.firewall.release();self.state["isolation"]="normal";self.state["deadline"]=0;self.save();print("Vigil isolation cleared locally.",flush=True)
 def main():
     p=argparse.ArgumentParser();p.add_argument("--config",default="agent.json");p.add_argument("--once",action="store_true");p.add_argument("--release",action="store_true");a=p.parse_args()
     path=pathlib.Path(a.config).resolve();config=json.loads(path.read_text(encoding="utf-8"))
@@ -404,7 +404,7 @@ def main():
     if a.release:return agent.local_release()
     def stop(*_):agent.running=False
     signal.signal(signal.SIGINT,stop);signal.signal(signal.SIGTERM,stop)
-    print("ManPoll Agent",agent.id,agent.mode,flush=True)
+    print("Vigil Agent",agent.id,agent.mode,flush=True)
     try:agent.loop(a.once)
     finally:
         agent.stop_background()

@@ -1,6 +1,6 @@
 """Bounded host health, process names only, and locally authorized antivirus scanning."""
 import csv,hashlib,io,json,math,os,pathlib,platform,re,shutil,subprocess,time
-VERSION="0.23.0"
+VERSION="0.24.0"
 def platform_name():return "macOS" if platform.system()=="Darwin" else platform.system()
 def integrity_digest(root=None):
     root=pathlib.Path(root or pathlib.Path(__file__).parent);h=hashlib.sha256()
@@ -111,7 +111,7 @@ def quick_scan(config,cancel=None,remediate=False,state_dir=None):
             if rc==0:return {"status":"scan_clean","detail":"Beim Kontrollscan kein weiterer Fund"}
             return {"status":"quarantine_failed","detail":"Keine neue Datei im Quarantäneordner; Scanner und lokale Schreibrechte prüfen"}
         rc=scanner_run([*args,root],300,cancel)
-        return {"status":"scan_detected","detail":"ClamAV hat mindestens einen Fund gemeldet; keine ManPoll-Dateilöschung"} if rc==1 else {"status":"scan_clean","detail":"ClamAV: keine Funde im begrenzten, zugänglichen Scanbereich"} if rc==0 else {"status":"scan_failed","detail":"ClamAV meldet Scanfehler; Signaturen und lokale Leserechte prüfen"}
+        return {"status":"scan_detected","detail":"ClamAV hat mindestens einen Fund gemeldet; keine Vigil-Dateilöschung"} if rc==1 else {"status":"scan_clean","detail":"ClamAV: keine Funde im begrenzten, zugänglichen Scanbereich"} if rc==0 else {"status":"scan_failed","detail":"ClamAV meldet Scanfehler; Signaturen und lokale Leserechte prüfen"}
     except subprocess.TimeoutExpired:return {"status":"scan_cancelled" if cancel and cancel.is_set() else "scan_failed","detail":"Scannerprozess abgebrochen" if cancel and cancel.is_set() else "Scanner hat das Zeitlimit überschritten"}
     except Exception:return {"status":"scan_failed","detail":"Scanner nicht ausführbar oder lokale Berechtigung verweigert"}
 def inventory():
@@ -188,21 +188,21 @@ SENSOR_STATES=("ok","warming_up","local_disabled","unavailable","not_supported",
 SENSOR_INTERVAL=30
 SENSOR_LEASE_SECONDS=180
 SENSOR_MAX=4096
-SENSOR_YARA_IDS=("vigilyn_lab_canary","vigilyn_script_download_exec_indicators","vigilyn_process_injection_indicators")
-# Same original rule text as vigilyn-preview.yar; embedded to preserve the
+SENSOR_YARA_IDS=("vigil_lab_canary","vigil_script_download_exec_indicators","vigil_process_injection_indicators")
+# Same original rule text as vigil-preview.yar; embedded to preserve the
 # independently verified five-file signed update format.
-SENSOR_YARA_RULES="""rule vigilyn_lab_canary {
- strings: $marker = "VIGILYN_LOCAL_DETECTION_CANARY_2026"
+SENSOR_YARA_RULES="""rule vigil_lab_canary {
+ strings: $marker = "VIGIL_LOCAL_DETECTION_CANARY_2026"
  condition: $marker
 }
-rule vigilyn_script_download_exec_indicators {
+rule vigil_script_download_exec_indicators {
  strings:
  $decode = "FromBase64String" nocase ascii wide
  $download = "DownloadString" nocase ascii wide
  $execute = "Invoke-Expression" nocase ascii wide
  condition: all of them
 }
-rule vigilyn_process_injection_indicators {
+rule vigil_process_injection_indicators {
  strings:
  $open = "OpenProcess" ascii wide
  $write = "WriteProcessMemory" ascii wide
@@ -345,7 +345,7 @@ def sensor_yara(path,names,identity=None):
     if not exe:raise NotImplementedError
     if path.resolve(strict=True)!=path or path.is_symlink():raise ValueError("Invalid directory")
     hits=set();scanned=0;limited=len(names)>3
-    with tempfile.TemporaryDirectory(prefix="vigilyn-sensor-") as name:
+    with tempfile.TemporaryDirectory(prefix="vigil-sensor-") as name:
         tmp=pathlib.Path(name);rules=tmp/"rules.yar";rules.write_text(SENSOR_YARA_RULES)
         # Bind the directory descriptor: child files cannot escape through a swapped parent.
         dfd=os.open(path,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)

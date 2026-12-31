@@ -1,4 +1,4 @@
-name: Vigilyn Linux agent candidate
+name: Vigil Linux agent candidate
 on:
   workflow_dispatch:
     inputs:
@@ -37,15 +37,15 @@ jobs:
         run: |
           set -eu
           mkdir -p output
-          python3 scripts/agent-release.py build --version "$(cat VERSION)" --commit "$GITHUB_SHA" --output output/Vigilyn-Linux-Agent-UNSIGNED.json
-          python3 scripts/agent-release.py check-candidate output/Vigilyn-Linux-Agent-UNSIGNED.json --version "$(cat VERSION)" --commit "$GITHUB_SHA"
+          python3 scripts/agent-release.py build --version "$(cat VERSION)" --commit "$GITHUB_SHA" --output output/Vigil-Linux-Agent-UNSIGNED.json
+          python3 scripts/agent-release.py check-candidate output/Vigil-Linux-Agent-UNSIGNED.json --version "$(cat VERSION)" --commit "$GITHUB_SHA"
           chmod 644 output/*.json
           (cd output && sha256sum *.json > SHA256SUMS)
       - name: Synthetic behavior regression report
         run: python3 scripts/behavior-lab.py > output/BENCHMARK-SYNTHETIC.json
       - uses: actions/upload-artifact@v4
         with:
-          name: Vigilyn-Linux-Agent-Candidate
+          name: Vigil-Linux-Agent-Candidate
           path: output/
           if-no-files-found: error
           retention-days: 30
@@ -63,12 +63,12 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: Vigilyn-Linux-Agent-Candidate
+          name: Vigil-Linux-Agent-Candidate
           path: candidate
       - name: Sign and independently verify with configured public key
         env:
-          PRIVATE_KEY_B64: ${{ secrets.VIGILYN_AGENT_SIGNING_KEY_B64 }}
-          PUBLIC_KEY_B64: ${{ vars.VIGILYN_AGENT_PUBLIC_KEY_B64 }}
+          PRIVATE_KEY_B64: ${{ secrets.VIGIL_AGENT_SIGNING_KEY_B64 }}
+          PUBLIC_KEY_B64: ${{ vars.VIGIL_AGENT_PUBLIC_KEY_B64 }}
         run: |
           set -eu
           umask 077
@@ -78,17 +78,17 @@ jobs:
           printf '%s' "$PRIVATE_KEY_B64" | base64 -d > "$keys/private.pem"
           printf '%s' "$PUBLIC_KEY_B64" | base64 -d > "$keys/public.pem"
           (cd candidate && sha256sum -c SHA256SUMS)
-          python3 scripts/agent-release.py check-candidate candidate/Vigilyn-Linux-Agent-UNSIGNED.json --version "$(cat VERSION)" --commit "$GITHUB_SHA"
+          python3 scripts/agent-release.py check-candidate candidate/Vigil-Linux-Agent-UNSIGNED.json --version "$(cat VERSION)" --commit "$GITHUB_SHA"
           mkdir -p signed
-          OUT="signed/Vigilyn-Linux-Agent-v$(cat VERSION)-SIGNED.json"
-          python3 scripts/agent-release.py sign candidate/Vigilyn-Linux-Agent-UNSIGNED.json --key "$keys/private.pem" --public "$keys/public.pem" --output "$OUT"
+          OUT="signed/Vigil-Linux-Agent-v$(cat VERSION)-SIGNED.json"
+          python3 scripts/agent-release.py sign candidate/Vigil-Linux-Agent-UNSIGNED.json --key "$keys/private.pem" --public "$keys/public.pem" --output "$OUT"
           python3 scripts/agent-release.py verify "$OUT" --public "$keys/public.pem"
           chmod 755 signed
           chmod 644 "$OUT"
           (cd signed && sha256sum *.json > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
-          name: Vigilyn-Linux-Agent-SIGNED
+          name: Vigil-Linux-Agent-SIGNED
           path: signed/
           if-no-files-found: error
   publish:
@@ -103,7 +103,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: Vigilyn-Linux-Agent-SIGNED
+          name: Vigil-Linux-Agent-SIGNED
           path: signed
       - name: Publish new private preview release (never overwrite)
         env:
@@ -113,4 +113,4 @@ jobs:
           VERSION=$(cat VERSION)
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           (cd signed && sha256sum -c SHA256SUMS)
-          gh release create "v${VERSION}-agent-preview" signed/*.json signed/SHA256SUMS --target "$GITHUB_SHA" --prerelease --title "Vigilyn Linux agent v${VERSION} — signed preview" --notes "Authorized laboratory preview; native endpoint qualification required. Verify against the independently provisioned signing public key."
+          gh release create "v${VERSION}-agent-preview" signed/*.json signed/SHA256SUMS --target "$GITHUB_SHA" --prerelease --title "Vigil Linux agent v${VERSION} — signed preview" --notes "Authorized laboratory preview; native endpoint qualification required. Verify against the independently provisioned signing public key."

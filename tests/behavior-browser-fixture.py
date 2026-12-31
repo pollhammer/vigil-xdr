@@ -11,7 +11,7 @@ def main():
         try:
             pw="Test-only-password-456!"
             with s.lock,s.db:
-                token,_=s.setup_owner("vigilyn-lab",pw)
+                token,_=s.setup_owner("vigil-lab",pw)
                 p=s.session_principal(token)
                 now=int(time.time())//60*60
                 before=now-20*60
@@ -22,7 +22,7 @@ def main():
                 s.behavior_train(p,{"agent":"lab","source":"endpoint","minutes":30,"reviewed":True,"password":pw},"local",at=trained)
                 for t in (now-180,now-120,now-60):feed(t,95)
                 s.behavior_finalize("lab","root",now)
-                s.poll("lab",{"platform":"Linux","mode":"dry_run","isolation":"normal","events":[{"schema":"vigilyn.ai.observation.v1","operation":"tool_call","decision":"deny","policy":"tool_permission","destination":"external","bytes":12345,"count":1},{"source":"endpoint","action":"file_change_burst","count":42,"indicators":["mass_rename","unusual_extension"]}]},"pq-hybrid")
+                s.poll("lab",{"platform":"Linux","mode":"dry_run","isolation":"normal","events":[{"schema":"vigil.ai.observation.v1","operation":"tool_call","decision":"deny","policy":"tool_permission","destination":"external","bytes":12345,"count":1},{"source":"endpoint","action":"file_change_burst","count":42,"indicators":["mass_rename","unusual_extension"]}]},"pq-hybrid")
                 s.sensor_set_policy(p,{"zone_id":"root","mode":"explicit","features":["processes"],"revision":"","password":pw},"local")
                 lease=s.sensor_offer("lab",{"sensor_support":1},"pq-hybrid","Linux")
                 s.poll("lab",{"platform":"Linux","sensor_support":1,"sensor_report":{**lease,"sample_id":"a"*32,"sampled":int(time.time()),"results":{"processes":{"status":"ok","visible":42,"new":2}}}},"pq-hybrid")

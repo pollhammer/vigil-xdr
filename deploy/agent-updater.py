@@ -4,11 +4,11 @@ import fcntl,json,os,pathlib,pwd,re,stat,subprocess,sys,time,tempfile
 # Both this helper and its verifier are installed from a locally reviewed checkout.
 from agent_update import (MAX_BUNDLE,FILES,verify_bundle,release_id,version_tuple,ast_version,
     valid_id,canonical,atomic_bytes)
-APP=pathlib.Path("/opt/vigilyn-agent")
-BASE=pathlib.Path("/usr/lib/manpoll-agent")
-POLICY=pathlib.Path("/etc/manpoll-agent-update")
-SPOOL=pathlib.Path("/var/lib/manpoll-agent")
-SERVICE="manpoll-agent.service"
+APP=pathlib.Path("/opt/vigil-agent")
+BASE=pathlib.Path("/usr/lib/vigil-agent")
+POLICY=pathlib.Path("/etc/vigil-agent-update")
+SPOOL=pathlib.Path("/var/lib/vigil-agent")
+SERVICE="vigil-agent.service"
 
 def protected(path,uid=0,directory=False):
     st=path.lstat()
@@ -101,7 +101,7 @@ class Installer:
         # A current authenticated heartbeat and no active isolation or scan.
         h=json.loads(self.read("update-heartbeat.json",4096))
         if h.get("version")!=old_version or h.get("safe") is not True or type(h.get("at")) is not int or not 0<=now-h["at"]<=75 or not self.service.active():return "waiting"
-        state=json.loads(self.read("manpoll-agent-state.json",500000))
+        state=json.loads(self.read("vigil-agent-state.json",500000))
         if state.get("isolation")!="normal" or state.get("pending"):return "waiting"
         try:
             raw=self.read("update-bundle.json",MAX_BUNDLE)
@@ -137,10 +137,10 @@ class Installer:
 def main():
     if os.geteuid()!=0:raise SystemExit("Local root approval required")
     if len(sys.argv)!=1:raise SystemExit("No target or command arguments accepted")
-    user=pwd.getpwnam("manpoll-agent")
-    with open("/run/lock/vigilyn-agent-update.lock","a") as lock:
+    user=pwd.getpwnam("vigil-agent")
+    with open("/run/lock/vigil-agent-update.lock","a") as lock:
         try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         except BlockingIOError:return
         i=Installer(APP,BASE,POLICY,SPOOL,user.pw_uid,user.pw_gid,Service())
-        print("Vigilyn agent update:",i.apply(),flush=True)
+        print("Vigil agent update:",i.apply(),flush=True)
 if __name__=="__main__":main()

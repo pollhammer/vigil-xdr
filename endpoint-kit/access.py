@@ -1,4 +1,4 @@
-"""Hierarchical, fail-closed authorization and zone provisioning for ManPoll."""
+"""Hierarchical, fail-closed authorization and zone provisioning for Vigil."""
 import hashlib, hmac, json, secrets, time
 ROOT_ZONE="root"
 RIGHTS=frozenset(("view","enroll","respond","manage","wipe","update"))

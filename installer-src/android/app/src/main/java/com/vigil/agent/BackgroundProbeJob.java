@@ -1,4 +1,4 @@
-package com.manpoll.agent;
+package com.vigil.agent;
 
 import android.app.job.JobInfo;
 import android.app.job.JobParameters;
@@ -12,7 +12,7 @@ import android.content.SharedPreferences;
 public final class BackgroundProbeJob extends JobService {
     static final int JOB_ID=16001;
     static final long INTERVAL=15*60*1000L;
-    static final String PREFS="vigilyn-local-probe";
+    static final String PREFS="vigil-local-probe";
     static boolean schedule(Context c) {
         JobScheduler js=c.getSystemService(JobScheduler.class);
         if(js==null)return false;

@@ -1,6 +1,6 @@
 'use strict';
-window.VigilynDetection=(()=>{
- const L=VigilynLocale,H=L.h,E=L.escape,id=x=>document.getElementById(x);
+window.VigilDetection=(()=>{
+ const L=VigilLocale,H=L.h,E=L.escape,id=x=>document.getElementById(x);
  const labels={open:'Offen',investigating:'In Prüfung',closed:'Geschlossen'};
  const kinds={signal:'Signal',sigma:'Sigma',threshold:'Schwellenwert',yara:'YARA'};
  const deTitles={"Reported process activity burst":"Gemeldete auffällige Prozessaktivität","Reported external TCP connection burst":"Gemeldete auffällige TCP-Verbindungen","Repeated authentication failures":"Wiederholte Anmeldefehler","Reported security monitoring impairment":"Gemeldete Manipulation der Überwachung","Reported access policy violation":"Gemeldeter Verstoß gegen Zugriffsrichtlinien","Reported prompt manipulation":"Gemeldete Prompt-Manipulation","Reported denied AI tool operation":"Gemeldeter unerlaubter KI-Toolaufruf","Reported AI tool policy alert":"Gemeldeter KI-Toolrichtlinienverstoß","Reported AI data protection alert":"Gemeldeter KI-Datenschutzalarm","Reported knowledge-base integrity issue":"Gemeldete Wissensbasis-Manipulation","Reported model access policy alert":"Gemeldeter Modellzugriffsverstoß","Reported scanner detection":"Gemeldeter Scanner-Treffer","Reported suspicious execution":"Gemeldete verdächtige Ausführung","Reported data loss alert":"Gemeldeter Datenverlust-Hinweis","Reviewed reference deviation":"Abweichung von überprüfter Referenz","Reviewed AI reference deviation":"KI-Abweichung von überprüfter Referenz","Reported unusual mass file changes":"Gemeldete ungewöhnliche Massenumbenennungen","Reported repeated login failures":"Gemeldete gehäufte Anmeldefehler","Reported large external AI transfer":"Gemeldeter großer externer KI-Transfer","YARA laboratory canary (not malware)":"YARA-Testmarkierung (keine Schadsoftware)","YARA script download/execution indicators":"YARA-Indikatoren für Skript-Download und Ausführung","YARA process-injection API indicators":"YARA-API-Indikatoren für Prozessinjektion"};
@@ -10,21 +10,21 @@ window.VigilynDetection=(()=>{
  const verdicts={actionable:'Handlungsbedarf',benign:'Unbedenklich',inconclusive:'Unklar'};
  const reviewBadge=r=>!r?.verdict?'<span class="tag">'+H('Nicht bewertet')+'</span>':'<span class="tag '+(r.state==='outdated'?'warn':'')+'">'+H(r.state==='outdated'?'Bewertung überholt':verdicts[r.verdict]||'Nicht bewertet')+'</span>';
  const date=t=>t?E(L.dateTime(t*1000)):'–',risk=n=>'<span class="tag '+(n>=75?'warn':'')+'">'+E(n)+' / 100</span>';
- const scope=()=>ManPollZones.filter(snapshot?.cases||[]);
- const devices=()=>ManPollZones.filter(snapshot?.device_risks||[]);
+ const scope=()=>VigilZones.filter(snapshot?.cases||[]);
+ const devices=()=>VigilZones.filter(snapshot?.device_risks||[]);
  const priority=n=>n==null?'<span class="tag">'+H('Keine aktuelle Evidenz')+'</span>':risk(n);
  const advice={verify_endpoint:'Endpunktbefunde und Scannerstatus prüfen.',review_identity:'Anmeldungen und Kontorichtlinien prüfen.',review_network:'Verbindungs- und DLP-Meldungen prüfen.',review_cloud:'Cloud-Zugriffsrichtlinien prüfen.',review_ai:'KI-Gateway-Richtlinien und gemeldete Entscheidungen prüfen.'};
  const technique=t=>/^T[0-9]{4}(\.[0-9]{3})?$/.test(t)?'<a class="table-link" href="https://attack.mitre.org/techniques/'+E(t.replace('.','/'))+'/" target="_blank" rel="noopener noreferrer">'+E(t)+'</a>':'';
  function render(){
   return '<div id="detectionRoot" class="system-settings"><header class="page-head"><div><h1>'+H('Server-Vorfälle')+'</h1><p class="subtitle">'+H('Regel-Treffer, Belege und dokumentierte Untersuchungen.')+'</p></div><button id="detectionRefresh" class="button secondary">'+H('Aktualisieren')+'</button></header>'+
-   (ManPollResponse.isLive()?'<p class="settings-muted" role="status" id="detectionNotice"></p><div id="detectionBody"><section class="panel system-panel">'+H('Laden …')+'</section></div>':'<section class="panel system-panel">'+H('Server-Erkennungen benötigen echte PQ-Agenten. Die Browseranalyse bleibt separat verfügbar.')+'</section>')+'</div>';
+   (VigilResponse.isLive()?'<p class="settings-muted" role="status" id="detectionNotice"></p><div id="detectionBody"><section class="panel system-panel">'+H('Laden …')+'</section></div>':'<section class="panel system-panel">'+H('Server-Erkennungen benötigen echte PQ-Agenten. Die Browseranalyse bleibt separat verfügbar.')+'</section>')+'</div>';
  }
  function tableRows(){
   const rows=scope();
-  return rows.map(c=>'<tr><td><button class="table-link" data-detection-case="'+E(c.id)+'">'+E(c.label||c.agent)+'</button><small>'+E(c.id.slice(0,12))+' · '+E(ManPollZones.name(c.zone_id))+'</small></td><td>'+risk(c.risk)+(c.risk<50?' <span class="tag">Labor</span>':'')+'</td><td>'+E(c.total)+'</td><td>'+H(labels[c.status]||c.status)+'</td><td>'+reviewBadge(c.review)+'</td><td>'+date(c.last_at)+'</td></tr>').join('')||'<tr><td colspan="6">'+H('Keine passenden Vorfälle.')+'</td></tr>';
+  return rows.map(c=>'<tr><td><button class="table-link" data-detection-case="'+E(c.id)+'">'+E(c.label||c.agent)+'</button><small>'+E(c.id.slice(0,12))+' · '+E(VigilZones.name(c.zone_id))+'</small></td><td>'+risk(c.risk)+(c.risk<50?' <span class="tag">Labor</span>':'')+'</td><td>'+E(c.total)+'</td><td>'+H(labels[c.status]||c.status)+'</td><td>'+reviewBadge(c.review)+'</td><td>'+date(c.last_at)+'</td></tr>').join('')||'<tr><td colspan="6">'+H('Keine passenden Vorfälle.')+'</td></tr>';
  }
  function deviceInventory(){
-  return '<section class="panel system-panel" id="riskInventory"><div class="panel-head"><div><h2>'+H('Geräterisiko')+'</h2><p>'+H('Priorität aus offenen Befunden der letzten 24 Stunden; kein Nachweis eines sicheren Geräts.')+'</p></div><span class="tag">24 h</span></div><div class="table-scroll"><table><thead><tr><th>'+H('Gerät')+'</th><th>'+H('Risiko')+'</th><th>'+H('Quellen')+'</th><th>'+H('Status')+'</th><th>'+H('Letztes Ereignis')+'</th></tr></thead><tbody>'+devices().map(d=>'<tr><td>'+(d.case_id?'<button class="table-link" data-detection-case="'+E(d.case_id)+'">'+E(d.label||d.agent)+'</button>':'<strong>'+E(d.label||d.agent)+'</strong>')+'<small>'+E(ManPollZones.name(d.zone_id))+' · '+E(d.platform)+'</small></td><td>'+priority(d.score)+'</td><td>'+d.sources.map(x=>H(sources[x]||x)).join(' · ')+'</td><td>'+H(d.online?'Online':'Offline')+'</td><td>'+date(d.last_finding)+'</td></tr>').join('')+'</tbody></table></div></section>';
+  return '<section class="panel system-panel" id="riskInventory"><div class="panel-head"><div><h2>'+H('Geräterisiko')+'</h2><p>'+H('Priorität aus offenen Befunden der letzten 24 Stunden; kein Nachweis eines sicheren Geräts.')+'</p></div><span class="tag">24 h</span></div><div class="table-scroll"><table><thead><tr><th>'+H('Gerät')+'</th><th>'+H('Risiko')+'</th><th>'+H('Quellen')+'</th><th>'+H('Status')+'</th><th>'+H('Letztes Ereignis')+'</th></tr></thead><tbody>'+devices().map(d=>'<tr><td>'+(d.case_id?'<button class="table-link" data-detection-case="'+E(d.case_id)+'">'+E(d.label||d.agent)+'</button>':'<strong>'+E(d.label||d.agent)+'</strong>')+'<small>'+E(VigilZones.name(d.zone_id))+' · '+E(d.platform)+'</small></td><td>'+priority(d.score)+'</td><td>'+d.sources.map(x=>H(sources[x]||x)).join(' · ')+'</td><td>'+H(d.online?'Online':'Offline')+'</td><td>'+date(d.last_finding)+'</td></tr>').join('')+'</tbody></table></div></section>';
  }
  function investigation(d){
   const a=d.investigation;if(!a)return '';
@@ -32,7 +32,7 @@ window.VigilynDetection=(()=>{
   return '<section class="investigation-panel" id="investigationGraph"><div class="panel-head"><div><h3>'+H('Zusammenhänge & Empfehlungen')+'</h3><p>'+H('Quellen auswählen, um die zugehörigen Belege zu sehen.')+'</p></div>'+priority(a.score)+'</div><div class="investigation-root">'+H('Vorfall')+' · '+E(d.id.slice(0,12))+'<small>'+H('Zeitlich gruppiert, keine bewiesene Kausalität.')+'</small></div><div class="investigation-spine" aria-hidden="true"></div><div class="investigation-nodes">'+src.map(r=>'<button type="button" class="investigation-node" data-source-filter="'+E(r.source)+'" aria-pressed="'+(sourceFilter===r.source)+'"><strong>'+H(sources[r.source]||r.source)+'</strong><span>'+E(r.count)+' '+H('Regel-Treffer')+'</span><span class="investigation-meter" aria-hidden="true"><i style="width:'+Math.max(0,Math.min(100,Number(r.max_risk)||0))+'%"></i></span><small>'+H('Risiko')+' '+E(r.max_risk)+' / 100</small></button>').join('')+'</div><div class="investigation-explain"><div><small>'+H('Aktueller Einzelwert')+'</small><strong>'+E(a.base??'–')+'</strong></div><div><small>'+H('Quellenbonus')+'</small><strong>+'+E(a.corroboration)+'</strong></div><div><small>'+H('Halbwertszeit')+'</small><strong>6 h</strong></div></div><p class="settings-muted">'+H('Mehrere Quellen können die Priorität erhöhen. Wiederholungen derselben Quelle werden nicht addiert.')+'</p><h4>'+H('Empfohlene Prüfungen')+'</h4><ul class="investigation-advice">'+(a.recommendations||[]).filter(k=>advice[k]).map(k=>'<li>'+H(advice[k])+'</li>').join('')+'</ul><button type="button" class="button secondary" data-source-filter="all" aria-pressed="'+(sourceFilter==='all'&&!linkFilter)+'">'+H('Alle Belege')+'</button></section>';
  }
  const options=(rows,value)=>rows.map(([v,n])=>'<option value="'+E(v)+'" '+(v===value?'selected':'')+'>'+H(n)+'</option>').join('');
- function requestURL(){const [zone,subtree]=ManPollZones.scopeKey();return '/api/admin/detection?'+new URLSearchParams({zone,subtree:subtree?'1':'0',status:filter,review:reviewFilter,query:caseQuery,sort:caseSort,page:String(casePage)}).toString()}
+ function requestURL(){const [zone,subtree]=VigilZones.scopeKey();return '/api/admin/detection?'+new URLSearchParams({zone,subtree:subtree?'1':'0',status:filter,review:reviewFilter,query:caseQuery,sort:caseSort,page:String(casePage)}).toString()}
  function shell(){
   const n=snapshot.summary||{},pages=snapshot.pages||1,total=snapshot.total||0;
   return '<section class="panel system-panel case-triage" id="caseTriage"><div class="panel-head"><div><h2>'+H('Vorfall-Triage')+'</h2><p>'+H('Gespeicherte Fälle in der ausgewählten Zone; Labortests sind separat gezählt.')+'</p></div><span class="live-indicator is-live"><i></i>Live · 10 s</span></div>'+
@@ -43,7 +43,7 @@ window.VigilynDetection=(()=>{
  }
  function ruleRows(){
   const stats=new Map();
-  for(const r of ManPollZones.filter(snapshot?.rule_stats||[])){const n=stats.get(r.rule_id)||{findings:0,cases:0,benign:0,actionable:0,inconclusive:0};for(const k of Object.keys(n))n[k]+=Number(r[k])||0;stats.set(r.rule_id,n)}
+  for(const r of VigilZones.filter(snapshot?.rule_stats||[])){const n=stats.get(r.rule_id)||{findings:0,cases:0,benign:0,actionable:0,inconclusive:0};for(const k of Object.keys(n))n[k]+=Number(r[k])||0;stats.set(r.rule_id,n)}
   const q=ruleQuery.trim().toLowerCase();
   return (snapshot?.rules||[]).filter(f=>(ruleSource==='all'||f.source===ruleSource)&&(!q||[f.rule_id,L.lang()==='de'?(deTitles[f.title]||f.title):f.title,f.condition||'',...f.techniques].join(' ').toLowerCase().includes(q))).map(f=>{
    const n=stats.get(f.rule_id)||{findings:0,cases:0,benign:0,actionable:0,inconclusive:0};
@@ -83,10 +83,10 @@ window.VigilynDetection=(()=>{
  function modelHTML(f){const a=f.model_context;if(!a)return '';return '<div class="investigation-model"><strong>'+H('Gelernte Referenz')+' · '+E(a.score)+' / 100</strong>'+a.reasons.map(r=>'<small>'+H(modelFeatures[r.feature]||r.feature)+': '+E(L.number(r.observed))+' · '+H('Referenz')+' '+E(L.number(r.reference))+' · '+E(L.number(r.deviation))+' z (MAD)'+'</small>').join('')+'</div>'}
  function detailHTML(){
   if(!detail)return selected?'<section class="panel system-panel">'+H('Laden …')+'</section>':'';
-  const d=detail,all=d.findings||[],link=d.explanation?.links?.find(x=>x.pattern===linkFilter),related=new Set(link?.findings?.map(f=>f.seq)||[]),fs=link?all.filter(f=>related.has(f.seq)):sourceFilter==='all'?all:all.filter(f=>f.source===sourceFilter),canReview=d.can_review&&ManPollZones.can(d.zone_id,'respond');
-  return '<section class="panel system-panel"><div class="panel-head"><div><h2>'+H('Vorfall')+' '+E(d.id.slice(0,12))+'</h2><p>'+E(d.agent)+' · '+E(ManPollZones.name(d.zone_id))+' · '+H(labels[d.status])+'</p></div>'+risk(d.risk)+'</div><p class="settings-muted">'+H('Zeitliche Korrelation pro Gerät und Zone, keine bewiesene Angriffskette. Risiko ist keine Wahrscheinlichkeit.')+'</p>'+
+  const d=detail,all=d.findings||[],link=d.explanation?.links?.find(x=>x.pattern===linkFilter),related=new Set(link?.findings?.map(f=>f.seq)||[]),fs=link?all.filter(f=>related.has(f.seq)):sourceFilter==='all'?all:all.filter(f=>f.source===sourceFilter),canReview=d.can_review&&VigilZones.can(d.zone_id,'respond');
+  return '<section class="panel system-panel"><div class="panel-head"><div><h2>'+H('Vorfall')+' '+E(d.id.slice(0,12))+'</h2><p>'+E(d.agent)+' · '+E(VigilZones.name(d.zone_id))+' · '+H(labels[d.status])+'</p></div>'+risk(d.risk)+'</div><p class="settings-muted">'+H('Zeitliche Korrelation pro Gerät und Zone, keine bewiesene Angriffskette. Risiko ist keine Wahrscheinlichkeit.')+'</p>'+
    '<div class="actions">'+(canReview?Object.entries(labels).filter(([v])=>v!==d.status).map(([v,n])=>'<button class="button secondary" data-detection-status="'+v+'">'+H(n)+'</button>').join(''):'')+'<button class="button secondary" id="detectionClose">'+H('Schließen')+'</button></div>'+
-   (d.can_respond&&d.risk>=50?ManPollResponse.caseActions([d.agent],true,d.zone_id):'')+
+   (d.can_respond&&d.risk>=50?VigilResponse.caseActions([d.agent],true,d.zone_id):'')+
    reviewPanel(d,canReview)+explanation(d)+investigation(d)+'<h3>'+H('Vorfallverlauf')+'</h3>'+chart(fs)+'<p class="settings-muted">'+E(fs.length)+' / '+E(d.total)+' '+H('gespeicherte Treffer')+'</p><div class="incident-timeline">'+fs.map(f=>'<article class="incident-event"><div class="incident-time">'+date(f.received)+'</div><div class="incident-dot" style="--event-color:var(--cyan)"></div><div class="incident-event-body"><div class="incident-event-top"><span class="tag">'+E(kinds[f.kind]||f.kind)+'</span>'+risk(f.risk)+'</div><strong>'+title(f)+'</strong><p>'+E(f.evidence)+'</p>'+modelHTML(f)+(f.gateway_decision?'<small>'+H('Gateway-Entscheidung')+': '+H(({deny:'Blockiert',flag:'Markiert',allow:'Erlaubt',unknown:'Unbekannt'})[f.gateway_decision]||f.gateway_decision)+'</small>':'')+'<small>'+E(f.rule_id)+' · '+E(f.event_id)+'</small><div>'+f.techniques.map(technique).join(' ')+'</div>'+(f.reported_at?'<small>'+H('Gemeldete Zeit')+' '+E(L.dateTime(f.reported_at))+'</small>':'')+'</div></article>').join('')+'</div></section>';
  }
  function draw(){
@@ -96,15 +96,15 @@ window.VigilynDetection=(()=>{
   else id('detectionBody').innerHTML='<section class="panel system-panel">'+H('Keine aktuellen Serverdaten.')+'</section>';
  }
  async function load(){
-  if(!id('detectionRoot')||ManPollResponse.locked()||!ManPollResponse.isLive())return;
+  if(!id('detectionRoot')||VigilResponse.locked()||!VigilResponse.isLive())return;
   if(busy){queued=true;return}
   const gen=epoch,url=requestURL();busy=true;queued=false;clearTimeout(timer);
   try{
-   const next=await ManPollResponse.request(url);
+   const next=await VigilResponse.request(url);
    if(gen!==epoch||!id('detectionRoot'))return;
    if(url!==requestURL()){queued=true;return}
    snapshot=next;casePage=next.page;error='';
-   if(selected){const cid=selected;try{const d=await ManPollResponse.request('/api/admin/detection/detail',{id:cid});if(gen!==epoch)return;if(selected===cid){if(!ManPollZones.visible(d.zone_id)){selected='';detail=null;sourceFilter='all';linkFilter=''}else{detail=d;if(linkFilter&&!d.explanation?.links?.some(x=>x.pattern===linkFilter))linkFilter=''}}}catch(e){if(gen!==epoch)return;detail=null;selected='';sourceFilter='all';linkFilter='';error=e.message}}
+   if(selected){const cid=selected;try{const d=await VigilResponse.request('/api/admin/detection/detail',{id:cid});if(gen!==epoch)return;if(selected===cid){if(!VigilZones.visible(d.zone_id)){selected='';detail=null;sourceFilter='all';linkFilter=''}else{detail=d;if(linkFilter&&!d.explanation?.links?.some(x=>x.pattern===linkFilter))linkFilter=''}}}catch(e){if(gen!==epoch)return;detail=null;selected='';sourceFilter='all';linkFilter='';error=e.message}}
    draw();
   }catch(e){if(gen===epoch){snapshot=null;detail=null;selected='';error=e.message;draw()}}
   finally{if(gen===epoch){busy=false;if(id('detectionRoot')){if(queued)load();else timer=setTimeout(load,10000)}}}
@@ -112,7 +112,7 @@ window.VigilynDetection=(()=>{
  async function setStatus(v,review=false){
   if(busy||!detail?.can_review)return;
   const gen=epoch;let statusError='';busy=true;clearTimeout(timer);
-  try{const d=await ManPollResponse.request(review?'/api/admin/detection/review':'/api/admin/detection/status',{id:detail.id,...(review?{verdict:v}:{status:v}),revision:detail.revision});if(gen===epoch){detail=d;error=''}}
+  try{const d=await VigilResponse.request(review?'/api/admin/detection/review':'/api/admin/detection/status',{id:detail.id,...(review?{verdict:v}:{status:v}),revision:detail.revision});if(gen===epoch){detail=d;error=''}}
   catch(e){if(gen===epoch)statusError=e.message}
   finally{if(gen===epoch){busy=false;await load();if(gen===epoch&&statusError&&id('detectionNotice'))id('detectionNotice').textContent=statusError}}
  }
@@ -135,7 +135,7 @@ window.VigilynDetection=(()=>{
    if(b.id==='detectionClose'){selected='';sourceFilter='all';linkFilter='';detail=null;id('detectionDetail').innerHTML=''}
    if(b.dataset.detectionStatus)setStatus(b.dataset.detectionStatus);
   });
-  if(ManPollResponse.isLive())load();
+  if(VigilResponse.isLive())load();
  }
  return {render,bind,invalidate};
 })();

@@ -1,4 +1,4 @@
-/* Vigilyn 0.20 workspace — calm surfaces, explicit hierarchy and responsive modules. */
+/* Vigil 0.20 workspace — calm surfaces, explicit hierarchy and responsive modules. */
 :root{--radius:12px;--workspace-gap:16px}
 :root[data-theme="dark"]{--bg:#101416;--panel:#181e21;--panel2:#20282b;--sidebar:#13191c;--border:#2c363a;--text:#eaf0f0;--muted:#a9b5b8;--accent-bg:#203d39;--cyan:#6fdfc5;--accent-text:#96e9d8;--radius:12px}
 .shell{grid-template-columns:238px minmax(0,1fr)}

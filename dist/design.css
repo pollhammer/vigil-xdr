@@ -1,4 +1,4 @@
-/* Vigilyn XDR — restrained, high-contrast SOC workspace. */
+/* Vigil XDR — restrained, high-contrast SOC workspace. */
 :root{--bg:#f4f6f7;--panel:#fff;--panel2:#f6f8f8;--sidebar:#fff;--border:#dce3e5;--text:#172124;--muted:#586970;--dim:#687980;--cyan:#087d70;--blue:#087d70;--chart-volume:#a7c7c3;--accent-bg:#e1f3ef;--accent-text:#09685d;--field:#fff;--red:#bd3449;--orange:#946021;--yellow:#8e7120;--radius:9px}
 :root[data-theme="dark"]{color-scheme:dark;--bg:#101316;--panel:#171c20;--panel2:#1b2227;--sidebar:#12171a;--border:#30393e;--text:#e9eff1;--muted:#a3b0b6;--dim:#8999a0;--cyan:#5cd1b8;--blue:#5cd1b8;--chart-volume:#3d6966;--accent-bg:#203d39;--accent-text:#83dfcf;--field:#11171a;--red:#ff9ba7;--orange:#efb881;--yellow:#e4ca85;--radius:9px}
 html,body{background:var(--bg);color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-size:16px;line-height:1.55;letter-spacing:-.012em}

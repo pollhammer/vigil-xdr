@@ -4,7 +4,8 @@ Integrations report decisions/metadata, not prompts or completion bodies.
 import json
 from datetime import datetime,timezone
 
-SCHEMA="vigilyn.ai.observation.v1"
+SCHEMA="vigil.ai.observation.v1"
+LEGACY_SCHEMA="vigilyn.ai.observation.v1"
 ENUMS={
     "operation":{"request","tool_call","response","retrieval","model_access"},
     "decision":{"allow","deny","flag","unknown"},
@@ -28,7 +29,7 @@ COMPATIBLE={
 FIELDS=set(ENUMS)|{"schema","bytes","count"}
 
 def normalize(x):
-    if not isinstance(x,dict) or set(x)!=FIELDS or x.get("schema")!=SCHEMA:return None
+    if not isinstance(x,dict) or set(x)!=FIELDS or x.get("schema") not in (SCHEMA,LEGACY_SCHEMA):return None
     for k,options in ENUMS.items():
         if not isinstance(x[k],str) or x[k] not in options:return None
     if type(x["bytes"]) is not int or not 0<=x["bytes"]<=10**12:return None

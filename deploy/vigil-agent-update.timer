@@ -1,0 +1,10 @@
+[Unit]
+Description=Locally authorized Vigil signed update check
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=2min
+Unit=vigil-agent-update.service
+
+[Install]
+WantedBy=timers.target

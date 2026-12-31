@@ -1,11 +1,12 @@
 """Signed, data-only Linux agent bundles. No arbitrary paths, URLs or commands."""
 import ast,base64,hashlib,json,math,os,pathlib,re,ssl,stat,subprocess,tempfile,time
-SCHEMA="vigilyn-agent-release-v1"
+SCHEMA="vigil-agent-release-v1"
+LEGACY_SCHEMA="vigilyn-agent-release-v1"
 FILES=("agent.py","monitor.py","pq_tls.py","pq-openssl.cnf","agent_update.py")
 ALGORITHM="ML-DSA-65"
 MAX_BUNDLE=350000
 MAX_FILE=150000
-POLICY=pathlib.Path("/etc/manpoll-agent-update")
+POLICY=pathlib.Path("/etc/vigil-agent-update")
 KEY=POLICY/"public.pem"
 
 def canonical(obj):
@@ -50,7 +51,7 @@ def inspect_bundle(raw):
     if set(obj)!={"manifest","files","signature"}:raise ValueError("Unexpected bundle fields")
     m=obj["manifest"];f=obj["files"]
     if not isinstance(m,dict) or set(m)!={"schema","algorithm","platform","version","files","commit"}:raise ValueError("Invalid manifest")
-    if m["schema"]!=SCHEMA or m["algorithm"]!=ALGORITHM or m["platform"]!="Linux":raise ValueError("Unsupported release")
+    if m["schema"] not in (SCHEMA,LEGACY_SCHEMA) or m["algorithm"]!=ALGORITHM or m["platform"]!="Linux":raise ValueError("Unsupported release")
     if not re.fullmatch(r"[0-9a-f]{40}",m["commit"]):raise ValueError("Invalid source revision")
     if len(m["version"].split("."))!=3:raise ValueError("Release requires x.y.z")
     version_tuple(m["version"])
@@ -73,7 +74,7 @@ def verify_bundle(raw,key):
     s=b64(sig)
     if len(s)!=3309:raise ValueError("ML-DSA-65 signature required")
     try:
-        with tempfile.TemporaryDirectory(prefix="vigilyn-verify-") as tmp:
+        with tempfile.TemporaryDirectory(prefix="vigil-verify-") as tmp:
             d=pathlib.Path(tmp);(d/"manifest").write_bytes(canonical(m));(d/"sig").write_bytes(s)
             openssl("pkeyutl","-verify","-pubin","-inkey",key,"-rawin","-in",d/"manifest","-sigfile",d/"sig")
     except (OSError,subprocess.SubprocessError) as ex:raise ValueError("Release signature verification failed") from ex
@@ -99,7 +100,7 @@ def check_candidate(raw,root,expected_version,expected_commit):
 def sign_bundle(raw,key):
     m,_,sig=inspect_bundle(raw)
     if sig:raise ValueError("Candidate already signed")
-    with tempfile.TemporaryDirectory(prefix="vigilyn-sign-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="vigil-sign-") as tmp:
         d=pathlib.Path(tmp);(d/"manifest").write_bytes(canonical(m))
         openssl("pkeyutl","-sign","-inkey",key,"-rawin","-in",d/"manifest","-out",d/"sig")
         obj=decode(raw);obj["signature"]=base64.b64encode((d/"sig").read_bytes()).decode("ascii")
@@ -123,7 +124,7 @@ def read_root_status():
         v=json.loads(p.read_text());return v if isinstance(v,dict) else {}
     except (OSError,ValueError):return {}
 def atomic_bytes(path,data,mode=0o600):
-    path=pathlib.Path(path);fd,tmp=tempfile.mkstemp(prefix=".vigilyn-",dir=path.parent)
+    path=pathlib.Path(path);fd,tmp=tempfile.mkstemp(prefix=".vigil-",dir=path.parent)
     try:
         with os.fdopen(fd,"wb") as f:f.write(data);f.flush();os.fsync(f.fileno())
         os.chmod(tmp,mode);os.replace(tmp,path)

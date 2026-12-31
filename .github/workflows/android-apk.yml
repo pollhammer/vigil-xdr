@@ -1,4 +1,4 @@
-name: Vigilyn Android test APK
+name: Vigil Android test APK
 
 on:
   workflow_dispatch:
@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: vigilyn-android-${{ github.ref }}
+  group: vigil-android-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -65,14 +65,14 @@ jobs:
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           grep -Fq "versionName '$VERSION'" app/build.gradle
           mkdir -p output
-          APK="Vigilyn-Agent-v${VERSION}-TEST.apk"
+          APK="Vigil-Agent-v${VERSION}-TEST.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "output/$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "output/$APK" | tee output/signature.txt
           (cd output && sha256sum "$APK" > SHA256SUMS)
           printf '%s\n' 'Debug-signed lab APK. Not a production release; no PQ endpoint compatibility. Signing identity may change between builds.' > output/README.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Vigilyn-Android-TEST-APK
+          name: Vigil-Android-TEST-APK
           path: installer-src/android/output/
           if-no-files-found: error
           retention-days: 30

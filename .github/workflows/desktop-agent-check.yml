@@ -1,4 +1,4 @@
-name: Vigilyn Windows and macOS agent checks
+name: Vigil Windows and macOS agent checks
 on:
   workflow_dispatch:
   push:

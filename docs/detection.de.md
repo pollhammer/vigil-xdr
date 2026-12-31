@@ -1,4 +1,4 @@
-# Vigilyn 0.15 — Serverseitige Erkennung und Untersuchung
+# Vigil 0.15 — Serverseitige Erkennung und Untersuchung
 
 **Forschungs-/Testvorschau.** Keine Produktivfreigabe, kein zertifizierter
 EDR-Sensor, keine nachgewiesene Malware-Erkennungsrate. Die bisherigen
@@ -34,9 +34,9 @@ Sensorsignals. Historische Daten werden nicht rückwirkend bewertet.
 
 ## Regelarten
 
-- **Sigma-Teilmenge:** drei eigene Regeln auf normalisierten Vigilyn-Logs.
+- **Sigma-Teilmenge:** drei eigene Regeln auf normalisierten Vigil-Logs.
   Exakte, case-insensitive Feldwerte, Liste = ODER, Feldkombination = UND,
-  `condition: selection`. Eigene `vigilyn_*`-Logquellen, ausdrücklich kein
+  `condition: selection`. Eigene `vigil_*`-Logquellen, ausdrücklich kein
   vollwertiger Sigma-Parser/Backend, keine externen YAML-Uploads,
   Wildcards, Modifier oder Korrelationen.
 - **YARA:** separate lokal ausführbare, read-only Einzeldatei-Prüfung mit drei
@@ -104,7 +104,7 @@ normalisierte Telemetrie. Ein vorgetäuschtes Signal ist keine bewiesene Attacke
 
 `python3 scripts/detection-lab.py` führt 26 konstruierte Regel-Vertragsfälle
 aus. Der Report ist ein Regressionstest, keine unabhängige Messung von
-Erkennungs- oder Falschalarmraten. Die GitHub-Action **Vigilyn detection engine
+Erkennungs- oder Falschalarmraten. Die GitHub-Action **Vigil detection engine
 regression** installiert YARA und scannt harmlose Testdaten tatsächlich.
 Sie testet auch Zonen, Fallstatus, Persistenz, Entdoppelung und den lokalen
 Datei-Sampler. Die Browser-CI prüft die Server-Fallseite inklusive mobiler

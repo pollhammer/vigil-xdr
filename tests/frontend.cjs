@@ -16,7 +16,7 @@ function env(){
  },matchMedia:()=>({matches:false,addEventListener(){}})};
  ctx.window=ctx;vm.createContext(ctx);
  for(const f of ['locale.js','demo.js','zones.js','installer.js','response.js','settings.js'])vm.runInContext(fs.readFileSync(path.join(WEB,f),'utf8'),ctx,{filename:f});
- const R=ctx.ManPollResponse,Z=ctx.ManPollZones,D=ctx.ManPollDemo;
+ const R=ctx.VigilResponse,Z=ctx.VigilZones,D=ctx.VigilDemo;
  R.init({scope(){},redraw(){},toast(){}});
  async function submit(kind,fields){
   for(const [id,value] of Object.entries(fields))el(id).value=value;
@@ -60,7 +60,7 @@ function env(){
  await e.submit('password',{currentPassword:reader.temporary_password,newPassword:'reader-changed-password-123',repeatPassword:'reader-changed-password-123'});assert(!e.R.locked());assert(!e.R.menu().includes('Design für alle'));assert(!e.Z.can('finance','wipe'));await click(e,{deviceDetail:'WS-FIN-023'});assert(!e.el('responseDetail').innerHTML.includes('Remote-Wipe'));assert.deepEqual(Array.from(e.Z.zones().map(z=>z.id)),['finance']);
  await assert.rejects(e.D.login('test-reader',reader.temporary_password));
  const restarted=env();await tick();assert(restarted.R.locked(),'Reload must require login in demo');assert.equal(restarted.ctx.document.documentElement.dataset.theme,'dark');await restarted.submit('demo-login',{loginName:'test-admin',loginPassword:'long-demo-password-123'});assert(!restarted.R.locked());assert(restarted.Z.renderUsers().includes('Read-only'));
- const I=restarted.ctx.ManPollInstaller;
+ const I=restarted.ctx.VigilInstaller;
  assert.equal(I.controllerURL('https://xdr.example.test:8443').origin,'https://xdr.example.test:8443');
  assert.equal(I.controllerURL('http://localhost:8443').origin,'http://localhost:8443');
  assert.throws(()=>I.controllerURL('https://'));
@@ -73,25 +73,25 @@ function env(){
  for(const fn of restarted.listeners.click)fn({target:{closest:()=>({dataset:{installer:'download'},hasAttribute:()=>false})}});
  for(let i=0;i<100&&!restarted.el('installResult').innerHTML.includes('Jetzt herunterladen');i++)await new Promise(r=>setTimeout(r,20));
  const html=restarted.el('installResult').innerHTML;
- assert(html.includes('Jetzt herunterladen'),html);assert(html.includes('manpoll-agent-ubuntu_0.23.0_all.deb'));
+ assert(html.includes('Jetzt herunterladen'),html);assert(html.includes('vigil-agent-ubuntu_0.24.0_all.deb'));
  const url=html.match(/href="(blob:[^"]+)"/)[1],b=Buffer.from(await (await fetch(url)).arrayBuffer());assert.equal(b.subarray(0,8).toString(),'!<arch>\n');URL.revokeObjectURL(url);
  // The macOS preview is an actual ZIP with launchd installer and monitoring modules, no live credential.
- const mac=Buffer.from(I.buildMac({controller:'https://manpoll.invalid',preview_only:true,enrollment_token:''},assets));
+ const mac=Buffer.from(I.buildMac({controller:'https://vigil.invalid',preview_only:true,enrollment_token:''},assets));
  assert.equal(mac.subarray(0,4).toString('hex'),'504b0304');
- for(const name of ['install.command','uninstall.command','monitor.py','pq_tls.py','bootstrap.json'])assert(mac.includes(Buffer.from(name)),name);
- assert(mac.includes(Buffer.from('com.manpoll.xdr.agent')));
- assert(mac.includes(Buffer.from('https://manpoll.invalid')));
+ for(const name of ['install.command','uninstall.command','monitor.py','pq_tls.py','bootstrap.json','LICENSE','NOTICE'])assert(mac.includes(Buffer.from(name)),name);
+ assert(mac.includes(Buffer.from('com.vigil.xdr.agent')));
+ assert(mac.includes(Buffer.from('https://vigil.invalid')));
  // Test the graph renderer with real chronological incidents and untrusted text.
  const graphSrc=fs.readFileSync(path.join(WEB,'app.js'),'utf8').split('function incidentGraph(c){')[1].split('function openCase(')[0];
  const events=[{id:'one',timestamp:'2026-01-01T10:00:00Z',risk:64,source:'endpoint',asset:'PC',actor:'scanner',action:'scanner <finding>',message:'Test'},{id:'two',timestamp:'2026-01-01T10:02:00Z',risk:90,source:'network',asset:'PC',actor:'scanner',action:'network signal',message:'Test'}];
- const graphContext=vm.createContext({X:{categories:{endpoint:'Endpoint',network:'Netzwerk'}},esc:v=>String(v).replaceAll('<','&lt;').replaceAll('>','&gt;'),time:t=>new Date(t).toISOString().slice(11,16),date:t=>new Date(t).toISOString(),color:()=> '#fff',analysis:{results:events},caseSource:'all',controllerTelemetry:true,demoMode:false,VigilynLocale:{dateOnly:t=>new Date(t).toISOString().slice(0,10)}});
+ const graphContext=vm.createContext({X:{categories:{endpoint:'Endpoint',network:'Netzwerk'}},esc:v=>String(v).replaceAll('<','&lt;').replaceAll('>','&gt;'),time:t=>new Date(t).toISOString().slice(11,16),date:t=>new Date(t).toISOString(),color:()=> '#fff',analysis:{results:events},caseSource:'all',controllerTelemetry:true,demoMode:false,VigilLocale:{dateOnly:t=>new Date(t).toISOString().slice(0,10)}});
  vm.runInContext('function incidentGraph(c){'+graphSrc,graphContext);
  const c={events,assets:['PC'],actors:['scanner'],sources:['endpoint','network']}; const chart=graphContext.incidentGraph(c);
  assert(chart.includes('Live · 10 s'));assert(chart.includes('polyline'));assert(chart.includes('scanner &lt;finding&gt;'));assert(!chart.includes('scanner <finding>'));
  graphContext.caseSource='network';const single=graphContext.incidentGraph(c);assert.equal((single.match(/class="incident-event"/g)||[]).length,1);
- const L=e.ctx.VigilynLocale;assert.equal(L.region().country,'AT');assert.equal(L.region().timezone,'Europe/Vienna');assert.equal(L.lang(),'de');assert(L.selectHTML().includes('🇦🇹'));assert.equal(L.languages.length,7);
+ const L=e.ctx.VigilLocale;assert.equal(L.region().country,'AT');assert.equal(L.region().timezone,'Europe/Vienna');assert.equal(L.lang(),'de');assert(L.selectHTML().includes('🇦🇹'));assert.equal(L.languages.length,7);
  for(const [lang,flag,label] of L.languages){L.setPersonal(lang);assert(L.selectHTML().includes(flag));assert.equal(L.lang(),lang);assert(L.t('Einstellungen'));if(lang!=='de')assert.notEqual(L.t('Einstellungen'),'Einstellungen')}
- for(const [lang] of L.languages){L.setPersonal(lang);const row=e.ctx.VigilynSettings.checkRow({key:'proxy_agent',status:'pass',code:'ok',host:'<unsafe>',ip:'192.0.2.1',port:9444,group_policy:'X25519MLKEM768',classical_only:'rejected',days_left:365,latency_ms:25});assert(row.includes('X25519MLKEM768'));assert(row.includes('&lt;unsafe&gt;'));assert(!row.includes('<unsafe>'));assert.equal(row.includes('Verbindung und Zertifikat bestätigt'),lang==='de');assert.equal(row.includes('Abgewiesen'),lang==='de')}
+ for(const [lang] of L.languages){L.setPersonal(lang);const row=e.ctx.VigilSettings.checkRow({key:'proxy_agent',status:'pass',code:'ok',host:'<unsafe>',ip:'192.0.2.1',port:9444,group_policy:'X25519MLKEM768',classical_only:'rejected',days_left:365,latency_ms:25});assert(row.includes('X25519MLKEM768'));assert(row.includes('&lt;unsafe&gt;'));assert(!row.includes('<unsafe>'));assert.equal(row.includes('Verbindung und Zertifikat bestätigt'),lang==='de');assert.equal(row.includes('Abgewiesen'),lang==='de')}
  L.setPersonal('');L.setRegion({language:'en',country:'GB',timezone:'UTC',date_style:'short',hour_cycle:'h23'});assert.equal(L.t('Einstellungen'),'Settings');assert.equal(L.timeOnly('2026-01-01T12:00:00Z'),'12:00');
  L.setRegion({language:'de',country:'AT',timezone:'Europe/Vienna',date_style:'short',hour_cycle:'h23'});assert.equal(L.timeOnly('2026-01-01T12:00:00Z'),'13:00');
  console.log('Frontend logic: setup, wrong password rejection, logout, forced password change, zone scope, reload, dark login, package link and gzip fallback passed.');

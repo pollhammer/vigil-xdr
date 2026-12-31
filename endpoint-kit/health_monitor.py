@@ -108,7 +108,7 @@ class HealthMonitor:
             try:self.tick()
             except Exception:
                 # The controller remains available after transient DB errors.
-                print("Vigilyn health monitoring iteration failed",flush=True)
+                print("Vigil health monitoring iteration failed",flush=True)
             self.stop_event.wait(5)
     def stop(self):
         self.stop_event.set()

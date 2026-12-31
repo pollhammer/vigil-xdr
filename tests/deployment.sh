@@ -38,7 +38,7 @@ git -C "$tmp/repo" commit --quiet -m symlink
 bad=$(git -C "$tmp/repo" rev-parse HEAD)
 git --git-dir="$APP/source.git" fetch --quiet "$tmp/repo" main
 if verify_tree "$bad" >/dev/null 2>&1; then fail "Symlink-Prüfung fehlgeschlagen."; fi
-validate_repo https://github.com/pollhammer/vigilyn-xdr.git
-validate_repo git@github.com:pollhammer/vigilyn-xdr.git
-if (validate_repo 'https://token@github.com/pollhammer/vigilyn-xdr.git') >/dev/null 2>&1; then fail "URL-Prüfung fehlgeschlagen."; fi
+validate_repo https://github.com/pollhammer/vigil-xdr.git
+validate_repo git@github.com:pollhammer/vigil-xdr.git
+if (validate_repo 'https://token@github.com/pollhammer/vigil-xdr.git') >/dev/null 2>&1; then fail "URL-Prüfung fehlgeschlagen."; fi
 echo 'Deployment: staging, atomic switch, fallback pointer, ancestry, symlink rejection and URL validation passed.'

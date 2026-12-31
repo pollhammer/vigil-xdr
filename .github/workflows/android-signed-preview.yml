@@ -1,4 +1,4 @@
-name: Vigilyn Android approved signed compatibility preview
+name: Vigil Android approved signed compatibility preview
 on:
   workflow_dispatch:
     inputs:
@@ -37,10 +37,10 @@ jobs:
       - name: Sign with dedicated Android identity and check expected fingerprint
         working-directory: installer-src/android
         env:
-          KS_B64: ${{ secrets.VIGILYN_ANDROID_KEYSTORE_B64 }}
-          KS_PASS: ${{ secrets.VIGILYN_ANDROID_STORE_PASSWORD }}
-          KEY_PASS: ${{ secrets.VIGILYN_ANDROID_KEY_PASSWORD }}
-          EXPECTED_FP: ${{ vars.VIGILYN_ANDROID_CERT_SHA256 }}
+          KS_B64: ${{ secrets.VIGIL_ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.VIGIL_ANDROID_STORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.VIGIL_ANDROID_KEY_PASSWORD }}
+          EXPECTED_FP: ${{ vars.VIGIL_ANDROID_CERT_SHA256 }}
         run: |
           set -euo pipefail
           umask 077
@@ -53,8 +53,8 @@ jobs:
           TOOL="$ANDROID_HOME/build-tools/35.0.0"
           "$TOOL/zipalign" -f -P 16 4 app/build/outputs/apk/release/app-release-unsigned.apk "$DIR/aligned.apk"
           mkdir -p output
-          APK="output/Vigilyn-Agent-v$(cat ../../VERSION)-SIGNED-COMPATIBILITY-PREVIEW.apk"
-          "$TOOL/apksigner" sign --ks "$DIR/preview.p12" --ks-type PKCS12 --ks-key-alias vigilyn-android --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out "$APK" "$DIR/aligned.apk"
+          APK="output/Vigil-Agent-v$(cat ../../VERSION)-SIGNED-COMPATIBILITY-PREVIEW.apk"
+          "$TOOL/apksigner" sign --ks "$DIR/preview.p12" --ks-type PKCS12 --ks-key-alias vigil-android --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out "$APK" "$DIR/aligned.apk"
           "$TOOL/apksigner" verify --verbose --print-certs "$APK" > output/signature.txt
           ACTUAL=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' output/signature.txt | tr -d ':' | tr '[:upper:]' '[:lower:]')
           test "$ACTUAL" = "$FP"
@@ -64,6 +64,6 @@ jobs:
           chmod 755 output; chmod 644 output/*
       - uses: actions/upload-artifact@v4
         with:
-          name: Vigilyn-Android-SIGNED-COMPATIBILITY-PREVIEW
+          name: Vigil-Android-SIGNED-COMPATIBILITY-PREVIEW
           path: installer-src/android/output/
           if-no-files-found: error

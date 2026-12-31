@@ -26,7 +26,7 @@ def make(out,host,dashboard_port,agent_port,public_dashboard_port=None,public_ag
         alg=["-algorithm","ML-DSA-65"] if pq else ["-algorithm","EC","-pkeyopt","ec_paramgen_curve:prime256v1"]
         ca_key=out/(prefix+"-ca.key");ca=out/(prefix+"-ca.pem");server_key=out/(prefix+"-server.key");csr=out/(prefix+".csr");cert=out/(prefix+"-server.pem");ext=out/(prefix+".ext")
         run("genpkey",*alg,"-out",ca_key)
-        run("req","-new","-x509","-key",ca_key,"-out",ca,"-days","3650","-subj","/CN=ManPoll "+prefix+" local CA","-addext","basicConstraints=critical,CA:TRUE,pathlen:0","-addext","keyUsage=critical,keyCertSign,cRLSign","-addext","subjectKeyIdentifier=hash")
+        run("req","-new","-x509","-key",ca_key,"-out",ca,"-days","3650","-subj","/CN=Vigil "+prefix+" local CA","-addext","basicConstraints=critical,CA:TRUE,pathlen:0","-addext","keyUsage=critical,keyCertSign,cRLSign","-addext","subjectKeyIdentifier=hash")
         run("genpkey",*alg,"-out",server_key)
         run("req","-new","-key",server_key,"-out",csr,"-subj","/CN="+hostname)
         ext.write_text("basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=serverAuth\nsubjectAltName="+san+"\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid,issuer\n",encoding="utf-8")

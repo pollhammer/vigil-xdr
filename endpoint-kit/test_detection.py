@@ -42,7 +42,7 @@ class DetectionTests(unittest.TestCase):
     def test_pq_only_and_reserved_behavior(self):
         self.poll([event()],transport="tls")
         self.poll([event()],transport="local-test")
-        self.poll([event("endpoint","behavior_anomaly",("behavior_deviation",),actor="vigilyn_behavior")])
+        self.poll([event("endpoint","behavior_anomaly",("behavior_deviation",),actor="vigil_behavior")])
         self.assertEqual(self.cases(),[])
         self.poll([event()]);self.assertEqual(len(self.cases()),1)
         with self.assertRaises(Denied):self.cases(OWNER)
@@ -79,7 +79,7 @@ class DetectionTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.s.detection_status(self.owner,{"id":c["id"],"status":"closed","revision":c["revision"]})
         self.poll([event()],at=1800001900);self.assertEqual(len(self.cases()),2)
     def test_yara_lab_not_security_case(self):
-        self.poll([event(),event("endpoint","yara_match",("vigilyn_lab_canary",)),event("endpoint","yara_match",("not_a_rule",))])
+        self.poll([event(),event("endpoint","yara_match",("vigil_lab_canary",)),event("endpoint","yara_match",("not_a_rule",))])
         self.assertEqual(sorted(c["risk"] for c in self.cases()),[30,85])
         self.assertEqual(sum(c["total"] for c in self.cases()),2)
     def test_sigma_and_threshold_negatives(self):
@@ -105,11 +105,11 @@ class DetectionTests(unittest.TestCase):
     def test_actual_yara_cli(self):
         p=pathlib.Path(self.tmp.name)/"sample"
         p.write_text("ordinary text");self.assertEqual(scan(p),[])
-        p.write_text("VIGILYN_LOCAL_DETECTION_CANARY_2026")
-        got=scan(p);self.assertEqual(got[0]["indicators"],["vigilyn_lab_canary"]);self.assertNotIn(str(p),json.dumps(got))
+        p.write_text("VIGIL_LOCAL_DETECTION_CANARY_2026")
+        got=scan(p);self.assertEqual(got[0]["indicators"],["vigil_lab_canary"]);self.assertNotIn(str(p),json.dumps(got))
         self.poll(got);self.assertEqual(self.cases()[0]["risk"],30)
         p.write_text("OpenProcess WriteProcessMemory VirtualAllocEx CreateRemoteThread")
-        self.assertEqual(scan(p)[0]["indicators"],["vigilyn_process_injection_indicators"])
+        self.assertEqual(scan(p)[0]["indicators"],["vigil_process_injection_indicators"])
         self.assertTrue(p.exists())
         with self.assertRaises(ValueError):scan(p.parent)
         if os.name!="nt":

@@ -1,14 +1,14 @@
 'use strict';
-window.VigilynSensors=(()=>{
- const L=VigilynLocale,H=L.h,E=L.escape,id=x=>document.getElementById(x);
+window.VigilSensors=(()=>{
+ const L=VigilLocale,H=L.h,E=L.escape,id=x=>document.getElementById(x);
  const labels={files:'Dateiaktivität',processes:'Prozessaktivität',network:'TCP-Verbindungen',auth:'Anmeldefehler',yara:'YARA-Dateiprüfung',integrity:'Agent-Integrität'};
  const statuses={warming_up:'Referenz erfassen',ok:'Aktiv',local_disabled:'Lokal nicht freigegeben',unavailable:'Nicht verfügbar',not_supported:'Nicht unterstützt',limited:'Begrenzt'};
  let data=null,selected='',timer=null,epoch=0,busy=false;
- const visibleZones=()=>ManPollZones.filter(data?.zones||[]),visibleDevices=()=>ManPollZones.filter(data?.devices||[]);
+ const visibleZones=()=>VigilZones.filter(data?.zones||[]),visibleDevices=()=>VigilZones.filter(data?.devices||[]);
  const zone=()=>visibleZones().find(z=>z.id===selected);
  function render(){
   return '<div id="sensorsRoot" class="system-settings"><header class="page-head"><div><h1>'+H('Sensoren & Richtlinien')+'</h1><p class="subtitle">'+H('Überwachung der Endgeräte und wirksame Zonenrichtlinien.')+'</p></div><button id="sensorsRefresh" class="button secondary">'+H('Aktualisieren')+'</button></header>'+
-   (ManPollResponse.isLive()?'<p class="settings-muted" role="status" id="sensorsNotice"></p><div id="sensorsBody"><section class="panel system-panel">'+H('Laden …')+'</section></div>':'<section class="panel system-panel">'+H('Sensoren benötigen einen echten PQ-Agenten.')+'</section>')+'</div>';
+   (VigilResponse.isLive()?'<p class="settings-muted" role="status" id="sensorsNotice"></p><div id="sensorsBody"><section class="panel system-panel">'+H('Laden …')+'</section></div>':'<section class="panel system-panel">'+H('Sensoren benötigen einen echten PQ-Agenten.')+'</section>')+'</div>';
  }
  function metrics(k,r){
   if(!r)return '<span class="settings-muted">–</span>';
@@ -22,7 +22,7 @@ window.VigilynSensors=(()=>{
  }
  function deviceRows(){
   const rows=visibleDevices();
-  return rows.map(a=>'<tr><td><strong>'+E(a.label||a.id)+'</strong><small>'+E(a.platform)+' · '+E(ManPollZones.name(a.zone_id))+'</small><small>'+H(a.current?'Aktueller Bericht':a.expected.length?'Kein aktueller Bericht':'Keine Sensoren freigegeben')+'</small>'+(a.current?'<small>'+E(L.dateTime(a.received*1000))+'</small>':'')+'</td>'+data.features.map(k=>'<td>'+(!a.expected.includes(k)?'<span class="settings-muted">'+H('Nicht freigegeben')+'</span>':metrics(k,a.results[k]))+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="7">'+H('Keine passenden Geräte.')+'</td></tr>';
+  return rows.map(a=>'<tr><td><strong>'+E(a.label||a.id)+'</strong><small>'+E(a.platform)+' · '+E(VigilZones.name(a.zone_id))+'</small><small>'+H(a.current?'Aktueller Bericht':a.expected.length?'Kein aktueller Bericht':'Keine Sensoren freigegeben')+'</small>'+(a.current?'<small>'+E(L.dateTime(a.received*1000))+'</small>':'')+'</td>'+data.features.map(k=>'<td>'+(!a.expected.includes(k)?'<span class="settings-muted">'+H('Nicht freigegeben')+'</span>':metrics(k,a.results[k]))+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="7">'+H('Keine passenden Geräte.')+'</td></tr>';
  }
  function policyHTML(){
   const z=zone();if(!z)return '<p>'+H('Keine passende Zone.')+'</p>';
@@ -36,10 +36,10 @@ window.VigilynSensors=(()=>{
    '<section class="panel system-panel"><div class="panel-head"><div><h2>'+H('Sensorstatus der Geräte')+'</h2><p>'+H('Nur aggregierte Messwerte; fehlende Berechtigung wird nicht als sauberer Befund gewertet.')+'</p></div></div><div class="table-scroll"><table><thead><tr><th>'+H('Gerät')+'</th>'+data.features.map(k=>'<th>'+H(labels[k])+'</th>').join('')+'</tr></thead><tbody id="sensorRows">'+deviceRows()+'</tbody></table></div></section>';
  }
  async function load(full=false){
-  if(busy||!id('sensorsRoot')||ManPollResponse.locked()||!ManPollResponse.isLive())return;
+  if(busy||!id('sensorsRoot')||VigilResponse.locked()||!VigilResponse.isLive())return;
   const gen=epoch;busy=true;clearTimeout(timer);
   try{
-   const next=await ManPollResponse.request('/api/admin/sensors');if(gen!==epoch||!id('sensorsRoot'))return;
+   const next=await VigilResponse.request('/api/admin/sensors');if(gen!==epoch||!id('sensorsRoot'))return;
    data=next;id('sensorsNotice').textContent='PQ · '+H('Neue Messungen etwa alle 30 Sekunden bei aktiver Freigabe.');
    if(full||!id('sensorRows')||!zone()){id('sensorsBody').innerHTML=shell()}
    else id('sensorRows').innerHTML=deviceRows();
@@ -61,11 +61,11 @@ window.VigilynSensors=(()=>{
    const features=mode==='explicit'?[...form.querySelectorAll('input[name=sensor]:checked')].map(e=>e.value):[];
    busy=true;btn.disabled=true;clearTimeout(timer);
    let message='';
-   try{await ManPollResponse.request('/api/admin/sensors/policy',{zone_id:z.id,mode,features,revision:form.dataset.revision,password:pw.value});message=H('Richtlinie gespeichert')}
+   try{await VigilResponse.request('/api/admin/sensors/policy',{zone_id:z.id,mode,features,revision:form.dataset.revision,password:pw.value});message=H('Richtlinie gespeichert')}
    catch(e){message=e.message}
    finally{pw.value='';if(gen===epoch){busy=false;await load(true);if(id('sensorsNotice'))id('sensorsNotice').textContent=message}}
   });
-  if(ManPollResponse.isLive())load(true);
+  if(VigilResponse.isLive())load(true);
  }
  return {render,bind,invalidate};
 })();

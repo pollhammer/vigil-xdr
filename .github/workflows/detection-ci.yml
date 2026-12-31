@@ -1,4 +1,4 @@
-name: Vigilyn detection engine regression
+name: Vigil detection engine regression
 on:
   workflow_dispatch:
   push:
@@ -42,7 +42,7 @@ jobs:
         run: python scripts/detection-lab.py > output/DETECTION-SYNTHETIC.json
       - uses: actions/upload-artifact@v4
         with:
-          name: Vigilyn-Detection-Regression
+          name: Vigil-Detection-Regression
           path: output/
           if-no-files-found: error
           retention-days: 30

@@ -1,6 +1,6 @@
 'use strict';
-window.ManPollDemo=(()=>{
-const KEY='manpoll-demo-v06', encoder=new TextEncoder();
+window.VigilDemo=(()=>{
+const KEY='vigil-demo-v06', encoder=new TextEncoder();
 let state, persistent=true;
 const fresh=()=>({owner:null,themeDefaultV8:true,wipes:[],wipePolicy:"dual",appearance:{global_theme:'dark',forced:false},zones:null,users:[],grants:[],assets:null});
 try{const raw=localStorage.getItem(KEY);state=raw?JSON.parse(raw):fresh();if(!state||!Array.isArray(state.users)||!Array.isArray(state.grants))state=fresh()}catch{state=fresh();persistent=false}
@@ -13,7 +13,7 @@ function account(id){return id==='owner'?state.owner:state.users.find(u=>u.id===
 function find(login){return [state.owner,...state.users].find(u=>u&&u.username===login)}
 function random(n=24){return Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>x.toString(16).padStart(2,'0')).join('')}
 async function hash(password,salt){
- if(!crypto?.subtle)throw Error('Der Browser unterstützt die Kennwortprüfung nicht. Öffne Vigilyn über HTTPS.');
+ if(!crypto?.subtle)throw Error('Der Browser unterstützt die Kennwortprüfung nicht. Öffne Vigil über HTTPS.');
  const key=await crypto.subtle.importKey('raw',encoder.encode(password),'PBKDF2',false,['deriveBits']);
  const value=await crypto.subtle.deriveBits({name:'PBKDF2',salt:encoder.encode(salt),iterations:310000,hash:'SHA-256'},key,256);
  return Array.from(new Uint8Array(value),x=>x.toString(16).padStart(2,'0')).join('')
@@ -27,7 +27,7 @@ let failures=0,blockedUntil=0;
 async function login(username,pw){
  if(Date.now()<blockedUntil)throw Error('Zu viele Versuche. Bitte warte eine Minute.');
  const name=String(username||'').trim().toLowerCase(),u=find(name);
- const calculated=await hash(typeof pw==='string'&&pw.length<=512?pw:'',u?.salt||'manpoll-demo-unknown');
+ const calculated=await hash(typeof pw==='string'&&pw.length<=512?pw:'',u?.salt||'vigil-demo-unknown');
  if(!u||!u.active||!u.digest||calculated!==u.digest||(u.must_change&&u.temp_until<=Date.now()/1000)){if(++failures>=5){blockedUntil=Date.now()+60000;failures=0}throw Error('Anmeldename oder Kennwort stimmt nicht.')}
  failures=0;return u
 }

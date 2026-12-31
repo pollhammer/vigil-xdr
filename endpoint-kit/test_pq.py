@@ -54,7 +54,7 @@ req("/api/agent/poll",{"platform":"Linux","diagnostics":{"cpu_pct":20,"service_m
 with tempfile.TemporaryDirectory(dir=".") as name:
     cfg={"controller":origin,"ca_pem":pathlib.Path(ca).read_text(),"pq_required":True,"agent_id":a["agent_id"],"token":a["token"],"sensor_profile":{"processes":True}}
     spool=pathlib.Path(name)/"gateway.jsonl"
-    spool.write_text(json.dumps({"schema":"vigilyn.ai.observation.v1","operation":"tool_call","decision":"deny","policy":"tool_permission","destination":"external","bytes":12345,"count":1})+"\n")
+    spool.write_text(json.dumps({"schema":"vigil.ai.observation.v1","operation":"tool_call","decision":"deny","policy":"tool_permission","destination":"external","bytes":12345,"count":1})+"\n")
     cfg["event_file"]=str(spool)
     agent=Agent(cfg,pathlib.Path(name)/"agent.json")
     try:

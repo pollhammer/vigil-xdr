@@ -1,4 +1,4 @@
-# Vigilyn 0.20 – Dashboard und Softwareinventar
+# Vigil 0.20 – Dashboard und Softwareinventar
 
 ## Persönliches Dashboard
 
@@ -41,19 +41,19 @@ Der Import ersetzt die gesamte Zonenliste (bestehende SHA-256-, KEV- und Debian-
 
 ## Optionaler E-Mail-Versand
 
-Standard: deaktiviert. Vigilyn verschickt keine Rohdaten, Benutzerinformationen, Gerätebezeichnungen oder Befehle. Nur Zonen-ID und aggregierte Zahlen (24-Stunden-Befunde, aktuelle Kandidaten, KEV) werden über einen **bereits eingerichteten, vertrauenswürdigen lokalen Mail-Relay** an 127.0.0.1:25 übergeben. Die Verfügbarkeit und externe Zustellung dieses Relay liegen beim Betreiber. Kein eigenständiger Internet-SMTP-Client, keine Passwörter im Dashboard.
+Standard: deaktiviert. Vigil verschickt keine Rohdaten, Benutzerinformationen, Gerätebezeichnungen oder Befehle. Nur Zonen-ID und aggregierte Zahlen (24-Stunden-Befunde, aktuelle Kandidaten, KEV) werden über einen **bereits eingerichteten, vertrauenswürdigen lokalen Mail-Relay** an 127.0.0.1:25 übergeben. Die Verfügbarkeit und externe Zustellung dieses Relay liegen beim Betreiber. Kein eigenständiger Internet-SMTP-Client, keine Passwörter im Dashboard.
 
-Der Debian-Hauptadministrator erstellt die root-eigene Konfigurationsdatei `/etc/vigilyn-xdr/notification.json` (Gruppe des Controller-Diensts `vigilyn`, Modus 0640). Beispiel – Adressen unbedingt durch eigene autorisierte Adressen ersetzen:
+Der Debian-Hauptadministrator erstellt die root-eigene Konfigurationsdatei `/etc/vigil-xdr/notification.json` (Gruppe des Controller-Diensts `vigil`, Modus 0640). Beispiel – Adressen unbedingt durch eigene autorisierte Adressen ersetzen:
 
 ```json
-{"sender":"vigilyn@example.org","recipients":{"root":["security@example.org"]}}
+{"sender":"vigil@example.org","recipients":{"root":["security@example.org"]}}
 ```
 
-Zusätzliche Zonen mit ihrer tatsächlichen Zonen-ID eintragen. Im Sicherheitscenter erscheint der Konfigurationsstatus; ein berechtigter Zonenverwalter kann dann **E-Mail-Sicherheitshinweise** mit Kennwortbestätigung aktivieren. Wenn keine Hinweise vorliegen, wird keine Nachricht versendet. Eine bereits laufende lokale Übergabe kann nicht zurückgerufen werden. Der Versandstatus bedeutet nur lokale Relay-Annahme, nicht bestätigte externe Zustellung. Zur Einrichtung muss der Betreiber einen eigenen vertrauenswürdigen MTA konfigurieren; Vigilyn installiert ihn nicht automatisch. Die Mail-Konfiguration wird nicht im Git-Repository gespeichert.
+Zusätzliche Zonen mit ihrer tatsächlichen Zonen-ID eintragen. Im Sicherheitscenter erscheint der Konfigurationsstatus; ein berechtigter Zonenverwalter kann dann **E-Mail-Sicherheitshinweise** mit Kennwortbestätigung aktivieren. Wenn keine Hinweise vorliegen, wird keine Nachricht versendet. Eine bereits laufende lokale Übergabe kann nicht zurückgerufen werden. Der Versandstatus bedeutet nur lokale Relay-Annahme, nicht bestätigte externe Zustellung. Zur Einrichtung muss der Betreiber einen eigenen vertrauenswürdigen MTA konfigurieren; Vigil installiert ihn nicht automatisch. Die Mail-Konfiguration wird nicht im Git-Repository gespeichert.
 
 ## Berichte
 
-Sicherheitscenter → **PDF / Drucken** öffnet die native Druckansicht des Browsers mit Vigilyn-Branding und den ausgewählten berechtigten Zonen. Dort als PDF speichern; das ist kein serverseitig automatisch hinterlegter PDF-Export. JSON-Export bleibt verfügbar. Die Berichtszahlen sind Retentions- und Quellen-beschränkt (keine vollständige Sicherheitsbewertung).
+Sicherheitscenter → **PDF / Drucken** öffnet die native Druckansicht des Browsers mit Vigil-Branding und den ausgewählten berechtigten Zonen. Dort als PDF speichern; das ist kein serverseitig automatisch hinterlegter PDF-Export. JSON-Export bleibt verfügbar. Die Berichtszahlen sind Retentions- und Quellen-beschränkt (keine vollständige Sicherheitsbewertung).
 
 ## Grenzen
 

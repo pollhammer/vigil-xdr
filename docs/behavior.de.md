@@ -1,4 +1,4 @@
-# Serverseitige Verhaltensanalyse — Vigilyn 0.14
+# Serverseitige Verhaltensanalyse — Vigil 0.14
 
 Die neue Seite **Verhaltensanalyse** zeigt die messbaren Abweichungen pro Gerät und Datenquelle innerhalb der berechtigten Zonen. Sie ist eine Laborvorschau, kein universeller KI-Angriffssensor. Sie verarbeitet keine vollständigen Prompts, Antworten oder personenbezogenen Inhalte im Modell; die ursprünglichen Agent-Ereignisse unterliegen weiterhin dem separaten Ereignisprotokoll.
 

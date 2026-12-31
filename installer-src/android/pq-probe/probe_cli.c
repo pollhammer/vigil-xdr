@@ -15,6 +15,6 @@ int main(int argc,char **argv){
     int fd=socket(AF_INET,SOCK_STREAM,0);if(fd<0)return 99;
     struct sockaddr_in addr;memset(&addr,0,sizeof(addr));addr.sin_family=AF_INET;addr.sin_port=htons((unsigned short)atoi(argv[1]));addr.sin_addr.s_addr=htonl(INADDR_LOOPBACK);
     if(connect(fd,(struct sockaddr *)&addr,sizeof(addr))<0){close(fd);return 99;}
-    int result=vigilyn_pq_probe(fd,argv[2],pem);
+    int result=vigil_pq_probe(fd,argv[2],pem);
     close(fd);printf("PQ probe result: %d\n",result);return result;
 }

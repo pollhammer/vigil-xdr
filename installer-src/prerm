@@ -2,7 +2,7 @@
 set -eu
 if [ "$1" = remove ] || [ "$1" = deconfigure ] || [ "$1" = upgrade ]; then
   if [ -d /run/systemd/system ]; then
-    systemctl stop manpoll-agent.service || true
-    if [ "$1" != upgrade ]; then systemctl disable manpoll-agent.service || true; fi
+    systemctl stop vigil-agent.service || true
+    if [ "$1" != upgrade ]; then systemctl disable vigil-agent.service || true; fi
   fi
 fi

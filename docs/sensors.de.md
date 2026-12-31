@@ -1,4 +1,4 @@
-# Vigilyn 0.16 – Kontinuierliche Endpunktsensoren (Vorschau)
+# Vigil 0.16 – Kontinuierliche Endpunktsensoren (Vorschau)
 
 **Nur für autorisierte, isolierte Testgeräte.** Die neuen Sensoren sind
 standardmäßig aus. Sie lesen nur ausdrücklich freigegebene lokale Metadaten.
@@ -8,14 +8,14 @@ separaten Freigaben für Antwortaktionen bleiben unverändert.
 ## 1. Freigabe am Gerät
 
 Ein lokaler Administrator bearbeitet die vorhandene Agent-Konfiguration
-(`agent.json`, z. B. unter `/var/lib/manpoll-agent/` bei der DEB-Vorschau).
+(`agent.json`, z. B. unter `/var/lib/vigil-agent/` bei der DEB-Vorschau).
 Sichere lokale Zugriffsrechte beibehalten, keine Tokens kopieren oder veröffentlichen.
 
 Beispiel für einen ausdrücklich freigegebenen Linux-Testordner:
 
 ```json
 "sensor_profile": {
-  "directory": "/srv/vigilyn-test",
+  "directory": "/srv/vigil-test",
   "files": true,
   "processes": true,
   "network": true,

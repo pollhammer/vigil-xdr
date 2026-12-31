@@ -1,4 +1,4 @@
-name: Vigilyn Android ARM64 PQ probe
+name: Vigil Android ARM64 PQ probe
 on:
   workflow_dispatch:
   push:
@@ -41,7 +41,7 @@ jobs:
           VERSION=3.5.10
           SHA=809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
           BASE="https://github.com/openssl/openssl/releases/download/openssl-$VERSION/openssl-$VERSION.tar.gz"
-          BUILD="$RUNNER_TEMP/vigilyn-openssl"
+          BUILD="$RUNNER_TEMP/vigil-openssl"
           mkdir -p "$BUILD" "$RUNNER_TEMP/pq-libs/arm64-v8a"
           cd "$BUILD"
           curl --proto '=https' --tlsv1.2 --fail --location --retry 3 "$BASE" -o openssl.tar.gz
@@ -54,10 +54,10 @@ jobs:
           make -j4 build_libs
           test -f libssl.a && test -f libcrypto.a
           SRC="$GITHUB_WORKSPACE/installer-src/android/pq-probe"
-          OUT="$RUNNER_TEMP/pq-libs/arm64-v8a/libvigilyn_pq_probe.so"
+          OUT="$RUNNER_TEMP/pq-libs/arm64-v8a/libvigil_pq_probe.so"
           aarch64-linux-android26-clang -shared -fPIC -fvisibility=hidden -Wall -Wextra -Werror -O2             -Iinclude -I"$SRC" "$SRC/pq_probe.c" "$SRC/jni.c" libssl.a libcrypto.a             -Wl,--exclude-libs,ALL -Wl,-z,max-page-size=16384 -ldl -o "$OUT"
           llvm-readelf -h "$OUT"
-          llvm-nm -D "$OUT" | grep 'Java_com_manpoll_agent_PqProbe_handshake'
+          llvm-nm -D "$OUT" | grep 'Java_com_vigil_agent_PqProbe_handshake'
           mkdir -p "$GITHUB_WORKSPACE/installer-src/android/app/src/main/assets"
           cp LICENSE.txt "$GITHUB_WORKSPACE/installer-src/android/app/src/main/assets/OPENSSL-LICENSE.txt"
           printf '%s\n' "OpenSSL $VERSION; source SHA-256 $SHA" > "$GITHUB_WORKSPACE/installer-src/android/app/src/main/assets/OPENSSL-VERSION.txt"
@@ -70,16 +70,16 @@ jobs:
           gradle --no-daemon -PpqProbeLibs="$RUNNER_TEMP/pq-libs" :app:testDebugUnitTest :app:assembleDebug
           VERSION=$(cat ../../VERSION)
           mkdir -p output
-          APK="output/Vigilyn-Agent-v${VERSION}-ARM64-PQ-PROBE-TEST.apk"
+          APK="output/Vigil-Agent-v${VERSION}-ARM64-PQ-PROBE-TEST.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "$APK"
-          unzip -l "$APK" | grep 'lib/arm64-v8a/libvigilyn_pq_probe.so'
+          unzip -l "$APK" | grep 'lib/arm64-v8a/libvigil_pq_probe.so'
           unzip -l "$APK" | grep 'assets/OPENSSL-LICENSE.txt'
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" > output/signature.txt
           (cd output && sha256sum *.apk > SHA256SUMS)
           printf '%s\n' 'ARM64 debug-signed laboratory APK. Native TLS-only handshake probe; no PQ enrollment, background system agent or production release. Physical Android qualification still required.' > output/README.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Vigilyn-Android-ARM64-PQ-PROBE-TEST
+          name: Vigil-Android-ARM64-PQ-PROBE-TEST
           path: installer-src/android/output/
           if-no-files-found: error
           retention-days: 30
