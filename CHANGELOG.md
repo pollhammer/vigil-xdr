@@ -2,6 +2,13 @@
 
 Versions below describe the source revision, not a production release or independent certification.
 
+## 0.23.0 — Scoped case triage
+
+- Zone-scoped, server-filtered queue over all retained cases; stable ordering and 50-row pages instead of filtering an already globally truncated list.
+- Case ID and current-scope device search, status/review filters, priority and oldest/recent sort, quick filters and retained active/priority/pending/lab counts.
+- Historical cases neither display nor match labels from a device's new zone. Read-only triage does not authorize actions or change risk, rules, reviews or retention.
+- Responsive seven-language controls, regression checks for scope, pagination, stale review, literal search and browser interaction. Refreshed versioned installer sources and packaged assets.
+
 ## 0.22.0 — Evidence quality, scoped reviews and release preflight
 
 - Searchable built-in detection rule catalog, normalized conditions and retained per-zone finding/case-review counts.

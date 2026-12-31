@@ -6,7 +6,7 @@ window.VigilynDetection=(()=>{
  const deTitles={"Reported process activity burst":"Gemeldete auffällige Prozessaktivität","Reported external TCP connection burst":"Gemeldete auffällige TCP-Verbindungen","Repeated authentication failures":"Wiederholte Anmeldefehler","Reported security monitoring impairment":"Gemeldete Manipulation der Überwachung","Reported access policy violation":"Gemeldeter Verstoß gegen Zugriffsrichtlinien","Reported prompt manipulation":"Gemeldete Prompt-Manipulation","Reported denied AI tool operation":"Gemeldeter unerlaubter KI-Toolaufruf","Reported AI tool policy alert":"Gemeldeter KI-Toolrichtlinienverstoß","Reported AI data protection alert":"Gemeldeter KI-Datenschutzalarm","Reported knowledge-base integrity issue":"Gemeldete Wissensbasis-Manipulation","Reported model access policy alert":"Gemeldeter Modellzugriffsverstoß","Reported scanner detection":"Gemeldeter Scanner-Treffer","Reported suspicious execution":"Gemeldete verdächtige Ausführung","Reported data loss alert":"Gemeldeter Datenverlust-Hinweis","Reviewed reference deviation":"Abweichung von überprüfter Referenz","Reviewed AI reference deviation":"KI-Abweichung von überprüfter Referenz","Reported unusual mass file changes":"Gemeldete ungewöhnliche Massenumbenennungen","Reported repeated login failures":"Gemeldete gehäufte Anmeldefehler","Reported large external AI transfer":"Gemeldeter großer externer KI-Transfer","YARA laboratory canary (not malware)":"YARA-Testmarkierung (keine Schadsoftware)","YARA script download/execution indicators":"YARA-Indikatoren für Skript-Download und Ausführung","YARA process-injection API indicators":"YARA-API-Indikatoren für Prozessinjektion"};
  const title=f=>E(L.lang()==='de'?(deTitles[f.title]||f.title):f.title);
  const sources={endpoint:'Endpunkt',identity:'Identität',network:'Netzwerk',cloud:'Cloud',ai:'KI / LLM'};
- let snapshot=null,detail=null,selected='',filter='all',sourceFilter='all',linkFilter='',ruleQuery='',ruleSource='all',timer=null,epoch=0,busy=false,error='';
+ let snapshot=null,detail=null,selected='',filter='all',reviewFilter='all',caseQuery='',caseDraft='',caseSort='recent',casePage=1,sourceFilter='all',linkFilter='',ruleQuery='',ruleSource='all',timer=null,epoch=0,busy=false,queued=false,error='';
  const verdicts={actionable:'Handlungsbedarf',benign:'Unbedenklich',inconclusive:'Unklar'};
  const reviewBadge=r=>!r?.verdict?'<span class="tag">'+H('Nicht bewertet')+'</span>':'<span class="tag '+(r.state==='outdated'?'warn':'')+'">'+H(r.state==='outdated'?'Bewertung überholt':verdicts[r.verdict]||'Nicht bewertet')+'</span>';
  const date=t=>t?E(L.dateTime(t*1000)):'–',risk=n=>'<span class="tag '+(n>=75?'warn':'')+'">'+E(n)+' / 100</span>';
@@ -20,7 +20,7 @@ window.VigilynDetection=(()=>{
    (ManPollResponse.isLive()?'<p class="settings-muted" role="status" id="detectionNotice"></p><div id="detectionBody"><section class="panel system-panel">'+H('Laden …')+'</section></div>':'<section class="panel system-panel">'+H('Server-Erkennungen benötigen echte PQ-Agenten. Die Browseranalyse bleibt separat verfügbar.')+'</section>')+'</div>';
  }
  function tableRows(){
-  const rows=scope().filter(c=>filter==='all'||(filter==='lab'?c.risk<50:c.risk>=50&&c.status===filter));
+  const rows=scope();
   return rows.map(c=>'<tr><td><button class="table-link" data-detection-case="'+E(c.id)+'">'+E(c.label||c.agent)+'</button><small>'+E(c.id.slice(0,12))+' · '+E(ManPollZones.name(c.zone_id))+'</small></td><td>'+risk(c.risk)+(c.risk<50?' <span class="tag">Labor</span>':'')+'</td><td>'+E(c.total)+'</td><td>'+H(labels[c.status]||c.status)+'</td><td>'+reviewBadge(c.review)+'</td><td>'+date(c.last_at)+'</td></tr>').join('')||'<tr><td colspan="6">'+H('Keine passenden Vorfälle.')+'</td></tr>';
  }
  function deviceInventory(){
@@ -31,11 +31,15 @@ window.VigilynDetection=(()=>{
   const src=a.sources||[];
   return '<section class="investigation-panel" id="investigationGraph"><div class="panel-head"><div><h3>'+H('Zusammenhänge & Empfehlungen')+'</h3><p>'+H('Quellen auswählen, um die zugehörigen Belege zu sehen.')+'</p></div>'+priority(a.score)+'</div><div class="investigation-root">'+H('Vorfall')+' · '+E(d.id.slice(0,12))+'<small>'+H('Zeitlich gruppiert, keine bewiesene Kausalität.')+'</small></div><div class="investigation-spine" aria-hidden="true"></div><div class="investigation-nodes">'+src.map(r=>'<button type="button" class="investigation-node" data-source-filter="'+E(r.source)+'" aria-pressed="'+(sourceFilter===r.source)+'"><strong>'+H(sources[r.source]||r.source)+'</strong><span>'+E(r.count)+' '+H('Regel-Treffer')+'</span><span class="investigation-meter" aria-hidden="true"><i style="width:'+Math.max(0,Math.min(100,Number(r.max_risk)||0))+'%"></i></span><small>'+H('Risiko')+' '+E(r.max_risk)+' / 100</small></button>').join('')+'</div><div class="investigation-explain"><div><small>'+H('Aktueller Einzelwert')+'</small><strong>'+E(a.base??'–')+'</strong></div><div><small>'+H('Quellenbonus')+'</small><strong>+'+E(a.corroboration)+'</strong></div><div><small>'+H('Halbwertszeit')+'</small><strong>6 h</strong></div></div><p class="settings-muted">'+H('Mehrere Quellen können die Priorität erhöhen. Wiederholungen derselben Quelle werden nicht addiert.')+'</p><h4>'+H('Empfohlene Prüfungen')+'</h4><ul class="investigation-advice">'+(a.recommendations||[]).filter(k=>advice[k]).map(k=>'<li>'+H(advice[k])+'</li>').join('')+'</ul><button type="button" class="button secondary" data-source-filter="all" aria-pressed="'+(sourceFilter==='all'&&!linkFilter)+'">'+H('Alle Belege')+'</button></section>';
  }
+ const options=(rows,value)=>rows.map(([v,n])=>'<option value="'+E(v)+'" '+(v===value?'selected':'')+'>'+H(n)+'</option>').join('');
+ function requestURL(){const [zone,subtree]=ManPollZones.scopeKey();return '/api/admin/detection?'+new URLSearchParams({zone,subtree:subtree?'1':'0',status:filter,review:reviewFilter,query:caseQuery,sort:caseSort,page:String(casePage)}).toString()}
  function shell(){
-  const cases=scope(),open=cases.filter(c=>c.risk>=50&&c.status!=='closed').length;
-  return deviceInventory()+'<div class="behavior-summary"><section class="panel behavior-metric"><small>'+H('Offene Vorfälle')+'</small><strong>'+open+'</strong></section><section class="panel behavior-metric"><small>'+H('Erkennungsregeln')+'</small><strong>'+snapshot.rules.length+'</strong></section><section class="panel behavior-metric"><small>'+H('Labortests')+'</small><strong>'+cases.filter(c=>c.risk<50).length+'</strong></section></div>'+
-   '<section class="panel system-panel"><div class="panel-head"><div><h2>'+H('Vorfälle')+'</h2><p>'+H('Die neuesten Fälle (maximal 300 im berechtigten Bereich).')+'</p></div><span class="live-indicator is-live"><i></i>Live · 10 s</span></div><div class="device-filters"><label for="detectionFilter">'+H('Status')+'</label><select id="detectionFilter" class="resp-field">'+[['all','Alle Vorfälle'],['open','Offen'],['investigating','In Prüfung'],['closed','Geschlossen'],['lab','Labortests']].map(([v,n])=>'<option value="'+v+'" '+(v===filter?'selected':'')+'>'+H(n)+'</option>').join('')+'</select></div><div class="table-scroll"><table><thead><tr><th>'+H('Gerät')+'</th><th>'+H('Risiko')+'</th><th>'+H('Regel-Treffer')+'</th><th>'+H('Status')+'</th><th>'+H('Bewertung')+'</th><th>'+H('Letztes Ereignis')+'</th></tr></thead><tbody id="detectionRows">'+tableRows()+'</tbody></table></div></section><div id="detectionDetail">'+detailHTML()+'</div>'+
-   ruleCatalog();
+  const n=snapshot.summary||{},pages=snapshot.pages||1,total=snapshot.total||0;
+  return '<section class="panel system-panel case-triage" id="caseTriage"><div class="panel-head"><div><h2>'+H('Vorfall-Triage')+'</h2><p>'+H('Gespeicherte Fälle in der ausgewählten Zone; Labortests sind separat gezählt.')+'</p></div><span class="live-indicator is-live"><i></i>Live · 10 s</span></div>'+
+   '<div class="triage-metrics"><button type="button" class="triage-metric" data-case-quick="active"><small>'+H('Offene Vorfälle')+'</small><strong>'+E(n.active||0)+'</strong></button><button type="button" class="triage-metric" data-case-quick="priority"><small>'+H('Hohe Priorität')+' ≥ 75</small><strong>'+E(n.priority||0)+'</strong></button><button type="button" class="triage-metric" data-case-quick="pending"><small>'+H('Prüfung ausstehend')+'</small><strong>'+E(n.pending||0)+'</strong><small>'+H('Bewertung überholt')+': '+E(n.outdated||0)+'</small></button><button type="button" class="triage-metric" data-case-quick="lab"><small>'+H('Labortests')+'</small><strong>'+E(n.lab||0)+'</strong></button></div>'+
+   '<form id="caseFilterForm" class="triage-filters"><label>'+H('Fall suchen')+'<input id="triageCaseSearch" type="search" maxlength="120" class="resp-field" value="'+E(caseDraft)+'" placeholder="'+H('Gerät oder Fall-ID')+'"></label><label>'+H('Status')+'<select id="detectionFilter" class="resp-field">'+options([['all','Alle Vorfälle'],['active','Offene Vorfälle'],['priority','Hohe Priorität'],['open','Offen'],['investigating','In Prüfung'],['closed','Geschlossen'],['lab','Labortests']],filter)+'</select></label><label>'+H('Bewertung')+'<select id="caseReviewFilter" class="resp-field">'+options([['all','Alle Bewertungen'],['pending','Prüfung ausstehend'],['unreviewed','Nicht bewertet'],['outdated','Bewertung überholt'],['current','Aktuell bewertet']],reviewFilter)+'</select></label><label>'+H('Sortierung')+'<select id="caseSort" class="resp-field">'+options([['recent','Neueste zuerst'],['priority','Höchstes Risiko zuerst'],['oldest','Älteste zuerst']],caseSort)+'</select></label><button type="submit" class="button primary">'+H('Suchen')+'</button><button type="button" class="button secondary" id="caseReset">'+H('Zurücksetzen')+'</button></form>'+
+   '<div class="table-scroll"><table><thead><tr><th>'+H('Gerät')+'</th><th>'+H('Risiko')+'</th><th>'+H('Regel-Treffer')+'</th><th>'+H('Status')+'</th><th>'+H('Bewertung')+'</th><th>'+H('Letztes Ereignis')+'</th></tr></thead><tbody id="detectionRows">'+tableRows()+'</tbody></table></div>'+
+   '<div class="triage-pagination"><span role="status">'+E(total)+' '+H('Passende Fälle')+' · '+H('Seite')+' '+E(snapshot.page)+' / '+E(pages)+'</span><div><button type="button" id="casePrev" class="button secondary" '+(casePage<=1?'disabled':'')+'>'+H('Zurück')+'</button><button type="button" id="caseNext" class="button secondary" '+(casePage>=pages?'disabled':'')+'>'+H('Weiter')+'</button></div></div></section><div id="detectionDetail">'+detailHTML()+'</div>'+deviceInventory()+ruleCatalog();
  }
  function ruleRows(){
   const stats=new Map();
@@ -88,21 +92,22 @@ window.VigilynDetection=(()=>{
  function draw(){
   if(!id('detectionRoot'))return;
   id('detectionNotice').textContent=error||'PQ · '+H('Nur gemeldete Telemetrie; kein automatischer Eingriff durch diese Engine.');
-  if(snapshot){const open=id('ruleCatalog')?.open,focus=document.activeElement?.id==='ruleSearch',at=focus?id('ruleSearch').selectionStart:null;id('detectionBody').innerHTML=shell();if(open)id('ruleCatalog').open=true;if(focus){id('ruleSearch').focus();id('ruleSearch').setSelectionRange(at,at)}}
+  if(snapshot){const open=id('ruleCatalog')?.open,focus=document.activeElement?.id,search=['ruleSearch','triageCaseSearch'].includes(focus),at=search?id(focus).selectionStart:null,end=search?id(focus).selectionEnd:null;id('detectionBody').innerHTML=shell();if(open)id('ruleCatalog').open=true;if(focus&&id(focus)){id(focus).focus({preventScroll:true});if(search)id(focus).setSelectionRange(at,end)}}
   else id('detectionBody').innerHTML='<section class="panel system-panel">'+H('Keine aktuellen Serverdaten.')+'</section>';
  }
  async function load(){
-  if(busy||!id('detectionRoot')||ManPollResponse.locked()||!ManPollResponse.isLive())return;
-  const gen=epoch;busy=true;clearTimeout(timer);
+  if(!id('detectionRoot')||ManPollResponse.locked()||!ManPollResponse.isLive())return;
+  if(busy){queued=true;return}
+  const gen=epoch,url=requestURL();busy=true;queued=false;clearTimeout(timer);
   try{
-   const next=await ManPollResponse.request('/api/admin/detection');
+   const next=await ManPollResponse.request(url);
    if(gen!==epoch||!id('detectionRoot'))return;
-   snapshot=next;error='';
-   if(selected&&!scope().some(c=>c.id===selected)&&!devices().some(d=>d.case_id===selected)){selected='';detail=null;sourceFilter='all';linkFilter=''}
-   if(selected){const cid=selected,d=await ManPollResponse.request('/api/admin/detection/detail',{id:cid});if(gen!==epoch)return;if(selected===cid){detail=d;if(linkFilter&&!d.explanation?.links?.some(x=>x.pattern===linkFilter))linkFilter=''}}
+   if(url!==requestURL()){queued=true;return}
+   snapshot=next;casePage=next.page;error='';
+   if(selected){const cid=selected;try{const d=await ManPollResponse.request('/api/admin/detection/detail',{id:cid});if(gen!==epoch)return;if(selected===cid){if(!ManPollZones.visible(d.zone_id)){selected='';detail=null;sourceFilter='all';linkFilter=''}else{detail=d;if(linkFilter&&!d.explanation?.links?.some(x=>x.pattern===linkFilter))linkFilter=''}}}catch(e){if(gen!==epoch)return;detail=null;selected='';sourceFilter='all';linkFilter='';error=e.message}}
    draw();
   }catch(e){if(gen===epoch){snapshot=null;detail=null;selected='';error=e.message;draw()}}
-  finally{if(gen===epoch){busy=false;if(id('detectionRoot'))timer=setTimeout(load,10000)}}
+  finally{if(gen===epoch){busy=false;if(id('detectionRoot')){if(queued)load();else timer=setTimeout(load,10000)}}}
  }
  async function setStatus(v,review=false){
   if(busy||!detail?.can_review)return;
@@ -111,14 +116,18 @@ window.VigilynDetection=(()=>{
   catch(e){if(gen===epoch)statusError=e.message}
   finally{if(gen===epoch){busy=false;await load();if(gen===epoch&&statusError&&id('detectionNotice'))id('detectionNotice').textContent=statusError}}
  }
- function invalidate(){id('detectionRoot')?.remove();epoch++;clearTimeout(timer);snapshot=null;detail=null;selected='';filter='all';sourceFilter='all';linkFilter='';ruleQuery='';ruleSource='all';error='';busy=false}
+ function invalidate(){id('detectionRoot')?.remove();epoch++;clearTimeout(timer);snapshot=null;detail=null;selected='';filter='all';reviewFilter='all';caseQuery='';caseDraft='';caseSort='recent';casePage=1;sourceFilter='all';linkFilter='';ruleQuery='';ruleSource='all';error='';busy=false;queued=false}
  function bind(){
   const root=id('detectionRoot');if(!root)return;
-  root.addEventListener('change',ev=>{if(ev.target.id==='detectionFilter'){filter=ev.target.value;id('detectionRows').innerHTML=tableRows()}if(ev.target.id==='ruleSource'){ruleSource=ev.target.value;id('ruleRows').innerHTML=ruleRows()}});
-  root.addEventListener('input',ev=>{if(ev.target.id==='ruleSearch'){ruleQuery=ev.target.value;id('ruleRows').innerHTML=ruleRows()}});
+  root.addEventListener('change',ev=>{const key=ev.target.id;if(key==='detectionFilter'||key==='caseReviewFilter'||key==='caseSort'){filter=id('detectionFilter').value;reviewFilter=id('caseReviewFilter').value;caseSort=id('caseSort').value;casePage=1;load()}if(key==='ruleSource'){ruleSource=ev.target.value;id('ruleRows').innerHTML=ruleRows()}});
+  root.addEventListener('input',ev=>{if(ev.target.id==='ruleSearch'){ruleQuery=ev.target.value;id('ruleRows').innerHTML=ruleRows()}if(ev.target.id==='triageCaseSearch')caseDraft=ev.target.value});
+  root.addEventListener('submit',ev=>{if(ev.target.id!=='caseFilterForm')return;ev.preventDefault();caseQuery=caseDraft.trim();casePage=1;load()});
   root.addEventListener('click',ev=>{
    const b=ev.target.closest('button');if(!b)return;
    if(b.id==='detectionRefresh')load();
+   if(b.id==='caseReset'||b.dataset.caseQuick){filter='all';reviewFilter='all';caseQuery='';caseDraft='';caseSort='recent';casePage=1;const quick=b.dataset.caseQuick;if(quick==='active'||quick==='lab')filter=quick;if(quick==='priority'){filter='priority';caseSort='priority'}if(quick==='pending'){filter='active';reviewFilter='pending'}load()}
+   if(b.id==='casePrev'&&casePage>1){casePage--;load()}
+   if(b.id==='caseNext'&&casePage<(snapshot?.pages||1)){casePage++;load()}
    if(b.dataset.detectionCase&&!busy){selected=b.dataset.detectionCase;sourceFilter='all';linkFilter='';detail=null;id('detectionDetail').innerHTML=detailHTML();load()}
    if(b.dataset.sourceFilter&&detail){sourceFilter=b.dataset.sourceFilter;linkFilter='';id('detectionDetail').innerHTML=detailHTML()}
    if(b.dataset.correlation&&detail){linkFilter=b.dataset.correlation;sourceFilter='all';id('detectionDetail').innerHTML=detailHTML()}

@@ -1,4 +1,14 @@
-# Vigilyn XDR 0.22 — Erkennungsqualität und Release-Vorbereitung
+# Vigilyn XDR 0.23 — Erkennungsqualität und Release-Vorbereitung
+
+## Vorfall-Triage (0.23)
+
+Unter **Server-Vorfälle** erscheinen zuerst die Triage-Kennzahlen und die Fallliste. Der Controller grenzt die Daten anhand der berechtigten ausgewählten Zone und gegebenenfalls sichtbarer Unterzonen ein, bevor er sie filtert und in Seiten zu maximal 50 Fällen aufteilt. Die Kennzahlen gelten für alle gespeicherten Fälle im gewählten Zonenbereich, nicht nur für die aktuelle Seite oder Suche.
+
+Offene Vorfälle schließen Laborfälle und geschlossene Fälle aus. Hohe Priorität bedeutet einen gespeicherten Regel-Risikowert von mindestens 75 bei einem offenen beziehungsweise in Prüfung befindlichen Sicherheitsfall; der Wert ist keine Wahrscheinlichkeit. „Prüfung ausstehend“ zählt aktive Sicherheitsfälle ohne aktuelle Bewertung, einschließlich überholter Bewertungen. Die Laborkennzahl wird separat geführt.
+
+Suche nach Gerätebezeichnung, interner Geräte-ID oder Fall-ID (max. 120 Zeichen, wörtliche Teilstrings). Der Controller protokolliert den Suchtext nicht in seinem HTTP-Zugriffslog. Nach einer Geräteverschiebung wird für historische Fälle nur die ursprüngliche Geräte-ID verwendet; die Bezeichnung in der neuen Zone ist weder sichtbar noch durchsuchbar. Filter für Status und Review sowie Sortierung nach neuestem, höchstem gespeicherten Risiko oder ältestem Befund bleiben bei der 10-Sekunden-Aktualisierung erhalten. Neue oder entfernte Fälle können die Seitenzuordnung verändern. Die Aufbewahrungsgrenzen bleiben unverändert; dies ist kein vollständiges Langzeitarchiv.
+
+Die Triage ist ausschließlich lesend. Bewertungen, Statuswechsel und Gegenmaßnahmen erfordern weiterhin gesonderte vorhandene Berechtigungen und unveränderte Prüfungen. Es gibt keine automatische Eskalation oder Reaktion.
 
 ## Regelkatalog
 

@@ -109,3 +109,17 @@ nav .nav-caption{margin-top:22px}
 .dash-health>small{color:var(--muted);display:block;margin-bottom:6px}
 .dash-health>div{display:flex;gap:5px;flex-wrap:wrap}
 @media(max-width:500px){.case-review,.evidence-explanation{padding:10px}.evidence-stats{gap:5px}.evidence-stats>div{padding:8px}.evidence-stats strong{font-size:22px}.correlation-pair{grid-template-columns:1fr;gap:4px}.correlation-connector{height:14px;width:1px;justify-self:center}.readiness-grid{grid-template-columns:1fr}}
+
+/* Scoped investigation queue: all metrics precede the matching paginated case list. */
+.triage-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0 18px}
+.triage-metric{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;text-align:left;border:1px solid var(--border);border-radius:12px;padding:14px;background:var(--panel);color:var(--text);cursor:pointer;font:inherit}
+.triage-metric:hover,.triage-metric:focus-visible{border-color:var(--cyan)}
+.triage-metric small{color:var(--muted);max-width:100%;overflow-wrap:anywhere}
+.triage-metric strong{font-size:clamp(23px,3vw,34px);line-height:1.15;font-variant-numeric:tabular-nums}
+.triage-filters{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr)) auto auto;gap:10px;align-items:end;margin:0 0 14px}
+.triage-filters label{display:grid;gap:5px;font-size:12px;color:var(--muted);min-width:0}
+.triage-filters .resp-field{width:100%;min-width:0;box-sizing:border-box}
+.triage-pagination{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;color:var(--muted);font-size:13px}
+.triage-pagination>div{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:1100px){.triage-filters{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.triage-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.triage-metric{padding:10px}.triage-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.triage-filters label:first-child{grid-column:1/-1}}
