@@ -22,8 +22,9 @@ def validate_metrics(results,features):
         for k in keys:
             v=r[k]
             if k=="matches":
-                if not isinstance(v,list) or len(v)>len(SENSOR_YARA_IDS) or any(not isinstance(n,str) or n not in SENSOR_YARA_IDS for n in v) or len(set(v))!=len(v):raise ValueError("Invalid YARA identifier")
-                out[k]=sorted(v)
+                if not isinstance(v,list) or len(v)>len(SENSOR_YARA_IDS) or any(not isinstance(n,str) or n.replace("vigilyn_","vigil_",1) not in SENSOR_YARA_IDS for n in v) or len(set(v))!=len(v):raise ValueError("Invalid YARA identifier")
+                out[k]=sorted({n.replace("vigilyn_","vigil_",1) for n in v})
+                if len(out[k])!=len(v):raise ValueError("Duplicate YARA identifier")
             else:
                 cap=1 if feature=="integrity" else 3 if k=="scanned" else 200 if k=="failures" else SENSOR_MAX
                 if not integer(v,cap):raise ValueError("Invalid aggregate")
@@ -109,7 +110,7 @@ class SensorPolicies:
         self.db.execute("INSERT INTO sensor_reports(agent,zone_id,generation,sampled,received,results) VALUES(?,?,?,?,?,?) ON CONFLICT(agent) DO UPDATE SET zone_id=excluded.zone_id,generation=excluded.generation,sampled=excluded.sampled,received=excluded.received,results=excluded.results",(aid,zone,gen,stamp,at,json.dumps(results,sort_keys=True)))
         events=[]
         def emit(source,action,indicators,count=1):
-            events.append({"timestamp":datetime.fromtimestamp(at,timezone.utc).isoformat(),"source":source,"asset":aid,"actor":"vigilyn_sensor","action":action,"message":"Bounded sensor aggregate; review required","count":count,"bytes":0,"indicators":indicators,"baseline":False,"id":secrets.token_hex(8)})
+            events.append({"timestamp":datetime.fromtimestamp(at,timezone.utc).isoformat(),"source":source,"asset":aid,"actor":"vigil_sensor","action":action,"message":"Bounded sensor aggregate; review required","count":count,"bytes":0,"indicators":indicators,"baseline":False,"id":secrets.token_hex(8)})
         for f,r in results.items():
             if r["status"]!="ok" and not (f=="yara" and r["status"]=="limited"):continue
             if f=="files" and r.get("unusual_renames",0)>=40:emit("endpoint","file_change_burst",["mass_rename","unusual_extension"],r["unusual_renames"])

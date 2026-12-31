@@ -24,6 +24,12 @@ class IntegrationTests(unittest.TestCase):
         return self.s.integration_create(self.p,{"zone_id":zone,"label":kind+" lab","kind":kind,"password":"test"},"local")
     def ingest(self,src,records,i=1,transport="pq-hybrid",at=None):
         return self.s.integration_ingest(src["token"],{"batch_id":f"{i:032x}","records":records},transport,self.t if at is None else at)
+    def test_legacy_ai_schema_normalizes_to_vigil(self):
+        from ai_telemetry import normalize,LEGACY_SCHEMA
+        event={"schema":LEGACY_SCHEMA,"operation":"request","decision":"allow","policy":"none","destination":"internal","bytes":0,"count":1}
+        self.assertEqual(normalize(event)["telemetry_schema"],SCHEMA)
+        event["schema"]="invalid"
+        self.assertIsNone(normalize(event))
     def test_strict_scope_dedup_rate_rotate_and_revoke(self):
         a=self.source();b=self.source("syslog",self.z);rec=[{"event_id":1116,"count":1}]
         with self.assertRaises(Denied):self.ingest(a,rec,transport="tls")

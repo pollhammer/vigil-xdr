@@ -1,0 +1,8 @@
+Vigil XDR
+Copyright 2026 Manuel Pollhammer
+
+This product includes original Vigil XDR source code licensed under the Apache
+License, Version 2.0. Bundled third-party Windows launcher executables are from
+Distlib; the applicable third-party license is preserved in
+installer-src/DISTLIB-LICENSE.txt and in generated Windows installers.
+The Apache-2.0 license does not replace third-party license terms.

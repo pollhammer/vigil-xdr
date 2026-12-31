@@ -2,7 +2,7 @@
 'use strict';
 const categories={endpoint:'Endpoint',identity:'Identität',network:'Netzwerk',cloud:'Cloud',ai:'KI / LLM'};
 const ruleList=[
- {id:"BEH-01",name:"Verhaltensabweichung",domain:"endpoint",weight:65,desc:"Serverseitig bewertete Abweichung vom bestätigten Normalverhalten; keine bestätigte Infektion.",test:e=>e.actor==="vigilyn_behavior"&&has(e,"behavior_deviation")},
+ {id:"BEH-01",name:"Verhaltensabweichung",domain:"endpoint",weight:65,desc:"Serverseitig bewertete Abweichung vom bestätigten Normalverhalten; keine bestätigte Infektion.",test:e=>e.actor==="vigil_behavior"&&has(e,"behavior_deviation")},
  {id:'AI-01',name:'Prompt-Injection-Verdacht',domain:'ai',weight:76,desc:'Erkennt protokollierte Injektionsindikatoren und verdächtige Instruktionswechsel.',test:e=>e.source==='ai'&&(has(e,'prompt_injection')||has(e,'instruction_override')||match(e,/prompt.injection|instruction.override|system.prompt manipulation|jailbreak attempt/))},
  {id:'AI-02',name:'Unerlaubter Agenten-Toolaufruf',domain:'ai',weight:85,desc:'Agent ruft ein nicht freigegebenes Tool auf oder überschreitet eine Berechtigung.',test:e=>e.source==='ai'&&(has(e,'unauthorized_tool')||has(e,'permission_violation')||match(e,/unauthori[sz]ed tool|tool.*denied|permission violation/))},
  {id:'AI-03',name:'Verdächtige KI-Datenweitergabe',domain:'ai',weight:88,desc:'DLP-Signal, sensibler Modelloutput oder verdächtiges Datenvolumen.',test:e=>e.source==='ai'&&(has(e,'sensitive_output')||has(e,'dlp_violation')||has(e,'data_leak')||match(e,/sensitive output|data leakage|dlp violation/)||(has(e,'external_destination')&&e.bytes>200000))},
@@ -70,7 +70,7 @@ function analyze(events,{threshold=60,disabled=[]}={}){
  const alerts=results.filter(e=>e.alert).sort((a,b)=>Date.parse(a.timestamp)-Date.parse(b.timestamp));
  const cases=[];
  for(const e of alerts){
-  let group=cases.findLast(c=>Date.parse(e.timestamp)-Date.parse(c.last)<=30*60000&&(c.assets.includes(e.asset)||(e.actor!=='unknown'&&e.actor!=='vigilyn_behavior'&&c.actors.includes(e.actor))));
+  let group=cases.findLast(c=>Date.parse(e.timestamp)-Date.parse(c.last)<=30*60000&&(c.assets.includes(e.asset)||(e.actor!=='unknown'&&e.actor!=='vigil_behavior'&&c.actors.includes(e.actor))));
   if(!group){group={id:'XDR-'+(1001+cases.length),assets:[],actors:[],sources:[],events:[],last:e.timestamp};cases.push(group)}
   if(!group.assets.includes(e.asset))group.assets.push(e.asset);
   if(!group.actors.includes(e.actor))group.actors.push(e.actor);

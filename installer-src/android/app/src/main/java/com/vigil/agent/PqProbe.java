@@ -1,4 +1,4 @@
-package com.manpoll.agent;
+package com.vigil.agent;
 
 import android.os.ParcelFileDescriptor;
 import android.util.Base64;
@@ -13,7 +13,7 @@ final class PqProbe {
     static final boolean AVAILABLE;
     static {
         boolean loaded;
-        try { System.loadLibrary("vigilyn_pq_probe"); loaded=true; }
+        try { System.loadLibrary("vigil_pq_probe"); loaded=true; }
         catch(UnsatisfiedLinkError|SecurityException e){ loaded=false; }
         AVAILABLE=loaded;
     }

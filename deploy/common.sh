@@ -3,20 +3,20 @@
 set -Eeuo pipefail
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 umask 077
-APP=/opt/vigilyn-xdr
-ETC=/etc/vigilyn-xdr
-STATE=/var/lib/vigilyn-xdr
-BACKUPS=/var/backups/vigilyn-xdr
-SERVICE=vigilyn-xdr.service
-fail(){ printf 'Vigilyn: %s\n' "$*" >&2; exit 1; }
-log(){ printf '\n[Vigilyn] %s\n' "$*"; }
+APP=/opt/vigil-xdr
+ETC=/etc/vigil-xdr
+STATE=/var/lib/vigil-xdr
+BACKUPS=/var/backups/vigil-xdr
+SERVICE=vigil-xdr.service
+fail(){ printf 'Vigil: %s\n' "$*" >&2; exit 1; }
+log(){ printf '\n[Vigil] %s\n' "$*"; }
 root_only(){ [[ $EUID -eq 0 ]] || fail "Bitte mit sudo ausführen."; }
 check_debian(){
   [[ -r /etc/os-release ]] || fail "Debian erforderlich."
   (. /etc/os-release; [[ ${ID:-} == debian ]]) || fail "Dieser Installer ist für Debian vorgesehen."
   [[ -d /run/systemd/system ]] || fail "Ein laufendes systemd ist erforderlich."
 }
-lock_deploy(){ exec 9>/run/lock/vigilyn-xdr.lock; flock -n 9 || fail "Eine Installation oder Aktualisierung läuft bereits."; }
+lock_deploy(){ exec 9>/run/lock/vigil-xdr.lock; flock -n 9 || fail "Eine Installation oder Aktualisierung läuft bereits."; }
 check_runtime(){
   python3 - <<'PY'
 import ssl,sys,subprocess,re
@@ -50,8 +50,8 @@ for e in filter(None,entries):
 '
 }
 check_release(){
-  for f in endpoint-kit/controller.py endpoint-kit/pq_tls.py endpoint-kit/accounts.py dist/index.html dist/app.js dist/manpoll-agent-kit.zip; do
-    [[ -f $1/$f && ! -L $1/$f ]] || fail "Unvollständige Vigilyn-Version: $f fehlt."
+  for f in endpoint-kit/controller.py endpoint-kit/pq_tls.py endpoint-kit/accounts.py dist/index.html dist/app.js dist/vigil-agent-kit.zip; do
+    [[ -f $1/$f && ! -L $1/$f ]] || fail "Unvollständige Vigil-Version: $f fehlt."
   done
   [[ -z $(find "$1/endpoint-kit" "$1/dist" ! -type d ! -type f -print -quit) ]] || fail "Unerwarteter Dateityp im Release."
   # Parse Python without importing/executing downloaded files as root.
@@ -84,7 +84,7 @@ health(){
   local i
   for i in {1..20}; do
     if systemctl is-active --quiet "$SERVICE" &&
-      runuser -u vigilyn -- env OPENSSL_CONF="$ETC/pki/pq-openssl.cnf" python3 "$APP/deploy/healthcheck.py" "$ETC" >/dev/null 2>&1; then
+      runuser -u vigil -- env OPENSSL_CONF="$ETC/pki/pq-openssl.cnf" python3 "$APP/deploy/healthcheck.py" "$ETC" >/dev/null 2>&1; then
       return 0
     fi
     sleep 1

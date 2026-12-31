@@ -1,4 +1,4 @@
-# Vigilyn XDR 0.23 — Erkennungsqualität und Release-Vorbereitung
+# Vigil XDR 0.23 — Erkennungsqualität und Release-Vorbereitung
 
 ## Vorfall-Triage (0.23)
 
@@ -42,7 +42,7 @@ Im autorisierten Build-Arbeitsverzeichnis, nach Sichtprüfung der konkreten Revi
 
 ```bash
 python3 scripts/agent-release.py check-candidate \
-  Vigilyn-Linux-Agent-UNSIGNED.json \
+  Vigil-Linux-Agent-UNSIGNED.json \
   --version "$(cat VERSION)" --commit "$(git rev-parse HEAD)"
 ```
 

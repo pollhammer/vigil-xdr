@@ -1,4 +1,4 @@
-package com.manpoll.agent;
+package com.vigil.agent;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -31,7 +31,7 @@ import javax.net.ssl.TrustManagerFactory;
 /** Compatibility test client: foreground enrollment and heartbeat only, no PQ or response actions. */
 public class MainActivity extends Activity {
     private static final int PICK_PROFILE=11,PICK_PQ_PROFILE=12;
-    private static final String KEY_ALIAS="vigilyn.agent.credential";
+    private static final String KEY_ALIAS="vigil.agent.credential";
     EditText endpoint,enrollment; TextView status,caStatus,backgroundStatus; Button start,stop,importProfile,reset,probe;
     SharedPreferences prefs;
     volatile int generation=0;
@@ -40,7 +40,7 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
-        prefs=getSharedPreferences("manpoll-private",MODE_PRIVATE);
+        prefs=getSharedPreferences("vigil-private",MODE_PRIVATE);
         ScrollView scroll=new ScrollView(this);
         scroll.setOnApplyWindowInsetsListener((view,insets)->{
             if(Build.VERSION.SDK_INT>=30){
@@ -52,7 +52,7 @@ public class MainActivity extends Activity {
 
         LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);
         int p=(int)(18*getResources().getDisplayMetrics().density);l.setPadding(p,p,p,p);
-        TextView title=new TextView(this);title.setText("Vigilyn Agent");title.setTextSize(25);l.addView(title);
+        TextView title=new TextView(this);title.setText("Vigil Agent");title.setTextSize(25);l.addView(title);
         TextView info=new TextView(this);info.setText("KOMPATIBILITÄTS-TEST · Registrierung ohne PQ-TLS\nNur autorisierte HTTPS-Testserver. Registrierung und Heartbeat im Vordergrund; keine Isolation, Virensuche oder Geräteverwaltung.");l.addView(info);
         probe=new Button(this);probe.setText(PqProbe.AVAILABLE?"PQ-TLS-Verbindung prüfen (ohne Registrierung)":"PQ-Probe in separater ARM64-Test-APK");probe.setEnabled(PqProbe.AVAILABLE);l.addView(probe);
         probe.setOnClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("application/json");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,PICK_PQ_PROFILE);});
@@ -116,7 +116,7 @@ public class MainActivity extends Activity {
                             try{msg=PqProbe.status(PqProbe.run(origin,ca));}
                             catch(Exception|LinkageError e){msg="PQ-Verbindung fehlgeschlagen. Netzwerk und native Bibliothek prüfen.";}
                             final String text=msg;runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()){status.setText(text);probe.setEnabled(true);}});
-                        },"vigilyn-pq-probe").start();
+                        },"vigil-pq-probe").start();
                     }).show();
             }catch(Exception e){message("PQ-Testprofil ungültig: "+e.getMessage());}
             return;
@@ -143,7 +143,7 @@ public class MainActivity extends Activity {
     }
     static SSLContext customTrust(String pem)throws Exception {
         if(pem.isEmpty())return null;
-        KeyStore ks=KeyStore.getInstance(KeyStore.getDefaultType());ks.load(null,null);ks.setCertificateEntry("vigilyn",publicCA(pem));
+        KeyStore ks=KeyStore.getInstance(KeyStore.getDefaultType());ks.load(null,null);ks.setCertificateEntry("vigil",publicCA(pem));
         TrustManagerFactory tm=TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());tm.init(ks);
         SSLContext ssl=SSLContext.getInstance("TLS");ssl.init(null,tm.getTrustManagers(),new SecureRandom());return ssl;
     }

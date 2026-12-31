@@ -2,7 +2,7 @@
 import json,os,pathlib,re,stat,smtplib
 from email.message import EmailMessage
 
-CONFIG=pathlib.Path("/etc/vigilyn-xdr/notification.json")
+CONFIG=pathlib.Path("/etc/vigil-xdr/notification.json")
 ADDRESS=re.compile(r"[A-Za-z0-9][A-Za-z0-9._%+\-]{0,62}@[A-Za-z0-9](?:[A-Za-z0-9.\-]{0,188}[A-Za-z0-9])?\.[A-Za-z]{2,24}")
 ZONE=re.compile(r"(?:root|[A-Za-z0-9_-]{1,80})")
 def validate_config(obj):
@@ -31,8 +31,8 @@ def notice(zone,report,settings):
     findings=counts.get("findings",0)
     critical=counts.get("critical_cases",0);cases=counts.get("open_cases",0)
     if not any((kev,candidates,findings,cases,critical)):return None
-    msg=EmailMessage();msg["From"]=settings["sender"];msg["To"]=", ".join(recipients);msg["Subject"]="Vigilyn XDR | Security summary"
-    msg.set_content(f"Zone: {zone}\nWindow: 24 hours\nExternal findings: {findings}\nCurrent candidate matches: {candidates}\nCurrent KEV candidates: {kev}\nOpen server cases: {cases}\nCritical server cases: {critical}\n\nReview the scoped Vigilyn dashboard. These are indicators, not confirmed compromises. No action was taken.")
+    msg=EmailMessage();msg["From"]=settings["sender"];msg["To"]=", ".join(recipients);msg["Subject"]="Vigil XDR | Security summary"
+    msg.set_content(f"Zone: {zone}\nWindow: 24 hours\nExternal findings: {findings}\nCurrent candidate matches: {candidates}\nCurrent KEV candidates: {kev}\nOpen server cases: {cases}\nCritical server cases: {critical}\n\nReview the scoped Vigil dashboard. These are indicators, not confirmed compromises. No action was taken.")
     return msg
 def send_notice(zone,report):
     settings=config();msg=notice(zone,report,settings)

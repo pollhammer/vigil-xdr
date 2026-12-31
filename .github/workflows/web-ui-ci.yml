@@ -1,4 +1,4 @@
-name: Vigilyn dashboard browser checks
+name: Vigil dashboard browser checks
 on:
   workflow_dispatch:
   push:

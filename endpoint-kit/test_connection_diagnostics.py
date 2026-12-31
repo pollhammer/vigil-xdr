@@ -117,9 +117,9 @@ class DiagnosticIntegration(unittest.TestCase):
                         jar=http.cookiejar.CookieJar()
                         opener=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar),urllib.request.HTTPSHandler(context=ctx),urllib.request.ProxyHandler({}))
                         def req(path,body=None,token=None,csrf=None,expected=200,client=None):
-                            headers={"Content-Type":"application/json","X-Vigilyn-Request":"1","Origin":base}
+                            headers={"Content-Type":"application/json","X-Vigil-Request":"1","Origin":base}
                             if token:headers["Authorization"]="Bearer "+token
-                            if csrf:headers["X-Vigilyn-CSRF"]=csrf
+                            if csrf:headers["X-Vigil-CSRF"]=csrf
                             r=urllib.request.Request(base+path,data=None if body is None else json.dumps(body).encode(),headers=headers)
                             try:
                                 with (client or opener).open(r,timeout=4) as res:

@@ -18,14 +18,14 @@ MAX_CASES=5000
 MAX_FINDINGS=20000
 MAX_CASE_FINDINGS=200
 REVIEW_VERDICTS=("actionable","benign","inconclusive")
-# Original rules: JSON-compatible Sigma subset on Vigilyn's normalized event schema.
+# Original rules: JSON-compatible Sigma subset on Vigil's normalized event schema.
 # Explicit category mapping; no arbitrary rule upload or code execution.
 SIGMA_RULES=(
- {"id":"26175381-82f7-460c-b1ae-53e7590c48aa","title":"Repeated authentication failures","logsource":{"category":"vigilyn_identity"},"detection":{"selection":{"action":"login_failed","indicators":"brute_force_reported"},"condition":"selection"},"level":"high","tags":["attack.t1110"]},
- {"id":"eae9af86-f9f8-43ca-92fc-be4d532c87d6","title":"Reported security monitoring impairment","logsource":{"category":"vigilyn_endpoint"},"detection":{"selection":{"indicators":"tamper_detected"},"condition":"selection"},"level":"high","tags":["attack.t1685"]},
- {"id":"00fd9510-3423-4f20-9b20-31b7f4849d13","title":"Reported access policy violation","logsource":{"category":"vigilyn_cloud"},"detection":{"selection":{"indicators":"unauthorized_access"},"condition":"selection"},"level":"medium","tags":[]},
+ {"id":"26175381-82f7-460c-b1ae-53e7590c48aa","title":"Repeated authentication failures","logsource":{"category":"vigil_identity"},"detection":{"selection":{"action":"login_failed","indicators":"brute_force_reported"},"condition":"selection"},"level":"high","tags":["attack.t1110"]},
+ {"id":"eae9af86-f9f8-43ca-92fc-be4d532c87d6","title":"Reported security monitoring impairment","logsource":{"category":"vigil_endpoint"},"detection":{"selection":{"indicators":"tamper_detected"},"condition":"selection"},"level":"high","tags":["attack.t1685"]},
+ {"id":"00fd9510-3423-4f20-9b20-31b7f4849d13","title":"Reported access policy violation","logsource":{"category":"vigil_cloud"},"detection":{"selection":{"indicators":"unauthorized_access"},"condition":"selection"},"level":"medium","tags":[]},
 )
-CATEGORIES={"vigilyn_identity":"identity","vigilyn_endpoint":"endpoint","vigilyn_cloud":"cloud","vigilyn_ai":"ai","vigilyn_network":"network"}
+CATEGORIES={"vigil_identity":"identity","vigil_endpoint":"endpoint","vigil_cloud":"cloud","vigil_ai":"ai","vigil_network":"network"}
 LEVEL={"medium":60,"high":80,"critical":90}
 FIELDS={"action","indicators"}
 # Every non-Sigma predicate is explicit; thresholds are indicative, not a probability.
@@ -42,9 +42,9 @@ SIGNALS=(
  ("VIG-BEH-02","Reviewed AI reference deviation","ai",65,("behavior_deviation",),(),()),
 )
 YARA_IDS={
- "vigilyn_lab_canary":("VIG-YARA-TEST","YARA laboratory canary (not malware)",30,()),
- "vigilyn_script_download_exec_indicators":("VIG-YARA-01","YARA script download/execution indicators",70,()),
- "vigilyn_process_injection_indicators":("VIG-YARA-02","YARA process-injection API indicators",75,("T1055",)),
+ "vigil_lab_canary":("VIG-YARA-TEST","YARA laboratory canary (not malware)",30,()),
+ "vigil_script_download_exec_indicators":("VIG-YARA-01","YARA script download/execution indicators",70,()),
+ "vigil_process_injection_indicators":("VIG-YARA-02","YARA process-injection API indicators",75,("T1055",)),
 }
 def sigma_validate(rule):
     if not isinstance(rule,dict) or set(rule)!={"id","title","logsource","detection","level","tags"}:raise ValueError("Unsupported Sigma fields")
@@ -105,7 +105,7 @@ def match_event(e):
             out.append(record(rule["id"],rule["title"],source,LEVEL[rule["level"]],[t[7:].upper() for t in rule["tags"]],"sigma","Exact normalized selection matched"))
     for rid,title,src,risk,indicators,tech,_ in SIGNALS:
         if src!=source or not ind.intersection(indicators):continue
-        if rid.startswith("VIG-BEH") and e.get("actor")!="vigilyn_behavior":continue
+        if rid.startswith("VIG-BEH") and e.get("actor")!="vigil_behavior":continue
         out.append(record(rid,title,src,risk,tech,"signal",", ".join(sorted(ind.intersection(indicators)))))
     if source=="endpoint" and action=="file_change_burst" and e.get("count",0)>=40 and {"mass_rename","unusual_extension"}<=ind:
         out.append(record("VIG-RW-01","Reported unusual mass file changes",source,82,("T1486",),"threshold","Reported count >= 40; mass rename + unusual extension in reported batch"))
@@ -113,13 +113,13 @@ def match_event(e):
         out.append(record("VIG-ID-01","Reported repeated login failures",source,75,("T1110",),"threshold","Reported count >= 8"))
     if source=="ai" and "external_destination" in ind and e.get("bytes",0)>=200000:
         out.append(record("VIG-AI-06","Reported large external AI transfer",source,75,(),"threshold","Reported external destination; bytes >= 200000"))
-    if e.get("actor")=="vigilyn_sensor" and source=="endpoint" and action=="process_burst" and "sensor_process_burst" in ind and e.get("count",0)>=50:
+    if e.get("actor")=="vigil_sensor" and source=="endpoint" and action=="process_burst" and "sensor_process_burst" in ind and e.get("count",0)>=50:
         out.append(record("VIG-SENSOR-01","Reported process activity burst",source,60,(),"threshold","At least 50 newly visible processes in bounded sample"))
-    if e.get("actor")=="vigilyn_sensor" and source=="network" and action=="connection_burst" and "sensor_connection_burst" in ind and e.get("count",0)>=30:
+    if e.get("actor")=="vigil_sensor" and source=="network" and action=="connection_burst" and "sensor_connection_burst" in ind and e.get("count",0)>=30:
         out.append(record("VIG-SENSOR-02","Reported external TCP connection burst",source,60,(),"threshold","At least 30 newly observed established public-address TCP connections"))
     if source=="endpoint" and action=="yara_match":
         for name,(rid,title,risk,tech) in YARA_IDS.items():
-            if name in ind:out.append(record(rid,title,source,risk,tech,"yara","Reported YARA match: "+name))
+            if name in ind or name.replace("vigil_","vigilyn_",1) in ind:out.append(record(rid,title,source,risk,tech,"yara","Reported YARA match: "+name))
     return out
 
 class DetectionEngine:
@@ -165,9 +165,9 @@ class DetectionEngine:
                 except (ValueError,TypeError,OverflowError):reported=None
                 d={**finding,"reported_at":reported,"event_id":e["id"]}
                 # Only the server-generated reviewed model can supply numerical explanations.
-                if e.get("actor")=="vigilyn_behavior" and finding["rule_id"].startswith("VIG-BEH") and isinstance(e.get("behavior_evidence"),dict):
+                if e.get("actor")=="vigil_behavior" and finding["rule_id"].startswith("VIG-BEH") and isinstance(e.get("behavior_evidence"),dict):
                     d["model_context"]=e["behavior_evidence"]
-                if e.get("telemetry_schema")=="vigilyn.ai.observation.v1":
+                if e.get("telemetry_schema") in ("vigil.ai.observation.v1","vigilyn.ai.observation.v1"):
                     d["gateway_decision"]=e["gateway_decision"]
                 self.db.execute("INSERT INTO detection_findings(case_id,event_seq,received,event_id,rule_id,fingerprint,data) VALUES(?,?,?,?,?,?,?)",(cid,row["seq"],at,e["id"],finding["rule_id"],fp,json.dumps(d,ensure_ascii=True,allow_nan=False)))
                 self.db.execute("UPDATE detection_cases SET last_at=?,risk=max(risk,?),total=total+1,revision=revision+1 WHERE id=?",(at,finding["risk"],cid))

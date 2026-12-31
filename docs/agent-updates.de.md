@@ -1,4 +1,4 @@
-# Vigilyn – signierte Agent-Updates (Laborvorschau)
+# Vigil – signierte Agent-Updates (Laborvorschau)
 
 Ab Version 0.13.0 gibt es in **Agent-Updates** eine zonenbezogene Versionsübersicht und einen kontrollierten Linux-Rollout. Es wird niemals automatisch ein beliebiges GitHub-Release heruntergeladen oder ein Shell-Befehl des Controllers ausgeführt. Nur ein explizit importiertes, mit dem lokal vertrauten Schlüssel signiertes Datenpaket ist zulässig.
 
@@ -7,7 +7,7 @@ Ab Version 0.13.0 gibt es in **Agent-Updates** eine zonenbezogene Versionsübers
 Auf einem eigenen, geschützten Administrationssystem mit OpenSSL 3.5+ und Python 3 (aus einem geprüften Checkout):
 
 ```bash
-python3 scripts/agent-release.py keygen "$HOME/vigilyn-agent-keys"
+python3 scripts/agent-release.py keygen "$HOME/vigil-agent-keys"
 ```
 
 Der ML-DSA-65-Schlüssel ist von der TLS-PKI getrennt. Das Verzeichnis und der private Schlüssel sind nur für den ausführenden Nutzer lesbar; verwahre eine verschlüsselte Offline-Sicherung. **Niemals den privaten Schlüssel ins Repository oder den Agent-Installer legen.** Überprüfe den angezeigten SHA-256-Fingerabdruck über einen unabhängigen Kanal.
@@ -15,7 +15,7 @@ Der ML-DSA-65-Schlüssel ist von der TLS-PKI getrennt. Das Verzeichnis und der p
 Nur die öffentliche Datei auf den Controller kopieren und dort installieren:
 
 ```bash
-sudo install -o root -g vigilyn -m0640 agent-signing-public.pem /etc/vigilyn-xdr/agent-update-public.pem
+sudo install -o root -g vigil -m0640 agent-signing-public.pem /etc/vigil-xdr/agent-update-public.pem
 ```
 
 ## 2. Linux-Endpunkte einmalig vorbereiten
@@ -31,8 +31,8 @@ sudo bash deploy/install-agent-updater.sh /pfad/agent-signing-public.pem
 Standard: lokale manuelle Freigabe. Nachdem ein zugewiesenes Paket beim Agenten bereitliegt:
 
 ```bash
-sudo systemctl start vigilyn-agent-update.service
-sudo systemctl status vigilyn-agent-update.service
+sudo systemctl start vigil-agent-update.service
+sudo systemctl status vigil-agent-update.service
 ```
 
 Alternativ bei erstmaliger Installation ausdrücklich den Timer freigeben:
@@ -45,16 +45,16 @@ Der Timer verarbeitet nur zugewiesene, vor kurzem autorisierte und nochmals loka
 
 ## 3. Kandidaten prüfen und signieren
 
-[GitHub Actions – Linux agent candidate](https://github.com/pollhammer/vigilyn-xdr/actions/workflows/agent-release.yml) baut einen **unsignierten** Kandidaten mit Quellcommit und Prüfsumme. Dieser ist nicht installierbar. Prüfe den konkreten Commit, entpacke das Actions-Artefakt und überprüfe dessen Dateien. Vor dem Signieren den Kandidaten mit dem exakt ausgecheckten Quellcommit abgleichen (siehe [Release-Vorprüfung](quality.de.md#freigabe-signierter-linux-agent-releases)). Offline signieren:
+[GitHub Actions – Linux agent candidate](https://github.com/pollhammer/vigil-xdr/actions/workflows/agent-release.yml) baut einen **unsignierten** Kandidaten mit Quellcommit und Prüfsumme. Dieser ist nicht installierbar. Prüfe den konkreten Commit, entpacke das Actions-Artefakt und überprüfe dessen Dateien. Vor dem Signieren den Kandidaten mit dem exakt ausgecheckten Quellcommit abgleichen (siehe [Release-Vorprüfung](quality.de.md#freigabe-signierter-linux-agent-releases)). Offline signieren:
 
 ```bash
 sha256sum -c SHA256SUMS
-python3 scripts/agent-release.py sign Vigilyn-Linux-Agent-UNSIGNED.json \
-  --key "$HOME/vigilyn-agent-keys/agent-signing.key" \
-  --public "$HOME/vigilyn-agent-keys/agent-signing-public.pem" \
-  --output Vigilyn-Linux-Agent-SIGNED.json
-python3 scripts/agent-release.py verify Vigilyn-Linux-Agent-SIGNED.json \
-  --public "$HOME/vigilyn-agent-keys/agent-signing-public.pem"
+python3 scripts/agent-release.py sign Vigil-Linux-Agent-UNSIGNED.json \
+  --key "$HOME/vigil-agent-keys/agent-signing.key" \
+  --public "$HOME/vigil-agent-keys/agent-signing-public.pem" \
+  --output Vigil-Linux-Agent-SIGNED.json
+python3 scripts/agent-release.py verify Vigil-Linux-Agent-SIGNED.json \
+  --public "$HOME/vigil-agent-keys/agent-signing-public.pem"
 ```
 
 Der globale Administrator importiert das signierte JSON-Paket mit erneutem Kennwort im Dashboard. Eine neue Versionsnummer muss höher als die bisherige sein. Der separate Schlüssel muss auf Controller und Endpunkten unabhängig vorliegen. Schlüsselrotation ist eine lokale, bewusst geplante Änderung; alte, nicht mehr vertraute Pakete können nicht neu verteilt werden.
@@ -71,7 +71,7 @@ Der globale Administrator importiert das signierte JSON-Paket mit erneutem Kennw
 
 ## 5. Spätere GitHub-Signierung (optional, ausstehend)
 
-Der manuelle Workflow kann nach gezielter Freigabe eine private GitHub-Prerelease erzeugen. Vor Aktivierung eine geschützte Umgebung `agent-release` mit Branch-Beschränkung auf `main`, Freigaberegeln und separatem Schlüssel konfigurieren. Die dafür vorgesehenen Environment-Einträge sind `VIGILYN_AGENT_SIGNING_KEY_B64` (Secret) und `VIGILYN_AGENT_PUBLIC_KEY_B64` (Variable). Die Signieridentität muss exakt zur lokal bereitgestellten öffentlichen Datei passen. Der normale Push-Build erhält keine Schlüssel. Solange die Freigabe nicht erfolgt ist, ausschließlich offline signieren.
+Der manuelle Workflow kann nach gezielter Freigabe eine private GitHub-Prerelease erzeugen. Vor Aktivierung eine geschützte Umgebung `agent-release` mit Branch-Beschränkung auf `main`, Freigaberegeln und separatem Schlüssel konfigurieren. Die dafür vorgesehenen Environment-Einträge sind `VIGIL_AGENT_SIGNING_KEY_B64` (Secret) und `VIGIL_AGENT_PUBLIC_KEY_B64` (Variable). Die Signieridentität muss exakt zur lokal bereitgestellten öffentlichen Datei passen. Der normale Push-Build erhält keine Schlüssel. Solange die Freigabe nicht erfolgt ist, ausschließlich offline signieren.
 
 Für Android ist ein **eigener**, langfristig geschützter APK-Signaturschlüssel erforderlich; Linux-ML-DSA-Schlüssel und CA-Schlüssel dafür nicht verwenden. Die Android-Test-APK ist weiterhin debug-signiert, ein Vordergrund-Kompatibilitätsclient ohne PQ-Agentenverbindung. Keine Android-Produktivfreigabe.
 

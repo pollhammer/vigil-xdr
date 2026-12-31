@@ -1,4 +1,4 @@
-package com.manpoll.agent;
+package com.vigil.agent;
 import org.junit.Test;
 import static org.junit.Assert.*;
 public class EndpointPolicyTest {

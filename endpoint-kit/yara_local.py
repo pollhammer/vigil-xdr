@@ -10,8 +10,8 @@ import stat
 import subprocess
 import tempfile
 
-RULES=pathlib.Path(__file__).resolve().with_name("vigilyn-preview.yar")
-IDS=frozenset(("vigilyn_lab_canary","vigilyn_script_download_exec_indicators","vigilyn_process_injection_indicators"))
+RULES=pathlib.Path(__file__).resolve().with_name("vigil-preview.yar")
+IDS=frozenset(("vigil_lab_canary","vigil_script_download_exec_indicators","vigil_process_injection_indicators"))
 MAX_BYTES=16*1024*1024
 
 def scan(path):
@@ -26,7 +26,7 @@ def scan(path):
         if not stat.S_ISREG(info.st_mode) or info.st_size>MAX_BYTES:raise ValueError("Regular file <= 16 MiB required")
         data=f.read(MAX_BYTES+1)
         if len(data)>MAX_BYTES:raise ValueError("File exceeds size limit")
-    with tempfile.TemporaryDirectory(prefix="vigilyn-yara-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="vigil-yara-") as tmp:
         target=pathlib.Path(tmp)/"sample"
         target.write_bytes(data)
         # Only bundled source rules, never remote or compiled rules.

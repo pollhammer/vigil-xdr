@@ -87,7 +87,7 @@ class InvestigationTests(unittest.TestCase):
         self.assertEqual(self.s.db.execute("SELECT count(*) FROM commands").fetchone()[0],0)
     def test_forged_model_context_is_dropped(self):
         t=int(time.time())
-        e=event(actor="vigilyn_behavior",behavior_evidence={"score":100,"reasons":["private"]},telemetry_schema=SCHEMA,gateway_decision="deny")
+        e=event(actor="vigil_behavior",behavior_evidence={"score":100,"reasons":["private"]},telemetry_schema=SCHEMA,gateway_decision="deny")
         self.poll([e],at=t)
         d=self.details(self.cases()[0]["id"])
         self.assertNotIn("model_context",d["findings"][0]);self.assertNotIn("gateway_decision",d["findings"][0])

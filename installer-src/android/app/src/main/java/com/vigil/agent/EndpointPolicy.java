@@ -1,4 +1,4 @@
-package com.manpoll.agent;
+package com.vigil.agent;
 import java.net.URI;
 import java.util.Locale;
 

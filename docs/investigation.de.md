@@ -1,4 +1,4 @@
-# Vigilyn 0.17 – Lokale Risikoanalyse & KI-Gateway-Telemetrie
+# Vigil 0.17 – Lokale Risikoanalyse & KI-Gateway-Telemetrie
 
 **Forschungsvorschau für autorisierte, isolierte Testsysteme.** Kein Nachweis
 eines Befalls, kein Ersatz für unabhängige EDR/DLP-Tests. Diese Erweiterung
@@ -50,7 +50,7 @@ KI-Aufruf und keinen autonom handelnden LLM-Assistenten.
 
 Ein Betreiber kann den vorhandenen lokal freigegebenen Agent-JSONL-Pfad
 (`event_file`) verwenden. Das Gateway muss Entscheidungen selbst
-implementieren und protokollieren. Vigilyn kann keine beliebigen KI-Dienste,
+implementieren und protokollieren. Vigil kann keine beliebigen KI-Dienste,
 Prompts, verschlüsselte Datenströme oder fremde Tool-Aufrufe beobachten.
 
 Konfigurieren Sie auf dem Testgerät durch einen lokalen Administrator den
@@ -62,7 +62,7 @@ Rohdaten, Tokens, Benutzernamen oder Geheimnisse protokollieren.
 Das Beispiel ist eine harmlose, synthetische blockierte Tool-Anfrage:
 
 ```json
-{"schema":"vigilyn.ai.observation.v1","operation":"tool_call","decision":"deny","policy":"tool_permission","destination":"external","bytes":12345,"count":1}
+{"schema":"vigil.ai.observation.v1","operation":"tool_call","decision":"deny","policy":"tool_permission","destination":"external","bytes":12345,"count":1}
 ```
 
 | Schlüssel | Werte |
@@ -96,7 +96,7 @@ Eine direkte Integration konkreter KI-Provider ist noch nicht enthalten.
   berechtigten Zonen sind weder in Inventar noch Befund-API sichtbar.
 - Score, Quellenbonus, Empfehlungen und ML-Abweichungen autorisieren keine
   Befehle. Es werden keine neuen Remote-Aktionen freigeschaltet.
-- Server über das vorhandene `sudo update` bzw. `sudo vigilyn-update`
+- Server über das vorhandene `sudo update` bzw. `sudo vigil-update`
   auf einem isolierten Debian-Testsystem aktualisieren. Die serverseitige
   Auswertung kann bereits mit den vorhandenen strict-PQ-Agenten arbeiten,
   sofern deren `event_file` aktiviert ist; 0.17-Agentpakete separat

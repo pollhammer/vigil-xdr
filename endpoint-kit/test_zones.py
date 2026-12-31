@@ -20,7 +20,7 @@ class ZoneTests(unittest.TestCase):
         self.s.shutdown();self.s.server_close();self.s.store.db.close();self.temp.cleanup()
     def req(self,path,body=None,token=None,expect=200,agent=None):
         headers={"Content-Type":"application/json"}
-        if isinstance(token,dict):headers.update({"Cookie":token["cookie"],"X-ManPoll-Request":"1","X-ManPoll-CSRF":token["csrf"]})
+        if isinstance(token,dict):headers.update({"Cookie":token["cookie"],"X-Vigil-Request":"1","X-Vigil-CSRF":token["csrf"]})
         else:headers["Authorization"]="Bearer "+(self.owner if token is None else token)
         if agent:headers["X-Agent-ID"]=agent
         r=urllib.request.Request(self.url+path,data=None if body is None else json.dumps(body).encode(),headers=headers)
@@ -30,11 +30,11 @@ class ZoneTests(unittest.TestCase):
         except urllib.error.HTTPError as ex:self.assertEqual(ex.code,expect,ex.read());return None
     def post(self,op,b,token=None,expect=200):return self.req("/api/admin/"+op,b,token,expect)
     def auth(self,op,body=None,session=None,expect=200,admin=False,csrf=True,origin=None):
-        headers={"Content-Type":"application/json","X-ManPoll-Request":"1"}
+        headers={"Content-Type":"application/json","X-Vigil-Request":"1"}
         if admin:headers["Authorization"]="Bearer "+self.owner
         if session:
             headers["Cookie"]=session["cookie"]
-            if csrf:headers["X-ManPoll-CSRF"]=session["csrf"]
+            if csrf:headers["X-Vigil-CSRF"]=session["csrf"]
         if origin:headers["Origin"]=origin
         r=urllib.request.Request(self.url+"/api/auth/"+op,data=None if body is None else json.dumps(body).encode(),headers=headers)
         try:

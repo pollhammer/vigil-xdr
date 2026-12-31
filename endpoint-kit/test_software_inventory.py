@@ -50,8 +50,8 @@ class SoftwareTests(unittest.TestCase):
         with self.assertRaises(ValueError):linux_rows({"--bad"},"Ubuntu")
         with self.assertRaises(ValueError):allowlist([])
     def test_mail_explicit_zone_config_and_data_minimization(self):
-        settings=validate_config({"sender":"vigilyn@example.org","recipients":{"root":["security@example.org"]}})
-        with self.assertRaises(ValueError):validate_config({"sender":"vigilyn@example.org\nBcc: other@example.org","recipients":{}})
+        settings=validate_config({"sender":"vigil@example.org","recipients":{"root":["security@example.org"]}})
+        with self.assertRaises(ValueError):validate_config({"sender":"vigil@example.org\nBcc: other@example.org","recipients":{}})
         report={"inventory":{"software_kev":1,"software_candidates":2},"counts":{"findings":3}}
         msg=notice("root",report,settings)
         self.assertIn("Current KEV candidates: 1",msg.get_content());self.assertNotIn("Example Application",msg.get_content())

@@ -1,5 +1,5 @@
 [Unit]
-Description=Vigilyn XDR Agent
+Description=Vigil XDR Agent
 StartLimitIntervalSec=600
 StartLimitBurst=5
 After=network-online.target
@@ -7,9 +7,9 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=manpoll-agent
-Group=manpoll-agent
-ExecStart=/usr/bin/python3 /usr/lib/manpoll-agent/agent.py --config /var/lib/manpoll-agent/agent.json
+User=vigil-agent
+Group=vigil-agent
+ExecStart=/usr/bin/python3 /usr/lib/vigil-agent/agent.py --config /var/lib/vigil-agent/agent.json
 Restart=on-failure
 RestartSec=30
 NoNewPrivileges=true
@@ -20,7 +20,7 @@ ProtectKernelTunables=true
 ProtectKernelModules=true
 ProtectControlGroups=true
 RestrictSUIDSGID=true
-ReadWritePaths=/var/lib/manpoll-agent
+ReadWritePaths=/var/lib/vigil-agent
 UMask=0077
 
 [Install]

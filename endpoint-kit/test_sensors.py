@@ -49,11 +49,11 @@ class SensorTests(unittest.TestCase):
         self.assertEqual(s.db.execute("SELECT count(*) FROM sensor_reports").fetchone()[0],0)
     def test_end_to_end_and_replay(self):
         self.policy("root",SENSOR_FEATURES);offer=self.offer()
-        data={"auth":{"status":"ok","failures":9},"files":{"status":"ok","entries":50,"changed":42,"unusual_renames":42},"integrity":{"status":"ok","changed":1},"network":{"status":"ok","visible":40,"new":30},"processes":{"status":"ok","visible":60,"new":50},"yara":{"status":"limited","scanned":1,"matches":["vigilyn_lab_canary"]}}
+        data={"auth":{"status":"ok","failures":9},"files":{"status":"ok","entries":50,"changed":42,"unusual_renames":42},"integrity":{"status":"ok","changed":1},"network":{"status":"ok","visible":40,"new":30},"processes":{"status":"ok","visible":60,"new":50},"yara":{"status":"limited","scanned":1,"matches":["vigil_lab_canary"]}}
         r=self.report(data,offer);reply=self.poll(r)
         self.assertEqual(reply["command"],None);self.assertIn("sensor_policy",reply)
         records=self.s.db.execute("SELECT data FROM events").fetchall()
-        self.assertEqual(len(records),6);self.assertTrue(all(json.loads(e[0])["actor"]=="vigilyn_sensor" for e in records))
+        self.assertEqual(len(records),6);self.assertTrue(all(json.loads(e[0])["actor"]=="vigil_sensor" for e in records))
         self.assertEqual(self.s.db.execute("SELECT count(*) FROM detection_cases").fetchone()[0],2)
         self.poll(r,at=self.t+1);self.assertEqual(self.s.db.execute("SELECT count(*) FROM events").fetchone()[0],6)
         self.assertEqual(self.s.db.execute("SELECT count(*) FROM commands").fetchone()[0],0)
@@ -68,7 +68,7 @@ class SensorTests(unittest.TestCase):
         self.assertIsNone(self.offer(transport="tls"));self.assertNotIn("sensor_policy",self.poll(valid,transport="tls"))
         self.poll(valid,aid="b");self.poll(valid,at=self.t+SENSOR_LEASE_SECONDS+1)
         self.assertEqual(self.s.db.execute("SELECT count(*) FROM sensor_reports").fetchone()[0],0)
-        self.poll(events=[{"source":"endpoint","actor":"vigilyn_sensor","action":"process_burst","count":100,"indicators":["sensor_process_burst"]}])
+        self.poll(events=[{"source":"endpoint","actor":"vigil_sensor","action":"process_burst","count":100,"indicators":["sensor_process_burst"]}])
         self.assertEqual(self.s.db.execute("SELECT count(*) FROM detection_cases").fetchone()[0],0)
     def test_runtime_local_optin_lease_expiry_and_report(self):
         self.policy("root",["files","processes"])
@@ -110,8 +110,8 @@ class SensorTests(unittest.TestCase):
         d=pathlib.Path(self.tmp.name).resolve()/"scan";d.mkdir()
         m=SensorSampler({"sensor_profile":{"directory":str(d),"yara":True}})
         self.assertEqual(m.collect(["yara"])["yara"]["status"],"warming_up")
-        p=d/"private-test.txt";p.write_text("VIGILYN_LOCAL_DETECTION_CANARY_2026")
+        p=d/"private-test.txt";p.write_text("VIGIL_LOCAL_DETECTION_CANARY_2026")
         result=m.collect(["yara"])["yara"]
-        self.assertEqual(result["matches"],["vigilyn_lab_canary"]);self.assertTrue(p.exists())
+        self.assertEqual(result["matches"],["vigil_lab_canary"]);self.assertTrue(p.exists())
         self.assertNotIn("private-test",json.dumps(result))
 if __name__=="__main__":unittest.main()

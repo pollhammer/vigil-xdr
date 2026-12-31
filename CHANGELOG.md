@@ -2,6 +2,12 @@
 
 Versions below describe the source revision, not a production release or independent certification.
 
+## 0.24.0-pre.1 — Vigil XDR: first public research preview
+
+- Rename product, UI, services, installers, package names, source paths and project links to Vigil XDR.
+- Apache-2.0 license, copyright notice and preserved third-party launcher license in the source and installer packages.
+- Fresh installation guards for older deployments, legacy telemetry/header/archive compatibility, documented migration limits. Existing agent rollouts remain opt-in; no production signing or certification.
+
 ## 0.23.0 — Scoped case triage
 
 - Zone-scoped, server-filtered queue over all retained cases; stable ordering and 50-row pages instead of filtering an already globally truncated list.

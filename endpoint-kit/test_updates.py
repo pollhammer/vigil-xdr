@@ -22,18 +22,18 @@ class UpdateTests(unittest.TestCase):
         subprocess.run(["openssl","pkey","-in",str(self.key),"-pubout","-out",str(self.pub)],check=True,capture_output=True)
         self.new=self.d/"new";self.new.mkdir()
         for n in FILES:shutil.copyfile(SRC/n,self.new/n)
-        (self.new/"monitor.py").write_text((self.new/"monitor.py").read_text().replace('VERSION="0.23.0"','VERSION="0.23.1"'))
-        self.raw=build_bundle(self.new,"0.23.1","1"*40)
+        (self.new/"monitor.py").write_text((self.new/"monitor.py").read_text().replace('VERSION="0.24.0"','VERSION="0.24.1"'))
+        self.raw=build_bundle(self.new,"0.24.1","1"*40)
         self.signed=sign_bundle(self.raw,self.key)
         self.m,_,self.fp=verify_bundle(self.signed,self.pub)
     def tearDown(self):self.temp.cleanup()
     def test_candidate_exact_source_binding(self):
-        self.assertEqual(check_candidate(self.raw,self.new,"0.23.1","1"*40)["commit"],"1"*40)
-        for version,commit in (("9.0.0","1"*40),("0.23.1","2"*40)):
+        self.assertEqual(check_candidate(self.raw,self.new,"0.24.1","1"*40)["commit"],"1"*40)
+        for version,commit in (("9.0.0","1"*40),("0.24.1","2"*40)):
             with self.assertRaises(ValueError):check_candidate(self.raw,self.new,version,commit)
-        with self.assertRaises(ValueError):check_candidate(self.signed,self.new,"0.23.1","1"*40)
+        with self.assertRaises(ValueError):check_candidate(self.signed,self.new,"0.24.1","1"*40)
         (self.new/"agent.py").write_text((self.new/"agent.py").read_text()+"\n# different reviewed source\n")
-        with self.assertRaises(ValueError):check_candidate(self.raw,self.new,"0.23.1","1"*40)
+        with self.assertRaises(ValueError):check_candidate(self.raw,self.new,"0.24.1","1"*40)
     def test_signature_tamper_unsigned_and_wrong_key(self):
         with self.assertRaises((ValueError,TypeError)):verify_bundle(self.raw,self.pub)
         x=json.loads(self.signed);x["manifest"]["commit"]="2"*40
@@ -54,7 +54,7 @@ class UpdateTests(unittest.TestCase):
                 rid=store.import_release(owner,{"bundle":self.signed.decode(),"password":"x"},"local")["id"]
                 store.db.execute("UPDATE agents SET isolation='normal',last_seen=?",(int(time.time()),))
                 for aid in ("a","b"):
-                    store.update_report(aid,{"version":"0.23.0","mode":"automatic"},"pq-hybrid","Linux")
+                    store.update_report(aid,{"version":"0.24.0","mode":"automatic"},"pq-hybrid","Linux")
                 req={"release_id":rid,"agents":["a"],"password":"x"}
                 with self.assertRaises(Denied):store.create_rollout(OWNER,req,"local")
                 viewer={"id":"viewer","owner":False,"csrf":"session"}
@@ -65,9 +65,9 @@ class UpdateTests(unittest.TestCase):
                 with self.assertRaises(Denied):store.download_update("b",{"assignment":offer["assignment"]},"pq-hybrid")
                 self.assertEqual(store.download_update("a",{"assignment":offer["assignment"]},"pq-hybrid")["bundle"],self.signed.decode())
                 with self.assertRaises(ValueError):store.cancel_rollout(owner,{"id":offer["assignment"]})
-                store.update_report("a",{"version":"0.23.0","mode":"automatic","assignment":offer["assignment"],"status":"applied"},"pq-hybrid","Linux")
+                store.update_report("a",{"version":"0.24.0","mode":"automatic","assignment":offer["assignment"],"status":"applied"},"pq-hybrid","Linux")
                 self.assertEqual(store.update_snapshot(owner)["rollouts"][0]["status"],"downloaded")
-                store.update_report("a",{"version":"0.23.1","mode":"automatic","assignment":offer["assignment"],"status":"applied"},"pq-hybrid","Linux")
+                store.update_report("a",{"version":"0.24.1","mode":"automatic","assignment":offer["assignment"],"status":"applied"},"pq-hybrid","Linux")
                 self.assertEqual(store.update_snapshot(owner)["rollouts"][0]["status"],"applied")
                 with self.assertRaises(ValueError):store.create_rollout(owner,req,"local")
         finally:store.db.close()
@@ -80,12 +80,12 @@ class UpdateTests(unittest.TestCase):
             with store.lock,store.db,patch.object(store,"wipe_stepup"),patch("updates.time.time",return_value=start):
                 rid=store.import_release(owner,{"bundle":self.signed.decode(),"password":"x"},"local")["id"]
                 store.db.execute("UPDATE agents SET isolation='normal',last_seen=?",(start,))
-                store.update_report("a",{"version":"0.23.0","mode":"automatic"},"pq-hybrid","Linux")
+                store.update_report("a",{"version":"0.24.0","mode":"automatic"},"pq-hybrid","Linux")
                 plan=store.create_rollout(owner,{"release_id":rid,"agents":["a"],"password":"x","not_before":start+3600},"local")
                 self.assertEqual(plan["not_before"],start+3600)
                 self.assertIsNone(store.offer_update("a","pq-hybrid"))
             with store.lock,store.db,patch.object(store,"wipe_stepup"),patch("updates.time.time",return_value=start+3600):
-                store.update_report("a",{"version":"0.23.0","mode":"automatic"},"pq-hybrid","Linux")
+                store.update_report("a",{"version":"0.24.0","mode":"automatic"},"pq-hybrid","Linux")
                 self.assertIsNotNone(store.offer_update("a","pq-hybrid"))
                 from datetime import datetime,timezone
                 day=(datetime.fromtimestamp(start+3600,timezone.utc).weekday()+1)%7
@@ -105,11 +105,11 @@ class UpdateTests(unittest.TestCase):
             shutil.copyfile(self.pub,policy/"public.pem")
             (policy/"policy.json").write_text('{"mode":"automatic"}')
             now=int(time.time())
-            stage={"assignment":"a"*32,"release_id":release_id(self.m),"version":"0.23.1","expires":now+300,"authorized_until":now+70}
+            stage={"assignment":"a"*32,"release_id":release_id(self.m),"version":"0.24.1","expires":now+300,"authorized_until":now+70}
             (spool/"update-stage.json").write_bytes(canonical(stage))
             (spool/"update-bundle.json").write_bytes(self.signed)
-            (spool/"update-heartbeat.json").write_bytes(canonical({"version":"0.23.0","at":now,"safe":True}))
-            (spool/"manpoll-agent-state.json").write_text('{"isolation":"normal","pending":null}')
+            (spool/"update-heartbeat.json").write_bytes(canonical({"version":"0.24.0","at":now,"safe":True}))
+            (spool/"vigil-agent-state.json").write_text('{"isolation":"normal","pending":null}')
             service=FakeService(good);i=helper.Installer(app,base,policy,spool,os.getuid(),os.getgid(),service,admin_uid=os.getuid())
             self.assertEqual(i.apply(),"applied" if good else "rolled_back")
             self.assertEqual(service.restarts,1 if good else 2)

@@ -1,4 +1,4 @@
-# Vigilyn XDR 0.21 — Monitoring und automatische Inventur
+# Vigil XDR 0.21 — Monitoring und automatische Inventur
 
 ## Dashboard
 Jeder angemeldete Benutzer kann unter **Dashboard anpassen** die Module nach eigenen Wünschen ein- und ausblenden und verschieben. Die bisherigen Layouts bleiben erhalten; Patch-Übersicht, Agent-Versionen und Standorte & Zonen können zusätzlich ausgewählt werden. Die Auswahl ändert keine Berechtigungen.

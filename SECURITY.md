@@ -1,6 +1,6 @@
 # Security
 
-Vigilyn XDR is a defensive research preview for authorized laboratory environments. It is not currently qualified for production or public Internet deployment. Use a dedicated test network, restrict access to administrators and trusted endpoints, and preserve a separate recovery channel.
+Vigil XDR is a defensive research preview for authorized laboratory environments. It is not currently qualified for production or public Internet deployment. Use a dedicated test network, restrict access to administrators and trusted endpoints, and preserve a separate recovery channel.
 
 ## Report security issues
 

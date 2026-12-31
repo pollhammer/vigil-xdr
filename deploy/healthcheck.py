@@ -19,7 +19,7 @@ with socket.create_connection((ip, m["dashboard_port"]), timeout=3) as raw:
         response.begin()
         data = json.loads(response.read(65536))
         if response.status != 200 or data.get("live") is not True or not data.get("agent_setup", {}).get("pq_required"):
-            raise SystemExit("Vigilyn not ready")
+            raise SystemExit("Vigil not ready")
 # Agent endpoint: verify the independent ML-DSA certificate and hostname too.
 agent = ssl.create_default_context(cafile=str(root / "pki/agent-ca.pem"))
 agent.minimum_version = ssl.TLSVersion.TLSv1_3

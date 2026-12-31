@@ -1,6 +1,6 @@
 'use strict';
-window.VigilynDashboard=(()=>{
- const L=VigilynLocale,H=L.h,E=L.escape,ids=['monitor','devices','risk','activity','cases','sources','models','patches','fleet','sites'];
+window.VigilDashboard=(()=>{
+ const L=VigilLocale,H=L.h,E=L.escape,ids=['monitor','devices','risk','activity','cases','sources','models','patches','fleet','sites'];
  const defaults=ids.slice(0,7);
  const labels={monitor:'Live-Monitoring',devices:'Gerätestatus',risk:'Sicherheitslage',activity:'Ereignisaktivität',cases:'Priorisierte Vorfälle',sources:'Warnungen nach Quelle',models:'Mustererkennung',patches:'Patch-Übersicht',fleet:'Agent-Versionen',sites:'Standorte & Zonen'};
  const paths={monitor:'M3 12h4l3-7 4 14 3-7h4',devices:'M3 4h18v13H3z M9 21h6m-3-4v4',risk:'M12 3 3 7v5c0 5 4 8 9 10 5-2 9-5 9-10V7l-9-4Z M8 12l3 3 5-5',activity:'M4 20V10m5 10V4m5 16v-7m5 7V7',cases:'M12 3 2 21h20L12 3Z M12 9v4m0 4h.01',sources:'M12 12 4 5m8 7 8-7m-8 7v8 M4 3v4m16-4v4m-8 11v4',models:'M5 5h14v14H5z M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3 M9 9h6v6H9z',patches:'M4 4h16v16H4z M8 12l3 3 5-6',fleet:'M4 4h16v6H4z M4 14h16v6H4z M8 7h.01M8 17h.01',sites:'M12 3h7v6h-7z M5 15h6v6H5z M16 15h6v6h-6z M15 9v3H8v3 M15 12h4v3',settings:'M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6'};
@@ -8,8 +8,8 @@ window.VigilynDashboard=(()=>{
  const num=v=>v==null?'—':E(L.number(v));
  let cache=null,layout=null,stamp=0,pending=false,epoch=0,err='',draft=null,saving=false,layoutRevision=0,period='30m',device='all';
  const dialog=()=>document.getElementById('dashboardDialog');
- const isLive=()=>ManPollResponse.isLive();
- const demoKey=()=> 'vigilyn-demo-dashboard:'+ManPollZones.session()?.id;
+ const isLive=()=>VigilResponse.isLive();
+ const demoKey=()=> 'vigil-demo-dashboard:'+VigilZones.session()?.id;
  function validate(a){return Array.isArray(a)&&a.length<=ids.length&&a.every(x=>ids.includes(x))&&new Set(a).size===a.length}
  function modules(){if(layout!==null)return layout;if(!isLive()){try{const a=JSON.parse(localStorage.getItem(demoKey()));if(validate(a))return a}catch{}}return [...defaults]}
  function invalidate(){epoch++;period='30m';device='all';cache=null;layout=null;pending=false;stamp=0;err='';draft=null;saving=false;layoutRevision++;const d=dialog();if(d?.open)d.close()}
@@ -56,26 +56,26 @@ window.VigilynDashboard=(()=>{
    '<div class="dashboard-grid">'+mods.map(k=>blocks[k]()).join('')+(!mods.length?'<section class="panel dash-wide dash-placeholder">'+H('Keine Module ausgewählt.')+'</section>':'')+'</div>';
  }
  async function refresh(){
-  if(!isLive()||!ManPollResponse.isConnected()||ManPollResponse.locked()||pending||Date.now()-stamp<8000)return;
-  const g=epoch,p=ManPollZones.session()?.id,rev=layoutRevision;pending=true;stamp=Date.now();
-  try{const [zone,subtree]=ManPollZones.scopeKey();const next=await ManPollResponse.request('/api/admin/dashboard?zone='+encodeURIComponent(zone)+'&subtree='+(subtree?'1':'0')+'&period='+encodeURIComponent(period)+'&agent='+encodeURIComponent(device));
-   if(g!==epoch||p!==ManPollZones.session()?.id||ManPollResponse.locked())return;
+  if(!isLive()||!VigilResponse.isConnected()||VigilResponse.locked()||pending||Date.now()-stamp<8000)return;
+  const g=epoch,p=VigilZones.session()?.id,rev=layoutRevision;pending=true;stamp=Date.now();
+  try{const [zone,subtree]=VigilZones.scopeKey();const next=await VigilResponse.request('/api/admin/dashboard?zone='+encodeURIComponent(zone)+'&subtree='+(subtree?'1':'0')+'&period='+encodeURIComponent(period)+'&agent='+encodeURIComponent(device));
+   if(g!==epoch||p!==VigilZones.session()?.id||VigilResponse.locked())return;
    if(!validate(next.modules)||!Array.isArray(next.series))throw Error('Invalid dashboard data');
-   cache=next;if(rev===layoutRevision)layout=next.modules;err='';window.vigilynRender?.()
-  }catch(e){if(g===epoch){cache=null;err=e.message;if(device!=='all'){device='all';stamp=0}window.vigilynRender?.()}}finally{if(g===epoch)pending=false}
+   cache=next;if(rev===layoutRevision)layout=next.modules;err='';window.vigilRender?.()
+  }catch(e){if(g===epoch){cache=null;err=e.message;if(device!=='all'){device='all';stamp=0}window.vigilRender?.()}}finally{if(g===epoch)pending=false}
  }
  function editor(){
   const d=dialog();if(!d||!draft)return;
   const order=[...draft,...ids.filter(k=>!draft.includes(k))];
   d.querySelector('#dashboardChoices').innerHTML=order.map(k=>{const i=draft.indexOf(k),on=i>=0;return '<div class="dash-choice"><label><input type="checkbox" data-module-check="'+k+'" '+(on?'checked':'')+'>'+icon(k)+'<span>'+H(labels[k])+'</span></label><div class="dash-order"><button type="button" class="icon-button" data-move="'+k+'" data-dir="-1" aria-label="'+H('Nach oben')+'" '+(!on||i===0?'disabled':'')+'>↑</button><button type="button" class="icon-button" data-move="'+k+'" data-dir="1" aria-label="'+H('Nach unten')+'" '+(!on||i===draft.length-1?'disabled':'')+'>↓</button></div></div>'}).join('')
  }
- function open(){if(ManPollResponse.locked()||(isLive()&&layout===null))return;draft=[...modules()];const d=dialog();
+ function open(){if(VigilResponse.locked()||(isLive()&&layout===null))return;draft=[...modules()];const d=dialog();
   d.innerHTML='<form id="dashboardForm"><div class="dialog-head"><div><h2>'+H('Dashboard anpassen')+'</h2><p>'+H('Module auswählen und Reihenfolge ändern.')+'</p></div><button type="button" class="icon-button" data-dash-cancel aria-label="'+H('Schließen')+'">×</button></div><div id="dashboardChoices"></div><p id="dashboardError" role="alert" class="zone-error"></p><div class="dialog-actions"><button type="button" class="button secondary" id="dashboardReset">'+H('Standard wiederherstellen')+'</button><button type="submit" class="button primary">'+H('Speichern')+'</button></div></form>';editor();d.showModal()}
  async function save(){
-  if(saving||!draft||ManPollResponse.locked())return;const g=epoch,p=ManPollZones.session()?.id,choice=[...draft];saving=true;layoutRevision++;const btn=dialog().querySelector('[type=submit]');btn.disabled=true;
-  try{if(isLive()){const r=await ManPollResponse.request('/api/admin/dashboard/layout',{modules:choice});if(g!==epoch||p!==ManPollZones.session()?.id)return;if(!validate(r.modules))throw Error('Invalid layout');layout=r.modules}
+  if(saving||!draft||VigilResponse.locked())return;const g=epoch,p=VigilZones.session()?.id,choice=[...draft];saving=true;layoutRevision++;const btn=dialog().querySelector('[type=submit]');btn.disabled=true;
+  try{if(isLive()){const r=await VigilResponse.request('/api/admin/dashboard/layout',{modules:choice});if(g!==epoch||p!==VigilZones.session()?.id)return;if(!validate(r.modules))throw Error('Invalid layout');layout=r.modules}
    else{localStorage.setItem(demoKey(),JSON.stringify(choice));layout=choice}
-   dialog().close();draft=null;window.vigilynRender?.()
+   dialog().close();draft=null;window.vigilRender?.()
   }catch(e){if(g===epoch){const el=document.getElementById('dashboardError');if(el)el.textContent=e.message}}
   finally{if(g===epoch){saving=false;if(btn.isConnected)btn.disabled=false}}
  }

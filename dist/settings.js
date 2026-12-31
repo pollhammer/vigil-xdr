@@ -1,6 +1,6 @@
 'use strict';
-window.VigilynSettings=(()=>{
- const L=VigilynLocale,E=L.escape,H=L.h;
+window.VigilSettings=(()=>{
+ const L=VigilLocale,E=L.escape,H=L.h;
  let state=null,loading=false,error='',clockTimer=null;
  let health=null,healthBusy=false,healthError='',healthTimer=null,healthGeneration=0;
  let diag=null,diagError='',diagBusy=false,diagTimer=null,diagGeneration=0,diagDeadline=0;
@@ -9,11 +9,11 @@ window.VigilynSettings=(()=>{
  const field=(key,label,value,type='text',extra='')=>'<label class="settings-field"><span>'+H(label)+'</span><input id="'+key+'" class="resp-field" type="'+type+'" value="'+E(value)+'" '+extra+'></label>';
  const select=(key,label,html)=>'<label class="settings-field"><span>'+H(label)+'</span><select id="'+key+'" class="resp-field">'+html+'</select></label>';
  const origin=(host,p)=>'https://'+host+(p===443?'':':'+p);
- const command=n=>'sudo vigilyn-configure --host '+n.hostname+' --bind '+n.bind+' --public-dashboard-port '+n.public_dashboard_port+' --public-agent-port '+n.public_agent_port;
+ const command=n=>'sudo vigil-configure --host '+n.hostname+' --bind '+n.bind+' --public-dashboard-port '+n.public_dashboard_port+' --public-agent-port '+n.public_agent_port;
  const regionValues=()=>({language:id('regionLanguage').value,country:id('regionCountry').value,timezone:id('regionTimezone').value,date_style:id('regionDate').value,hour_cycle:id('regionHour').value});
  function timezones(v){let zones;try{zones=Intl.supportedValuesOf('timeZone')}catch{zones=['Europe/Vienna','Europe/Berlin','Europe/London','Europe/Paris','Europe/Madrid','Europe/Istanbul','Europe/Moscow','Europe/Belgrade','America/New_York']};return Array.from(new Set(['UTC','Europe/Vienna',v,...zones])).sort()}
  function regionPanel(r){
-  return '<section class="panel system-panel"><div class="panel-head"><div><h2>'+H('Region & Sprache')+'</h2><p>'+H('Regionale Anzeigeeinstellungen gelten für Vigilyn und die Anmeldeseite. Sicherheitsereignisse bleiben in UTC gespeichert.')+'</p></div></div><form id="regionForm"><div class="settings-grid">'+
+  return '<section class="panel system-panel"><div class="panel-head"><div><h2>'+H('Region & Sprache')+'</h2><p>'+H('Regionale Anzeigeeinstellungen gelten für Vigil und die Anmeldeseite. Sicherheitsereignisse bleiben in UTC gespeichert.')+'</p></div></div><form id="regionForm"><div class="settings-grid">'+
     select('regionLanguage','Sprache',L.options(r.language))+
     select('regionCountry','Land',options(L.countries.map(c=>[c,E(L.flag(c)+' '+L.countryName(c)+' ('+c+')')]),r.country))+
     select('regionTimezone','Zeitzone',options(timezones(r.timezone).map(z=>[z,E(z)]),r.timezone))+
@@ -24,7 +24,7 @@ window.VigilynSettings=(()=>{
  function networkPanel(){
   const active=state?.active_network,desired=state?.desired_network,n=desired||active;
   if(!active)return '<section class="panel system-panel"><h2>'+H('Server & Verbindung')+'</h2><p>'+H('Netzwerk in der Browser-Demo nicht verfügbar.')+'</p></section>';
-  return '<section class="panel system-panel"><div class="panel-head"><div><h2>'+H('Server & Verbindung')+'</h2><p>'+H('TCP/TLS-Passthrough: Vigilyn stellt eigene Zertifikate bereit. NPM leitet die verschlüsselte Verbindung unverändert weiter.')+'</p></div><span class="tag '+(desired?'warn':'good')+'">'+H(desired?'Ausstehende Änderung':'Aktive Verbindung')+'</span></div>'+
+  return '<section class="panel system-panel"><div class="panel-head"><div><h2>'+H('Server & Verbindung')+'</h2><p>'+H('TCP/TLS-Passthrough: Vigil stellt eigene Zertifikate bereit. NPM leitet die verschlüsselte Verbindung unverändert weiter.')+'</p></div><span class="tag '+(desired?'warn':'good')+'">'+H(desired?'Ausstehende Änderung':'Aktive Verbindung')+'</span></div>'+
    '<div class="endpoint-pair"><div><small>Dashboard</small><strong>'+E(origin(active.hostname,active.public_dashboard_port))+'</strong></div><div><small>Agent · PQ TLS</small><strong>'+E(origin(active.hostname,active.public_agent_port))+'</strong></div></div><p class="settings-muted">'+H('Intern: Dashboard 8443 · Agent 8444')+'</p>'+
    '<form id="networkForm"><div class="settings-grid">'+field('networkHost','Servername',n.hostname,'text','required maxlength="253" autocomplete="off"')+field('networkBind','Bind-IP (intern)',n.bind,'text','required maxlength="15" autocomplete="off"')+field('networkDash','Externer Dashboard-Port',n.public_dashboard_port,'number','required min="1" max="65535"')+field('networkAgent','Externer Agent-Port',n.public_agent_port,'number','required min="1" max="65535"')+field('networkPassword','Admin-Kennwort zur Bestätigung','','password','required maxlength="128" autocomplete="current-password"')+'</div><p class="settings-muted">'+H('Die Änderung wird gespeichert, aber erst nach lokaler Freigabe am Debian-Server wirksam. Die lokale CA bleibt erhalten.')+'</p><div class="settings-actions"><span id="networkStatus" role="status"></span><button class="button primary" type="submit">'+H('Netzwerkänderung vormerken')+'</button></div></form>'+
    (desired?'<div class="network-pending"><h3>'+H('Lokale Freigabe im Terminal erforderlich')+'</h3><div class="command-line"><code>'+E(command(desired))+'</code><button class="button secondary" id="copyNetworkCommand" type="button">'+H('Befehl kopieren')+'</button></div><p>'+H('Alte DNS-Namen und Ports weiterleiten, bis bestehende Agenten umgestellt sind.')+'</p></div>':'')+'</section>';
@@ -70,15 +70,15 @@ window.VigilynSettings=(()=>{
   '</div><div class="settings-actions"><span id="healthSaveStatus" role="status"></span><button class="button secondary" type="submit">'+H('Speichern')+'</button></div></form>';
  }
  function healthPanel(){
-  if(!ManPollResponse.isLive()||!state?.active_network)return '';
+  if(!VigilResponse.isLive()||!state?.active_network)return '';
   return '<section class="panel system-panel" id="healthPanel"><div class="panel-head"><div><h2>'+H('Serverüberwachung')+'</h2><p>'+H('Automatische Verbindungstests und Zertifikatswarnungen, auch wenn kein Administrator angemeldet ist.')+'</p></div></div><div id="healthConfig">'+healthForm()+'</div><div id="healthStatus" aria-live="polite">'+healthStatus()+'</div></section>';
  }
  async function readHealth(save){
-  if(healthBusy||!id('healthPanel')||!ManPollZones.session()?.owner)return;
+  if(healthBusy||!id('healthPanel')||!VigilZones.session()?.owner)return;
   healthBusy=true;const gen=healthGeneration;healthError='';
   try{
    const first=health===null;
-   const next=await ManPollResponse.request('/api/admin/settings/health',save);
+   const next=await VigilResponse.request('/api/admin/settings/health',save);
    if(gen!==healthGeneration||!id('healthPanel'))return;
    health=next;
    if(next.last_finished&&next.last_finished!==diag?.finished_at&&!diagBusy)readDiagnostic();
@@ -92,7 +92,7 @@ window.VigilynSettings=(()=>{
   }
  }
  function diagnosticContents(){
-  if(!ManPollResponse.isLive()||!state?.active_network||diag?.available===false)return '<p class="settings-muted">'+H('Diagnose nur auf dem installierten PQ-Controller verfügbar.')+'</p>';
+  if(!VigilResponse.isLive()||!state?.active_network||diag?.available===false)return '<p class="settings-muted">'+H('Diagnose nur auf dem installierten PQ-Controller verfügbar.')+'</p>';
   const running=diag?.state==='running'||diagBusy,checks=diag?.checks||[],a=diag?.agents,done=diag?.state==='complete'||diag?.state==='error';
   const overall=running?'Prüfung läuft …':done?(checks.some(c=>c.status==='fail')?'Fehler gefunden':checks.some(c=>['warn','skip'].includes(c.status))?'Hinweise vorhanden':'Prüfungen bestanden'):'Noch nicht geprüft';
   const badge=running?'warn':done?(checks.some(c=>c.status==='fail')?'diag-bad':checks.some(c=>['warn','skip'].includes(c.status))?'warn':'good'):'';
@@ -103,28 +103,28 @@ window.VigilynSettings=(()=>{
    (diag?.finished_at?'<p class="settings-muted">'+H('Letzte Prüfung')+': '+E(L.dateTime(diag.finished_at*1000))+'</p>':'')+
    (checks.length?'<ul class="diag-list">'+checks.map(checkRow).join('')+'</ul>':'')+
    (a?'<div class="diag-agents"><div><small>'+H('Registrierte Geräte')+'</small><strong>'+E(L.number(a.registered))+'</strong></div><div><small>'+H('Kontakt in 90 Sekunden')+'</small><strong>'+E(L.number(a.online))+'</strong></div><div><small>'+H('PQ-Agent-Diagnose aktuell')+'</small><strong>'+E(L.number(a.pq_recent))+'</strong></div></div><p class="settings-muted">'+H('Agent-Zahlen sind eine Momentaufnahme beim Prüfstart, kein aktiver Gerätetest.')+'</p>':'')+
-   '<p class="settings-muted diag-scope">'+H('Proxy-Prüfungen erfolgen vom Vigilyn-Server aus. Externe Erreichbarkeit separat aus einem anderen Netz prüfen; NAT-Loopback oder internes DNS können abweichen.')+'</p>';
+   '<p class="settings-muted diag-scope">'+H('Proxy-Prüfungen erfolgen vom Vigil-Server aus. Externe Erreichbarkeit separat aus einem anderen Netz prüfen; NAT-Loopback oder internes DNS können abweichen.')+'</p>';
  }
  function diagnosticPanel(){
   return '<section class="panel system-panel" aria-labelledby="diagHeading"><div class="panel-head"><div><h2 id="diagHeading">'+H('Verbindungsdiagnose')+'</h2><p>'+H('Prüft DNS, TCP, TLS-Zertifikate, Hybrid-TLS und Agent-Kontakte. Keine Konfigurationsänderungen.')+'</p></div></div><div id="diagnosticContent">'+diagnosticContents()+'</div></section>';
  }
  function drawDiagnostic(){
   const target=id('diagnosticContent');
-  if(target&&ManPollZones.session()?.owner)target.innerHTML=diagnosticContents();
+  if(target&&VigilZones.session()?.owner)target.innerHTML=diagnosticContents();
  }
  function scheduleDiagnostic(){
   clearTimeout(diagTimer);diagTimer=null;
-  if(!id('diagnosticContent')||!ManPollZones.session()?.owner)return;
+  if(!id('diagnosticContent')||!VigilZones.session()?.owner)return;
   if(diag?.state==='running'&&Date.now()<diagDeadline)diagTimer=setTimeout(()=>readDiagnostic(),1500);
   else if(diag?.state==='running'){diagError=L.t('Prüfung dauert länger. Neu laden, um den Status abzurufen.');drawDiagnostic()}
   else if(diag?.retry_after)diagTimer=setTimeout(()=>drawDiagnostic(),Math.max(10,diag.loadedAt+diag.retry_after*1000-Date.now()+50));
  }
  async function readDiagnostic(start=false){
-  if(diagBusy||!ManPollResponse.isLive()||!state?.active_network||!ManPollZones.session()?.owner||!id('diagnosticContent'))return;
+  if(diagBusy||!VigilResponse.isLive()||!state?.active_network||!VigilZones.session()?.owner||!id('diagnosticContent'))return;
   const gen=diagGeneration;
   diagBusy=true;diagError='';if(start){diagDeadline=Date.now()+120000;drawDiagnostic()}
   try{
-   const next=await ManPollResponse.request('/api/admin/settings/diagnostics',start?{}:undefined);
+   const next=await VigilResponse.request('/api/admin/settings/diagnostics',start?{}:undefined);
    if(gen!==diagGeneration)return;
    diag={...next,loadedAt:Date.now()};
    if(next.state==='running'&&!diagDeadline)diagDeadline=Date.now()+120000;
@@ -137,12 +137,12 @@ window.VigilynSettings=(()=>{
   }
  }
  function render(){
-  if(!ManPollZones.session()?.owner)return '';
+  if(!VigilZones.session()?.owner)return '';
   return '<div id="settingsRoot" class="system-settings"><header class="page-head"><div><h1>'+H('Einstellungen')+'</h1><p class="subtitle">'+H('Server & Verbindung')+' · '+H('Region & Sprache')+'</p></div><button class="button secondary" type="button" id="settingsReload">'+H('Neu laden')+'</button></header>'+
    (error?'<p class="zone-error" role="alert">'+E(error)+'</p>':'')+(state?healthPanel()+regionPanel(state.region)+networkPanel()+diagnosticPanel():('<section class="panel"><p>'+H('Laden …')+'</p></section>'))+'</div>';
  }
  function draw(){
-  if(!id('settingsRoot')||!ManPollZones.session()?.owner)return;
+  if(!id('settingsRoot')||!VigilZones.session()?.owner)return;
   id('content').innerHTML=render();bind();L.apply();
  }
  function tick(){
@@ -161,11 +161,11 @@ window.VigilynSettings=(()=>{
   if(!state&&!loading&&!error)load();
  }
  async function load(){
-  if(loading||!ManPollZones.session()?.owner)return;
+  if(loading||!VigilZones.session()?.owner)return;
   loading=true;error='';
   try{
-   if(ManPollResponse.isLive()){const s=await ManPollResponse.request('/api/admin/settings');state={...s,loadedAt:Date.now()};L.setRegion(state.region)}
-   else {let r=L.region();try{r={...r,...JSON.parse(localStorage.getItem('vigilyn-demo-region')||'{}')}}catch{};state={region:r,active_network:null,desired_network:null,loadedAt:Date.now()}}
+   if(VigilResponse.isLive()){const s=await VigilResponse.request('/api/admin/settings');state={...s,loadedAt:Date.now()};L.setRegion(state.region)}
+   else {let r=L.region();try{r={...r,...JSON.parse(localStorage.getItem('vigil-demo-region')||'{}')}}catch{};state={region:r,active_network:null,desired_network:null,loadedAt:Date.now()}}
   }catch(err){state=null;error=err.message}finally{loading=false;draw();if(diag)readDiagnostic()}
  }
  function invalidate(){state=null;error='';diag=null;diagError='';diagBusy=false;diagDeadline=0;diagGeneration++;health=null;healthBusy=false;healthError='';healthGeneration++;clearTimeout(healthTimer);healthTimer=null;clearTimeout(diagTimer);diagTimer=null;clearInterval(clockTimer);clockTimer=null}
@@ -178,20 +178,20 @@ window.VigilynSettings=(()=>{
  document.addEventListener('submit',async ev=>{
   const form=ev.target;if(!['regionForm','networkForm','healthForm'].includes(form.id))return;ev.preventDefault();
   if(form.id==='healthForm'){const btn=form.querySelector('button[type=submit]');if(!btn||btn.disabled||healthBusy)return;btn.disabled=true;try{await readHealth({enabled:id('healthEnabled').checked,interval_seconds:Number(id('healthInterval').value)})}finally{btn.disabled=false}return}
-  if(!ManPollZones.session()?.owner)return;
+  if(!VigilZones.session()?.owner)return;
   const btn=form.querySelector('button[type=submit]');if(btn.disabled)return;btn.disabled=true;
   const status=id(form.id==='regionForm'?'regionStatus':'networkStatus');
   try{
    if(form.id==='regionForm'){
     const r=regionValues();
-    if(ManPollResponse.isLive())state.region=await ManPollResponse.request('/api/admin/settings/region',r);
-    else {state.region=r;localStorage.setItem('vigilyn-demo-region',JSON.stringify(r))}
-    L.setPersonal('');L.setRegion(state.region);draw();if(typeof window.vigilynRender==='function')window.vigilynRender();
+    if(VigilResponse.isLive())state.region=await VigilResponse.request('/api/admin/settings/region',r);
+    else {state.region=r;localStorage.setItem('vigil-demo-region',JSON.stringify(r))}
+    L.setPersonal('');L.setRegion(state.region);draw();if(typeof window.vigilRender==='function')window.vigilRender();
     if(id('regionStatus'))id('regionStatus').textContent=L.t('Gespeichert');
    }else{
-    if(!ManPollResponse.isLive())return;
+    if(!VigilResponse.isLive())return;
     const body={hostname:id('networkHost').value.trim(),bind:id('networkBind').value.trim(),public_dashboard_port:Number(id('networkDash').value),public_agent_port:Number(id('networkAgent').value),password:id('networkPassword').value};
-    const next=await ManPollResponse.request('/api/admin/settings/network',body);
+    const next=await VigilResponse.request('/api/admin/settings/network',body);
     state={...state,...next};draw();
    }
   }catch(err){if(status)status.textContent=err.message}finally{btn.disabled=false}

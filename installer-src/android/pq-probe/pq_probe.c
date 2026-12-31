@@ -23,7 +23,7 @@ static int mldsa65(X509 *cert) {
     int ok=p && EVP_PKEY_is_a(p,"ML-DSA-65") && X509_get_signature_nid(cert)==NID_ML_DSA_65;
     EVP_PKEY_free(p);return ok;
 }
-int vigilyn_pq_probe(int fd,const char *host,const char *pem) {
+int vigil_pq_probe(int fd,const char *host,const char *pem) {
     int result=1,flags=-1;
     SSL_CTX *ctx=NULL;SSL *ssl=NULL;BIO *mem=NULL;X509 *ca=NULL,*peer=NULL;
     unsigned char ip[16];

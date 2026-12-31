@@ -24,10 +24,13 @@ while (($#)); do
  esac
 done
 root_only; check_debian; lock_deploy
-if [[ -z $HOST && -t 0 ]]; then read -r -p "Öffentlicher Vigilyn-Servername: " HOST; fi
+for old in /opt/vigilyn-xdr /etc/vigilyn-xdr /var/lib/vigilyn-xdr /etc/systemd/system/vigilyn-xdr.service /usr/local/sbin/vigilyn-update; do
+  [[ ! -e $old && ! -L $old ]] || fail "Alte Vigilyn-Installation erkannt. Vorhandene Daten nicht überschreiben; siehe Migrationshinweise in README."
+done
+if [[ -z $HOST && -t 0 ]]; then read -r -p "Öffentlicher Vigil-Servername: " HOST; fi
 [[ -n $HOST ]] || { usage; fail "Servername angeben."; }
 [[ $HOST =~ ^[A-Za-z0-9.-]+$ && $BIND =~ ^[0-9.]+$ && $PUBLIC_DASH =~ ^[0-9]{1,5}$ && $PUBLIC_AGENT =~ ^[0-9]{1,5}$ ]] || fail "DNS-Name oder IPv4-Adresse erforderlich."
-[[ ! -e $APP/current && ! -e $ETC/controller.json && ! -e $STATE/controller.db && ! -e /etc/systemd/system/"$SERVICE" && ! -e /usr/local/sbin/vigilyn-update && ! -L /usr/local/sbin/vigilyn-update && ! -e /usr/local/sbin/vigilyn-configure && ! -L /usr/local/sbin/vigilyn-configure ]] || fail "Installation vorhanden oder unvollständig; niemals überschreiben. Für Updates sudo vigilyn-update verwenden."
+[[ ! -e $APP/current && ! -e $ETC/controller.json && ! -e $STATE/controller.db && ! -e /etc/systemd/system/"$SERVICE" && ! -e /usr/local/sbin/vigil-update && ! -L /usr/local/sbin/vigil-update && ! -e /usr/local/sbin/vigil-configure && ! -L /usr/local/sbin/vigil-configure ]] || fail "Installation vorhanden oder unvollständig; niemals überschreiben. Für Updates sudo vigil-update verwenden."
 # Only infer the remote for a real top-level Git checkout.
 REV=
 if command -v git >/dev/null && [[ -d $SRC/.git ]]; then
@@ -56,17 +59,17 @@ except ValueError:
     if len(host)>253 or not all(re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?",p) for p in host.split(".")):
         sys.exit("Ungültiger DNS-Name oder IPv4-Adresse")
 PY
-if ! getent passwd vigilyn >/dev/null; then
-  adduser --system --group --no-create-home --home /nonexistent --shell /usr/sbin/nologin vigilyn
+if ! getent passwd vigil >/dev/null; then
+  adduser --system --group --no-create-home --home /nonexistent --shell /usr/sbin/nologin vigil
 else
-  fail "Dienstkonto vigilyn existiert bereits; Installation prüfen."
+  fail "Dienstkonto vigil existiert bereits; Installation prüfen."
 fi
 install -d -m 0755 "$APP" "$APP/releases" "$APP/deploy"
-install -d -m 0750 -o root -g vigilyn "$ETC"
-install -d -m 0700 -o vigilyn -g vigilyn "$STATE"
+install -d -m 0750 -o root -g vigil "$ETC"
+install -d -m 0700 -o vigil -g vigil "$STATE"
 install -d -m 0700 "$BACKUPS"
 # Installation from the locally reviewed package; only application directories deployed.
-release="$APP/releases/${REV:-initial-0.23.0}"
+release="$APP/releases/${REV:-initial-0.24.0}"
 install -d -m 0755 "$release"
 if [[ -n $REV ]]; then
   # The installed application must correspond to its recorded commit.
@@ -82,31 +85,31 @@ TMP=$(mktemp -d "$ETC/.provision.XXXXXX")
 trap 'rm -rf -- "$TMP"' EXIT
 python3 "$release/endpoint-kit/provision.py" --enrollment-only --controller "https://$HOST:$PUBLIC_DASH" --output "$TMP/config"
 python3 "$release/endpoint-kit/pq_provision.py" --host "$HOST" --public-dashboard-port "$PUBLIC_DASH" --public-agent-port "$PUBLIC_AGENT" --output "$TMP/pki"
-install -m 0640 -o root -g vigilyn "$TMP/config/controller.json" "$ETC/controller.json"
+install -m 0640 -o root -g vigil "$TMP/config/controller.json" "$ETC/controller.json"
 mv "$TMP/pki" "$ETC/pki"
-chown root:vigilyn "$ETC/pki"; chmod 0750 "$ETC/pki"
+chown root:vigil "$ETC/pki"; chmod 0750 "$ETC/pki"
 for f in "$ETC/pki/"*.pem "$ETC/pki/manifest.json" "$ETC/pki/pq-openssl.cnf" "$ETC/pki/"*-server.key; do
-  chown root:vigilyn "$f"; chmod 0640 "$f"
+  chown root:vigil "$f"; chmod 0640 "$f"
 done
 # CA signing keys accessible only to root. Move to offline storage after backup.
 chmod 0600 "$ETC/pki/"*-ca.key
 printf 'BIND=%s\n' "$BIND" > "$ETC/server.env"
-chown root:vigilyn "$ETC/server.env"; chmod 0640 "$ETC/server.env"
+chown root:vigil "$ETC/server.env"; chmod 0640 "$ETC/server.env"
 if [[ -n $REPO ]]; then printf '%s\n' "$REPO" > "$ETC/repository"; chmod 0600 "$ETC/repository"; fi
 install -m 0644 "$SRC/deploy/common.sh" "$APP/deploy/common.sh"
 install -m 0644 "$SRC/deploy/healthcheck.py" "$APP/deploy/healthcheck.py"
 install -m 0644 "$SRC/deploy/reconfigure.py" "$APP/deploy/reconfigure.py"
-install -m 0755 "$SRC/deploy/vigilyn-configure" /usr/local/sbin/vigilyn-configure
-install -m 0755 "$SRC/update.sh" /usr/local/sbin/vigilyn-update
+install -m 0755 "$SRC/deploy/vigil-configure" /usr/local/sbin/vigil-configure
+install -m 0755 "$SRC/update.sh" /usr/local/sbin/vigil-update
 if [[ ! -e /usr/local/sbin/update && ! -L /usr/local/sbin/update ]]; then
-  ln -s /usr/local/sbin/vigilyn-update /usr/local/sbin/update
+  ln -s /usr/local/sbin/vigil-update /usr/local/sbin/update
 else
-  log "Bestehender Befehl update bleibt unverändert. Verwende sudo vigilyn-update."
+  log "Bestehender Befehl update bleibt unverändert. Verwende sudo vigil-update."
 fi
 switch_release "$release"
-install -m 0644 "$SRC/deploy/vigilyn-xdr.service" /etc/systemd/system/"$SERVICE"
+install -m 0644 "$SRC/deploy/vigil-xdr.service" /etc/systemd/system/"$SERVICE"
 systemctl daemon-reload
 systemctl enable --now "$SERVICE"
 if ! health; then systemctl stop "$SERVICE"; fail "HTTPS-Startprüfung fehlgeschlagen. Konfiguration erhalten; journalctl -u $SERVICE prüfen."; fi
-log "Vigilyn gestartet: https://$HOST:$PUBLIC_DASH (intern 8443; Agenten extern $PUBLIC_AGENT → intern 8444)"
-printf 'Dashboard-CA: %s/pki/dashboard-ca.pem (vertrauenswürdig importieren)\nErstinstallation: sudo cat %s/controller.json (Admin-Token geheim halten).\nUpdate: sudo update bzw. sudo vigilyn-update\n' "$ETC" "$ETC"
+log "Vigil gestartet: https://$HOST:$PUBLIC_DASH (intern 8443; Agenten extern $PUBLIC_AGENT → intern 8444)"
+printf 'Dashboard-CA: %s/pki/dashboard-ca.pem (vertrauenswürdig importieren)\nErstinstallation: sudo cat %s/controller.json (Admin-Token geheim halten).\nUpdate: sudo update bzw. sudo vigil-update\n' "$ETC" "$ETC"

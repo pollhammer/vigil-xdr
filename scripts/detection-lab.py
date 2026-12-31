@@ -27,10 +27,10 @@ fixtures=[
  ("Wrong source",e("network","login_failed",["brute_force_reported"],100),False),
  ("Cloud access violation",e("cloud","audit",["unauthorized_access"]),True),
  ("Routine cloud access",e("cloud","audit"),False),
- ("YARA known API combination report",e("endpoint","yara_match",["vigilyn_process_injection_indicators"]),True),
- ("YARA lab canary (excluded from security)",e("endpoint","yara_match",["vigilyn_lab_canary"]),False),
+ ("YARA known API combination report",e("endpoint","yara_match",["vigil_process_injection_indicators"]),True),
+ ("YARA lab canary (excluded from security)",e("endpoint","yara_match",["vigil_lab_canary"]),False),
  ("YARA unknown result",e("endpoint","yara_match",["invalid_rule"]),False),
- ("Reviewed behavior deviation",e("endpoint","behavior_anomaly",["behavior_deviation"],actor="vigilyn_behavior"),True),
+ ("Reviewed behavior deviation",e("endpoint","behavior_anomaly",["behavior_deviation"],actor="vigil_behavior"),True),
  ("Untrusted reserved actor",e("endpoint","behavior_anomaly",["behavior_deviation"]),False),
 ]
 results=[]

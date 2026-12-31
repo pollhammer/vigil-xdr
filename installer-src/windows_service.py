@@ -1,7 +1,7 @@
 """Standard Windows SCM service; accepts normal Administrator stop and removal."""
 import ctypes,ctypes.wintypes as W,json,os,pathlib,sys,threading,traceback
-NAME="ManPollXDR"
-CONFIG=pathlib.Path(sys.argv[1]).resolve() if len(sys.argv)>1 else pathlib.Path(os.environ["ProgramData"])/"ManPollXDR"/"agent.json"
+NAME="VigilXDR"
+CONFIG=pathlib.Path(sys.argv[1]).resolve() if len(sys.argv)>1 else pathlib.Path(os.environ["ProgramData"])/"VigilXDR"/"agent.json"
 cfg=json.loads(CONFIG.read_text(encoding="utf-8"))
 if cfg.get("pq_required") is True:
     os.environ["OPENSSL_CONF"]=str(pathlib.Path(__file__).resolve().with_name("pq-openssl.cnf"))

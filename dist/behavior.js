@@ -1,14 +1,14 @@
 'use strict';
-window.VigilynBehavior=(()=>{
- const L=VigilynLocale,H=L.h,E=L.escape,id=x=>document.getElementById(x);
+window.VigilBehavior=(()=>{
+ const L=VigilLocale,H=L.h,E=L.escape,id=x=>document.getElementById(x);
  const labels={endpoint:'Endpunkt',ai:'KI / LLM',cpu_pct:'CPU-Auslastung',memory_pct:'RAM-Auslastung',disk_pct:'Festplattenbelegung',process_count:'Prozesse',events:'Ereignisse',operations:'Operationen',bytes:'Datenvolumen'};
  let snapshot=null,detail=null,device='',source='endpoint',search='',error='',busy=false,training=false,epoch=0,timer;
  const fmt=t=>t?E(L.dateTime(t*1000)):'–',num=n=>Number.isFinite(n)?E(L.number(n)):'–';
- const visible=()=>ManPollZones.filter(snapshot?.devices||[]);
+ const visible=()=>VigilZones.filter(snapshot?.devices||[]);
  const selected=()=>visible().find(a=>a.id===device);
  function render(){
   return '<div id="behaviorRoot" class="system-settings"><header class="page-head"><div><h1>'+H('Verhaltensanalyse')+'</h1><p class="subtitle">'+H('Normalverhalten lernen, Abweichungen erklären und Warnungen prüfen.')+'</p></div><button id="behaviorReload" class="button secondary">'+H('Aktualisieren')+'</button></header>'+
-   (ManPollResponse.isLive()?'<div id="behaviorNotice" class="settings-muted" role="status"></div><div id="behaviorBody"><section class="panel system-panel">'+H('Laden …')+'</section></div>':'<section class="panel system-panel"><p>'+H('Die serverseitige Analyse benötigt echte PQ-Agenten. Im Demo-Modus werden keine Messwerte simuliert.')+'</p></section>')+'</div>';
+   (VigilResponse.isLive()?'<div id="behaviorNotice" class="settings-muted" role="status"></div><div id="behaviorBody"><section class="panel system-panel">'+H('Laden …')+'</section></div>':'<section class="panel system-panel"><p>'+H('Die serverseitige Analyse benötigt echte PQ-Agenten. Im Demo-Modus werden keine Messwerte simuliert.')+'</p></section>')+'</div>';
  }
  function tag(s){
   if(!s?.model)return '<span class="tag warn">'+H(s?.samples?'Referenz fehlt':'Keine Telemetrie')+'</span>';
@@ -18,8 +18,8 @@ window.VigilynBehavior=(()=>{
   return '<span class="tag '+(last.score>=60?'warn':'good')+'">'+num(last.score)+' / 100</span>';
  }
  function rows(){
-  const list=visible().filter(a=>!search||[a.label,a.platform,ManPollZones.name(a.zone_id),a.id].join(' ').toLowerCase().includes(search.toLowerCase()));
-  return list.map(a=>'<tr><td><button class="table-link" data-behavior-device="'+E(a.id)+'">'+E(a.label)+'</button><small>'+E(a.platform)+'</small></td><td>'+E(ManPollZones.name(a.zone_id))+'</td><td>'+tag(a.sources.endpoint)+'</td><td>'+tag(a.sources.ai)+'</td><td>'+num(a.sources.endpoint.findings+a.sources.ai.findings)+'</td><td><button class="button secondary" data-behavior-device="'+E(a.id)+'">'+H('Details')+'</button></td></tr>').join('')||'<tr><td colspan="6">'+H('Keine passenden Geräte.')+'</td></tr>';
+  const list=visible().filter(a=>!search||[a.label,a.platform,VigilZones.name(a.zone_id),a.id].join(' ').toLowerCase().includes(search.toLowerCase()));
+  return list.map(a=>'<tr><td><button class="table-link" data-behavior-device="'+E(a.id)+'">'+E(a.label)+'</button><small>'+E(a.platform)+'</small></td><td>'+E(VigilZones.name(a.zone_id))+'</td><td>'+tag(a.sources.endpoint)+'</td><td>'+tag(a.sources.ai)+'</td><td>'+num(a.sources.endpoint.findings+a.sources.ai.findings)+'</td><td><button class="button secondary" data-behavior-device="'+E(a.id)+'">'+H('Details')+'</button></td></tr>').join('')||'<tr><td colspan="6">'+H('Keine passenden Geräte.')+'</td></tr>';
  }
  function shell(){
   const list=visible(),counts=[list.length,list.filter(a=>Object.values(a.sources).some(s=>s.model)).length,list.reduce((n,a)=>n+a.sources.endpoint.findings+a.sources.ai.findings,0)];
@@ -36,7 +36,7 @@ window.VigilynBehavior=(()=>{
  function detailHTML(){
   const a=selected();if(!a)return '<section class="panel system-panel"><p>'+H('Wähle ein Gerät für Messverlauf und Normalprofil.')+'</p></section>';
   const d=detail?.agent===a.id?detail.sources[source]:null,s=a.sources[source];
-  return '<section class="panel system-panel"><div class="panel-head"><div><h2>'+E(a.label)+'</h2><p>'+E(ManPollZones.name(a.zone_id))+' · '+E(a.platform)+'</p></div><button id="behaviorClose" class="button secondary">'+H('Schließen')+'</button></div><div class="behavior-tabs">'+Object.keys(labels).slice(0,2).map(src=>'<button class="button '+(source===src?'primary':'secondary')+'" data-behavior-source="'+src+'">'+H(labels[src])+'</button>').join('')+'</div><div id="behaviorChart">'+(d?detailChart(d):'<p>'+H('Laden …')+'</p>')+'</div>'+
+  return '<section class="panel system-panel"><div class="panel-head"><div><h2>'+E(a.label)+'</h2><p>'+E(VigilZones.name(a.zone_id))+' · '+E(a.platform)+'</p></div><button id="behaviorClose" class="button secondary">'+H('Schließen')+'</button></div><div class="behavior-tabs">'+Object.keys(labels).slice(0,2).map(src=>'<button class="button '+(source===src?'primary':'secondary')+'" data-behavior-source="'+src+'">'+H(labels[src])+'</button>').join('')+'</div><div id="behaviorChart">'+(d?detailChart(d):'<p>'+H('Laden …')+'</p>')+'</div>'+
   '<div class="behavior-training"><h3>'+H('Normalprofil')+'</h3><p>'+H('Mindestens zwölf unauffällige Minuten aus einem geprüften Zeitraum. Referenz bleibt unverändert, bis sie ausdrücklich neu erstellt wird.')+'</p><p>'+num(s.samples)+' '+H('geeignete Messungen in den letzten vier Stunden')+(s.model?' · '+H('Trainiert')+': '+fmt(s.model.created)+' · '+num(s.model.n)+' '+H('Messungen'):'')+'</p>'+
   (a.can_train?'<form id="behaviorTrain"><div class="settings-grid"><label class="settings-field"><span>'+H('Geprüfter Referenzzeitraum')+'</span><select id="behaviorMinutes" class="resp-field"><option value="30">30 min</option><option value="60" selected>60 min</option><option value="120">120 min</option><option value="240">240 min</option></select></label><label class="settings-field"><span>'+H('Kennwort bestätigen')+'</span><input id="behaviorPassword" class="resp-field" type="password" maxlength="128" autocomplete="current-password" required></label></div><label class="behavior-confirm"><input id="behaviorReviewed" type="checkbox" required> '+H('Ich habe den ausgewählten Zeitraum geprüft und bestätige normales Verhalten.')+'</label><button class="button primary" type="submit">'+H(s.model?'Normalprofil neu erstellen':'Normalprofil erstellen')+'</button></form>':'<p class="settings-muted">'+H('Nur berechtigte Zonen-Administratoren können ein Normalprofil erstellen.')+'</p>')+'</div></section>';
  }
@@ -53,10 +53,10 @@ window.VigilynBehavior=(()=>{
   if(id('behaviorNotice'))id('behaviorNotice').textContent=error;L.apply();
  }
  async function load(full=false){
-  if(busy||training||!id('behaviorRoot')||!ManPollResponse.isLive()||!ManPollZones.session())return;
+  if(busy||training||!id('behaviorRoot')||!VigilResponse.isLive()||!VigilZones.session())return;
   busy=true;const g=epoch;
-  try{const next=await ManPollResponse.request('/api/admin/behavior');if(g!==epoch)return;snapshot=next;if(device&&!selected()){device='';detail=null;full=true}
-   if(device){const d=await ManPollResponse.request('/api/admin/behavior/detail',{agent:device});if(g!==epoch||d.agent!==device)return;detail=d}
+  try{const next=await VigilResponse.request('/api/admin/behavior');if(g!==epoch)return;snapshot=next;if(device&&!selected()){device='';detail=null;full=true}
+   if(device){const d=await VigilResponse.request('/api/admin/behavior/detail',{agent:device});if(g!==epoch||d.agent!==device)return;detail=d}
    error='';draw(full);
   }catch(e){if(g===epoch){error=e.message;draw()}}
   finally{if(g===epoch){busy=false;clearTimeout(timer);if(id('behaviorRoot'))timer=setTimeout(()=>load(),15000)}}
@@ -76,7 +76,7 @@ window.VigilynBehavior=(()=>{
   if(e.target.id!=='behaviorTrain')return;e.preventDefault();
   const a=selected();if(!a?.can_train||training)return;
   const g=epoch,button=e.target.querySelector('button[type=submit]');training=true;button.disabled=true;
-  try{await ManPollResponse.request('/api/admin/behavior/train',{agent:a.id,source,minutes:Number(id('behaviorMinutes').value),reviewed:id('behaviorReviewed').checked,password:id('behaviorPassword').value});
+  try{await VigilResponse.request('/api/admin/behavior/train',{agent:a.id,source,minutes:Number(id('behaviorMinutes').value),reviewed:id('behaviorReviewed').checked,password:id('behaviorPassword').value});
    if(g===epoch){id('behaviorPassword').value='';error='';training=false;await load(true)}
   }catch(err){if(g===epoch){error=err.message;draw()}}
   finally{if(g===epoch)training=false;button.disabled=false}

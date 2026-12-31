@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ManPoll XDR prototype control plane. No arbitrary remote execution."""
+"""Vigil XDR prototype control plane. No arbitrary remote execution."""
 import argparse, sys, math, hashlib, hmac, http.server, ipaddress, json, os, pathlib, secrets, sqlite3, ssl, threading, time, urllib.parse
 from datetime import datetime, timezone
 from access import ZoneAccess,OWNER,ROOT_ZONE,Denied
@@ -70,7 +70,7 @@ def sanitize_diagnostics(value,transport):
         result["inventory"].update({"cores":int(bounded_number(inv.get("cores"),4096) or 0),"uptime_seconds":bounded_number(inv.get("uptime_seconds"),1e9),"services":services,"sampled_at":int(bounded_number(inv.get("sampled_at"),1e10) or 0)})
     return result
 class Store(ZoneAccess,Accounts,Settings,HealthSettings,UpdateManager,BehaviorAnalytics,DetectionEngine,SensorPolicies,InvestigationAnalytics,Integrations,SecurityAutomation,Dashboard,SoftwareInventory,AgentInventory):
-    def __init__(self,path,agents,update_key="/etc/vigilyn-xdr/agent-update-public.pem"):
+    def __init__(self,path,agents,update_key="/etc/vigil-xdr/agent-update-public.pem"):
         self.db=sqlite3.connect(path,check_same_thread=False)
         self.db.row_factory=sqlite3.Row; self.lock=threading.RLock(); self.agents=agents; self.update_key=pathlib.Path(update_key)
         with self.db:
@@ -337,7 +337,7 @@ INSERT OR IGNORE INTO response_policy(id) VALUES(1);""")
                 if e:
                     # Agent association is server-assigned. Never trust a log to name a response target.
                     e["asset"]=aid; e["id"]=secrets.token_hex(8);e["baseline"]=False
-                    if e["actor"] in ("vigilyn_behavior","vigilyn_sensor"):e["actor"]="local"
+                    if e["actor"] in ("vigil_behavior","vigil_sensor","vigilyn_behavior","vigilyn_sensor"):e["actor"]="local"
                     e["indicators"]=[i for i in e["indicators"] if i not in ("behavior_deviation","sensor_process_burst","sensor_connection_burst")]
                     observed.append(e)
                     self.db.execute("INSERT INTO events(agent,received,data,zone_id) VALUES(?,?,?,?)",(aid,now(),json.dumps(e,ensure_ascii=True,allow_nan=False),zone))
@@ -375,7 +375,7 @@ INSERT OR IGNORE INTO response_policy(id) VALUES(1);""")
             except ValueError:pass
 
 class Handler(http.server.BaseHTTPRequestHandler):
-    server_version="VigilynXDR/0.23"
+    server_version="VigilXDR/0.24"
     def log_message(self,fmt,*args): print("%s %s"%(self.client_address[0],fmt%args),flush=True)
     def log_request(self,code="-",size="-"):
         # A triage search may contain device labels; keep search text out of access logs.
@@ -396,7 +396,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if not isinstance(x,dict):raise ValueError("JSON-Objekt erforderlich")
         return x
     def cookie_name(self):
-        return "__Host-ManPollSession" if isinstance(self.connection,ssl.SSLSocket) else "ManPollDevSession"
+        return "__Host-VigilSession" if isinstance(self.connection,ssl.SSLSocket) else "VigilDevSession"
     def cookie(self,token=""):
         return self.cookie_name()+"="+token+"; Path=/; HttpOnly; SameSite=Strict"+("; Secure" if isinstance(self.connection,ssl.SSLSocket) else "")+("" if token else "; Max-Age=0")
     def session_token(self):
@@ -405,14 +405,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return jar[self.cookie_name()].value if self.cookie_name() in jar else ""
         except CookieError:return ""
     def browser_post(self):
-        if self.headers.get("Content-Type","").split(";")[0].strip().lower()!="application/json" or (self.headers.get("X-Vigilyn-Request") or self.headers.get("X-ManPoll-Request"))!="1":
+        if self.headers.get("Content-Type","").split(";")[0].strip().lower()!="application/json" or (self.headers.get("X-Vigil-Request") or self.headers.get("X-Vigilyn-Request") or self.headers.get("X-ManPoll-Request"))!="1":
             raise Denied("Anfrage nicht erlaubt")
         origin=self.headers.get("Origin")
         scheme="https" if isinstance(self.connection,ssl.SSLSocket) else "http"
         if origin and origin!=scheme+"://"+self.headers.get("Host",""):raise Denied("Ungültiger Ursprung")
     def csrf(self,p):
         self.browser_post()
-        if not same((self.headers.get("X-Vigilyn-CSRF") or self.headers.get("X-ManPoll-CSRF","")),p.get("csrf")):raise Denied("Sitzungsprüfung fehlgeschlagen")
+        if not same((self.headers.get("X-Vigil-CSRF") or self.headers.get("X-Vigilyn-CSRF") or self.headers.get("X-ManPoll-CSRF","")),p.get("csrf")):raise Denied("Sitzungsprüfung fehlgeschlagen")
     def principal(self):
         value=self.headers.get("Authorization","")
         # Configured root recovery capability remains separate from browser user accounts.
@@ -447,7 +447,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if getattr(self.server,"agent_only",False):return self.send_json(404,{"error":"Agent endpoint"})
         if path=="/api/mode":
             with self.server.store.lock:
-                return self.send_json(200,{"live":True,"version":"0.23","region":self.server.store.region(),"zones":True,"password_auth":True,"setup_required":self.server.store.account_setup_required(),"appearance":self.server.store.appearance(),"agent_setup":getattr(self.server,"agent_setup",None)})
+                return self.send_json(200,{"live":True,"version":"0.24","region":self.server.store.region(),"zones":True,"password_auth":True,"setup_required":self.server.store.account_setup_required(),"appearance":self.server.store.appearance(),"agent_setup":getattr(self.server,"agent_setup",None)})
         if path=="/api/auth/session":
             store=self.server.store
             with store.lock,store.db:
@@ -551,7 +551,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if path.endswith("state") and p.get("owner") and p.get("csrf") and getattr(self.server,"health_monitor",None):
                     result["health_badge"]=store.health_badge()
             return self.send_json(200,result)
-        allowed={"/":"index.html","/index.html":"index.html","/style.css":"style.css","/engine.js":"engine.js","/app.js":"app.js","/response.js":"response.js","/manpoll-agent-kit.zip":"manpoll-agent-kit.zip","/installer.js":"installer.js","/zones.js":"zones.js","/clean.css":"clean.css","/appearance.css":"appearance.css","/design.css":"design.css","/locale.js":"locale.js","/settings.js":"settings.js","/updates.js":"updates.js","/behavior.js":"behavior.js","/detection.js":"detection.js","/sensors.js":"sensors.js","/integrations.js":"integrations.js","/security.js":"security.js","/dashboard.js":"dashboard.js","/workspace.css":"workspace.css","/settings.css":"settings.css","/demo.js":"demo.js","/installer-assets.json":"installer-assets.json","/launcher64.exe":"launcher64.exe","/launcherarm64.exe":"launcherarm64.exe"}
+        allowed={"/":"index.html","/index.html":"index.html","/style.css":"style.css","/engine.js":"engine.js","/app.js":"app.js","/response.js":"response.js","/vigil-agent-kit.zip":"vigil-agent-kit.zip","/manpoll-agent-kit.zip":"vigil-agent-kit.zip","/installer.js":"installer.js","/zones.js":"zones.js","/clean.css":"clean.css","/appearance.css":"appearance.css","/design.css":"design.css","/locale.js":"locale.js","/settings.js":"settings.js","/updates.js":"updates.js","/behavior.js":"behavior.js","/detection.js":"detection.js","/sensors.js":"sensors.js","/integrations.js":"integrations.js","/security.js":"security.js","/dashboard.js":"dashboard.js","/workspace.css":"workspace.css","/settings.css":"settings.css","/demo.js":"demo.js","/installer-assets.json":"installer-assets.json","/launcher64.exe":"launcher64.exe","/launcherarm64.exe":"launcherarm64.exe"}
         if path not in allowed:return self.send_json(404,{"error":"Not found"})
         p=self.server.web/allowed[path]
         if not p.is_file():return self.send_json(404,{"error":"Not found"})
@@ -683,7 +683,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         except (ValueError,TypeError,KeyError,OverflowError,json.JSONDecodeError) as e:return self.send_json(400,{"error":str(e)[:300]})
         except Exception:return self.send_json(500,{"error":"Interner Fehler; Serverprotokoll prüfen"})
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--config",default="controller.json");p.add_argument("--web",default=str(ROOT/"web"));p.add_argument("--db",default="manpoll.db");p.add_argument("--bind",default="127.0.0.1");p.add_argument("--port",default=8443,type=int);p.add_argument("--cert");p.add_argument("--key");p.add_argument("--dev-http",action="store_true");p.add_argument("--pq-dir");p.add_argument("--public-origin");p.add_argument("--agent-ca");p.add_argument("--update-key",default="/etc/vigilyn-xdr/agent-update-public.pem");a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("--config",default="controller.json");p.add_argument("--web",default=str(ROOT/"web"));p.add_argument("--db",default="vigil.db");p.add_argument("--bind",default="127.0.0.1");p.add_argument("--port",default=8443,type=int);p.add_argument("--cert");p.add_argument("--key");p.add_argument("--dev-http",action="store_true");p.add_argument("--pq-dir");p.add_argument("--public-origin");p.add_argument("--agent-ca");p.add_argument("--update-key");a=p.parse_args()
     cfg=load_json(a.config); admin=cfg.get("admin_token",""); agents=cfg.get("agents",{})
     if not isinstance(admin,str) or len(admin)<32 or not isinstance(agents,dict):raise SystemExit("Admin-Token >=32 Zeichen und agents-Konfiguration erforderlich")
     if len(agents)>500 or any(not isinstance(k,str) or not k or len(k)>100 or not isinstance(v,dict) or not isinstance(v.get("token"),str) or len(v["token"])<32 for k,v in agents.items()):raise SystemExit("Ungültige Agentenkonfiguration")
@@ -716,7 +716,10 @@ def main():
     if os.name!="nt":
         os.umask(0o077)
         if pathlib.Path(a.db).exists():os.chmod(a.db,0o600)
-    store=Store(a.db,agents,a.update_key)
+    config_dir=pathlib.Path(a.config).resolve().parent
+    import security_mail
+    security_mail.CONFIG=config_dir/"notification.json"
+    store=Store(a.db,agents,a.update_key or str(config_dir/"agent-update-public.pem"))
     def create(port,only=False):
         server=http.server.ThreadingHTTPServer((a.bind,port),Handler);server.store=store;server.admin=admin;server.web=pathlib.Path(a.web).resolve();server.agent_only=only;server.pq_only=bool(pq);server.agent_setup=agent_setup;server.network=network;return server
     s=create(a.port)
@@ -732,7 +735,7 @@ def main():
             s.health_monitor.start()
             s.security_runner=SecurityRunner(store);s.security_runner.start()
         print("PQ agent endpoint (ML-DSA-65 / hybrid X25519MLKEM768):",m["agent_origin"],flush=True)
-    print("ManPoll XDR controller: %s:%d"%(a.bind,a.port),flush=True)
+    print("Vigil XDR controller: %s:%d"%(a.bind,a.port),flush=True)
     try:s.serve_forever()
     finally:
         if getattr(s,"security_runner",None):s.security_runner.stop()

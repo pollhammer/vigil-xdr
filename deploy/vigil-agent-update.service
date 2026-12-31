@@ -1,0 +1,17 @@
+[Unit]
+Description=Vigil – verify and apply a signed staged agent update
+After=vigil-agent.service
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+UMask=0077
+WorkingDirectory=/opt/vigil-agent-updater
+ExecStart=/usr/bin/python3 -E -B /opt/vigil-agent-updater/apply.py
+TimeoutStartSec=210
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/vigil-agent /etc/vigil-agent-update /run/lock

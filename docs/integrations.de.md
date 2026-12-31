@@ -1,4 +1,4 @@
-# Vigilyn 0.18 – Sicherheitsintegrationen (Vorschau)
+# Vigil 0.18 – Sicherheitsintegrationen (Vorschau)
 
 **Nur für autorisierte, isolierte Testsysteme.** Externe Quellen sind keine
 verwalteten Agenten. Sie erhalten keine Remote-Befehle, keine Enrollment- oder
@@ -87,7 +87,7 @@ produktive Bereitstellung sind vor Ort zu qualifizieren.
 Für Firewalls, NAS und Router den vorhandenen Syslog-Empfänger (z. B.
 rsyslog) mit dem vom Gerätehersteller unterstützten sicheren Transport
 konfigurieren. Pro autorisierter Quelle getrennten Export mit RFC5424-Header
-erzeugen. Vigilyn eröffnet selbst **keinen UDP-/TCP-Syslog-Listener** und
+erzeugen. Vigil eröffnet selbst **keinen UDP-/TCP-Syslog-Listener** und
 validiert keine herstellerspezifischen Nachrichtentexte. Das ist eine
 bewusste Abgrenzung dieser Version.
 
